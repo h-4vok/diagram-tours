@@ -342,6 +342,20 @@ Focusing a series highlights all its marks and its legend entry; focusing a poin
 
 ## Focus Semantics
 
+### Gantt charts
+
+Mermaid `gantt` diagrams use the `gantt` type. A task's explicit source ID is its focus key. Tasks without an ID use `task-<section-slug>-<label-slug>`, without the section part when the task has no section. Sections with at least one task use `section-<name-slug>`. Slugs lowercase text, remove accents, and replace punctuation or whitespace with hyphens. Mermaid entities are decoded first, in keys and in display labels. Numeric entities such as `#35;` always work. The supported named entities are `amp`, `apos`, `copy`, `euro`, `gt`, `hellip`, `lt`, `mdash`, `nbsp`, `ndash`, `pound`, `quot`, `reg`, and `trade`; any other name stays as written, so use its number instead. Explicit task IDs must be unique, because tasks that share an ID and a label can swap in compact mode. Explicit IDs are reserved first; other collisions receive a numeric suffix in source order. Display labels are the task label and the section name. Milestones and `vert` markers are tasks. A task target covers its bar and label, including dates, duration, and `active`, `done`, or `crit` status; a section target covers its title and all of its rows. Dependencies have no key because Mermaid 11.13 does not draw them. A `#` in a task or section name is text.
+
+In Gantt charts, timelines, and user journeys, the player highlights nothing when the shapes Mermaid draws do not match the parsed targets.
+
+### Timelines
+
+Mermaid `timeline` diagrams use the `timeline` type. Sections use `section-<name-slug>`, periods use `period-<section-slug>-<period-slug>`, and events use `event-<section-slug>-<period-slug>-<event-slug>`; the section part is omitted when the timeline has no sections. Slugs follow the Gantt rules above, and collisions receive a numeric suffix in Mermaid's drawing order. Display labels are the section name, the period, and `<period>: <event>`. A colon separates events only when whitespace follows it, so an event can contain `09:30`; Mermaid 11.13 rejects a colon inside a period. In `section Phase 2: Build`, Mermaid names the section `Phase 2` and draws `Build` as an event of the previous period; write `#58;` for a literal colon in a section name. A `#` starts a comment in a period and is text in an event or section name; write `#35;` to draw it in a period. Focusing an event keeps its period marked as context, focusing a period marks its events, and focusing a section marks all of its cards. Periods before the first section are not drawn by Mermaid and have no key.
+
+### User journeys
+
+Mermaid `journey` diagrams use the `journey` type. Sections use `section-<name-slug>`, actions use `action-<section-slug>-<action-slug>`, and actors use `actor-<name-slug>`; the section part is omitted for actions before the first section. Slugs follow the Gantt rules above, and collisions receive a numeric suffix in source order. A section name that returns after another section is drawn again and has its own suffixed key. Display labels are the section, action, and actor names. The score and the actor dots belong to their action. Focusing a section marks its actions as context, and focusing an actor marks its dots and actions. A `#` starts a comment; write `#35;` to draw it. Sections without actions are not drawn by Mermaid and have no key.
+
 ### C4 diagrams
 
 For `Deployment_Node`, a named `$type` contributes to the visible group identity used to map `deployment-<alias>` and its contained elements. If `$type` is omitted, Mermaid displays its default `[node]` type, which is also included in that identity.
@@ -389,6 +403,9 @@ Supported:
 - Mermaid quadrant charts with point-label and `quadrant-<1-4>` focus keys
 - Mermaid XY charts with series and data-point focus keys
 - Mermaid Requirement diagrams with focusable requirement and element blocks plus typed traceability relations
+- Mermaid Gantt charts with task, milestone, and section focus keys
+- Mermaid timelines with section, period, and event focus keys
+- Mermaid user journeys with section, action, and actor focus keys
 - YAML tour files
 - sequential tours
 - element highlighting or other player-defined focus rendering
@@ -413,6 +430,9 @@ Not supported:
 - Independent focus keys for XY chart titles, axes, and ticks
 - Independent focus keys for Requirement properties, accessibility metadata, classes/styles, comments, or Mermaid-generated SVG identifiers; requirement diagrams have no native click-tooltip syntax
 - Independent focus keys for ER entity titles, row separators, comments, and styles; Mermaid 11.13 ER syntax has no native click-tooltip directive
+- Independent focus keys for Gantt dependencies, axis ticks, excluded days, the today marker, and `click` links; Gantt charts have no native tooltip syntax
+- Independent focus keys for the timeline axis, connectors, arrowheads, and title; timelines have no native tooltip syntax
+- Independent focus keys for user journey scores, actor assignments, the axis, and the title
 
 ## Future Directions
 

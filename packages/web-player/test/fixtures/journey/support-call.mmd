@@ -1,0 +1,11 @@
+journey
+  title Support call
+  %% An action before any section, a repeated action, a returning section, and an action without actors.
+  Find the number: 2: Caller
+  section Call
+    Wait in queue: 1: Caller
+    Wait in queue: 2: Caller, Senior technical support engineer on duty
+  section Follow-up
+    Send summary: 4
+  section Call
+    Close ticket: 5: Caller

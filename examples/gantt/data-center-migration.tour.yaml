@@ -1,0 +1,39 @@
+version: 1
+title: Data center migration plan
+diagram: ./data-center-migration.mmd
+steps:
+  - focus: []
+    text: >
+      Four months of work, but only one chain of tasks decides the end date. This tour follows that chain and shows where the plan can still absorb a delay.
+  - focus:
+      - section-discovery
+    text: >
+      {{section-discovery}} is finished. It took almost four weeks because nobody had an up-to-date list of what the payments platform talks to.
+  - focus:
+      - plan-approved
+    text: >
+      {{plan-approved}} is a milestone, not a task: it has no duration. Budget was released here, so nothing in Foundation could start earlier.
+  - focus:
+      - network
+      - access
+    text: >
+      Two teams work in parallel now. {{access}} can slip two working days without harm; {{network}} cannot, because it is on the critical path.
+  - focus:
+      - security-gate
+    text: >
+      {{security-gate}} waits for both teams. If the auditors find a gap, every task to the right moves with it.
+  - focus:
+      - pilot
+      - replication
+      - cutover
+    text: >
+      This is the critical path: {{pilot}} proves the route, {{replication}} fills it, and {{cutover}} happens only when the copy is in sync.
+  - focus:
+      - reports
+    text: >
+      {{reports}} has three days of slack. If the pilot overruns, its engineers are the first ones we move to replication.
+  - focus:
+      - task-closeout-hypercare
+      - decommission
+    text: >
+      The old racks stay powered during {{task-closeout-hypercare}}, so rollback remains possible for two weeks after customers have moved.

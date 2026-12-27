@@ -1,0 +1,156 @@
+.diagram svg[aria-roledescription="journey"] marker path {
+  fill: var(--color-node-base-text);
+}
+
+.diagram svg[aria-roledescription="journey"] > text {
+  fill: var(--color-node-base-text);
+}
+
+.diagram svg[aria-roledescription="journey"] > text:not(.legend) {
+  font-family: inherit;
+  font-size: 22px;
+}
+
+.diagram svg[aria-roledescription="journey"] > line {
+  stroke: var(--color-node-base-text);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-0 {
+  --journey-section-fill: var(--chart-1);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-1 {
+  --journey-section-fill: var(--chart-2);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-2 {
+  --journey-section-fill: var(--chart-3);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-3 {
+  --journey-section-fill: var(--chart-4);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-4 {
+  --journey-section-fill: var(--chart-5);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-5 {
+  --journey-section-fill: var(--chart-6);
+}
+
+.diagram svg[aria-roledescription="journey"] .section-type-6 {
+  --journey-section-fill: var(--chart-7);
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="dimmed"] {
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="dimmed"] :is(rect, circle, line, path, text, tspan, foreignObject) {
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="journey"] rect.journey-section {
+  fill: var(--journey-section-fill) !important;
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="journey"] div.journey-section .label {
+  color: #fff !important;
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="journey"] rect.task {
+  fill: var(--color-node-base-fill) !important;
+  stroke: var(--color-node-base-stroke) !important;
+  stroke-width: 1.4px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] div.task .label {
+  color: var(--color-node-base-text) !important;
+  line-height: 1.15;
+}
+
+.diagram svg[aria-roledescription="journey"] .task-line {
+  stroke: var(--color-node-base-stroke) !important;
+  stroke-width: 1.4px !important;
+}
+
+/* The face shows the score by height and expression, so focus must not repaint its features. */
+.diagram svg[aria-roledescription="journey"] .face {
+  fill: var(--color-node-base-fill) !important;
+  stroke: var(--color-node-base-text) !important;
+  stroke-width: 2px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] .face + g :is(circle, path, line) {
+  fill: var(--color-node-base-text) !important;
+  stroke: var(--color-node-base-text) !important;
+  stroke-width: 1px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] circle[class^="actor-"] {
+  fill: var(--journey-actor-fill) !important;
+  stroke: var(--color-node-base-fill) !important;
+  stroke-width: 1.4px !important;
+}
+
+/* Context: the actions of a focused section or actor. */
+.diagram svg[aria-roledescription="journey"] [data-focus-context] > rect.task {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] circle[data-focus-context] {
+  r: 9px;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] {
+  filter: none;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] > rect {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] > :is(rect.task, .face) {
+  fill: var(--color-node-focus-fill) !important;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] > .face {
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] div.task .label {
+  color: var(--color-node-focus-text) !important;
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] div.journey-section .label {
+  color: var(--color-node-focus-text) !important;
+}
+
+/* The label fills its cell; only its first line box is as wide as the text. */
+.diagram svg[aria-roledescription="journey"] [data-focus-state="focused"] div.journey-section .label::first-line {
+  background: var(--color-node-focus-fill);
+}
+
+.diagram svg[aria-roledescription="journey"] circle[data-focus-state="focused"] {
+  r: 9px;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="journey"] text[data-focus-state="focused"] {
+  fill: var(--color-node-focus-text);
+  filter: url("#diagram-tour-label-highlight");
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="journey"] text.legend {
+  stroke: none;
+}

@@ -42,6 +42,8 @@ describe("+layout.server", () => {
       "flowchart/component-platform",
       "flowchart/flowchart-addressability",
       "flowchart/payments-platform-overview",
+      "gantt/data-center-migration",
+      "journey/business-account-opening",
       "mindmap/release-plan",
       "pie/cloud-spend",
       "quadrant/platform-backlog",
@@ -49,6 +51,7 @@ describe("+layout.server", () => {
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
+      "timeline/open-banking-rollout",
       "use-case/expense-claims",
       "xychart/support-response",
       "zenuml/checkout-zenuml"
@@ -78,6 +81,8 @@ describe("+layout.server", () => {
       "Component platform",
       "Flowchart Addressability",
       "Payments Platform Overview",
+      "Data center migration plan",
+      "Opening a business account",
       "Release planning",
       "Where the cloud bill goes",
       "What the platform team builds next",
@@ -85,6 +90,7 @@ describe("+layout.server", () => {
       "Interview Offers Pipeline",
       "Order Sequence",
       "Review Lifecycle",
+      "Open banking rollout",
       "Expense claims use cases",
       "How support got its response time back",
       "Checkout with inventory reservation"

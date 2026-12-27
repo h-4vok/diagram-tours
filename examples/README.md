@@ -12,6 +12,9 @@ Visible public set:
 - `flowchart/payments-platform-overview.*` for a large authored interactive demo
 - `sequence/sequence-order-sequence.*` for a small authored sequence diagram
 - `zenuml/checkout-zenuml.*` for an authored ZenUML interaction tour
+- `gantt/data-center-migration.*` for a project schedule with dependencies, milestones, and critical, active, and done tasks
+- `timeline/open-banking-rollout.*` for a sectioned timeline with several events per period
+- `journey/business-account-opening.*` for a user journey with scores and three actors
 - `sankey/sankey-ops-review.*` for an authored Sankey that follows a candidate interview pipeline through offers
 - `pie/cloud-spend.*` for an authored pie chart that walks a cost review, including a slice too thin to draw
 - `quadrant/platform-backlog.*` for an authored quadrant chart that sorts a backlog by effort and value

@@ -14,3 +14,6 @@
 @import url("./components/diagrams/quadrant.css");
 @import url("./components/diagrams/xychart.css");
 @import url("./components/diagrams/use-case.css");
+@import url("./components/diagrams/gantt.css");
+@import url("./components/diagrams/timeline.css");
+@import url("./components/diagrams/journey.css");

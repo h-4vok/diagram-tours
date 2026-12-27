@@ -416,6 +416,48 @@ Requirement diagrams use Mermaid `requirementDiagram` syntax. Requirements decla
 
 Keep `accTitle`, `accDescr`, comments, directives, direction, class, and style declarations as diagram context. Mermaid 11.13 supports accessibility title/description in the SVG but does not define requirement-diagram `click` tooltip syntax. Titles, groups, notes, comments, risk values, and style decorations are not independent focus targets. Declare every relationship endpoint as a requirement or element; unresolved endpoints are rejected with an actionable parser error. The authored example is [`payment-security-requirements`](../examples/requirement/payment-security-requirements.tour.yaml).
 
+## Gantt Charts
+
+Gantt charts use Mermaid `gantt` syntax. A task with an explicit ID, such as `Landing zone build :crit, landing-zone, 2026-02-05, 15d`, uses that ID as its focus key. A task without an ID uses `task-<section>-<label>`, or `task-<label>` when it comes before the first section. Sections use `section-<name>`. Derived parts are lower-case kebab case, and a repeated key receives `-2`, `-3`, and so on in source order. Explicit IDs always win over derived keys, so give an ID to any task that you may rename. Milestones and `vert` deadline lines are tasks and follow the same rules.
+
+Focusing a task outlines its bar and highlights its label. The bar keeps its status color: planned, `active`, `done`, or `crit`. Dates, duration, and status belong to the task and have no keys of their own. Focusing a section outlines all of its rows. Declare each section once, because Mermaid merges sections with the same name.
+
+These parts stay visual context:
+
+- Dependencies. `after` and `until` move bars, but Mermaid 11.13 draws no connector between them, so there is nothing to focus. Focus both tasks to show a dependency.
+- Axis ticks, excluded days, the title, and the today marker.
+- `click` links. Mermaid 11.13 has no Gantt tooltip syntax.
+
+Mermaid draws a line at the current date by default. Add `todayMarker off` when a tour must look the same every day, and use fixed dates instead of tasks that start `after` an unknown ID, which Mermaid places at today's date. The player draws the date axis at the top and bottom; the `topAxis` statement itself fails in Mermaid 11.13. See [`examples/gantt/data-center-migration.tour.yaml`](../examples/gantt/data-center-migration.tour.yaml).
+
+## Timelines
+
+Timelines use Mermaid `timeline` syntax. Every card is focusable: sections, periods (the dates), and events. Mermaid gives them no IDs, so keys come from their text in lower-case kebab case:
+
+| Card | Key | Example |
+| --- | --- | --- |
+| Section | `section-<name>` | `section-build` |
+| Period | `period-<section>-<period>` | `period-build-2024-q3` |
+| Event | `event-<section>-<period>-<event>` | `event-build-2024-q3-security-audit-fails` |
+
+Leave out the section part when the timeline has no sections. For a colon in a section name, write `#58;`, as in `section Phase 2#58; Build`; Mermaid would otherwise draw the text after it as an event of the previous period. A repeated key receives `-2`, `-3`, and so on in drawing order. An event's label in step text includes its date, as in `2024 Q3: Security audit fails`.
+
+Focusing an event also outlines its date. Focusing a period also outlines its events, and focusing a section outlines everything in it. The axis, the dashed connectors, the arrowheads, and the title stay visual context. When a timeline has sections, Mermaid does not draw periods that come before the first one, so they have no key. Mermaid 11.13 has no timeline tooltip or link syntax. See [`examples/timeline/open-banking-rollout.tour.yaml`](../examples/timeline/open-banking-rollout.tour.yaml).
+
+## User Journeys
+
+User journeys use Mermaid `journey` syntax. Sections, actions, and actors are focusable. Mermaid gives them no IDs, so keys come from their text in lower-case kebab case:
+
+| Target | Key | Example |
+| --- | --- | --- |
+| Section | `section-<name>` | `section-verify` |
+| Action | `action-<section>-<action>` | `action-verify-check-identity` |
+| Actor | `actor-<name>` | `actor-support-agent` |
+
+Leave out the section part for an action that comes before the first section. A repeated key receives `-2`, `-3`, and so on in source order.
+
+An action includes its score face and its actor dots, so there is no separate key for a score or an assignment. Focusing a section also outlines its actions. Focusing an actor highlights the legend entry and outlines every action that actor takes part in. Actor colors repeat from the ninth actor on, so use at most eight actors when color matters. The title, the axis, and the dashed lines stay visual context. Mermaid does not draw a section without actions, so it has no key. The browser shows an actor's name when the pointer rests on a dot; that native tooltip is not a target. See [`examples/journey/business-account-opening.tour.yaml`](../examples/journey/business-account-opening.tour.yaml).
+
 ## C4 Architecture
 
 Deployment nodes accept a named `$type` display argument. If omitted, Mermaid displays the default type `[node]`. The rendered type is part of the group's identity, so the `deployment-<alias>` focus key maps to the native group and child focus keys resolve within that scope.

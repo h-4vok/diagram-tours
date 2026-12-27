@@ -1,0 +1,32 @@
+version: 1
+title: Opening a business account
+diagram: ./business-account-opening.mmd
+steps:
+  - focus: []
+    text: >
+      Customers rate this journey well at the start and at the end. The middle is where one in three gives up, so that is where this tour spends its time.
+  - focus:
+      - section-apply
+    text: >
+      {{section-apply}} starts easily, then drops with every action. Each form asks for something the customer has to look up elsewhere.
+  - focus:
+      - action-apply-upload-ownership-documents
+    text: >
+      The first low point. The page accepts only PDF, but most owners have a phone photo, so they call support to finish the upload.
+  - focus:
+      - actor-compliance-analyst
+    text: >
+      The {{actor-compliance-analyst}} joins only in the second phase. Problems with the upload stay hidden until someone opens the file here.
+  - focus:
+      - action-verify-review-ownership
+      - action-verify-answer-follow-up-questions
+    text: >
+      One causes the other: an unreadable document in review becomes an email with questions, and the customer waits two days per round.
+  - focus:
+      - actor-support-agent
+    text: >
+      The {{actor-support-agent}} appears at the two lowest scores and nowhere else. Fixing the upload would remove both contacts.
+  - focus:
+      - section-start
+    text: >
+      Once the account is open, scores recover at once. The product is fine; the proposal is to check documents while they are being uploaded.

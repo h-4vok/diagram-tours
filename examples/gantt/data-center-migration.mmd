@@ -1,0 +1,31 @@
+gantt
+  accTitle: Data center migration schedule
+  accDescr: Four phases from discovery to decommissioning, with two go or no-go gates.
+  title Payments data center migration, first half of 2026
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  tickInterval 2week
+  weekday monday
+  excludes weekends
+  todayMarker off
+
+  section Discovery
+    Application inventory          :done, inventory, 2026-01-12, 10d
+    Dependency mapping             :done, mapping, after inventory, 8d
+    Migration plan approved        :done, milestone, plan-approved, after mapping, 0d
+
+  section Foundation
+    Landing zone build             :done, crit, landing-zone, after plan-approved, 15d
+    Private network links          :active, crit, network, after landing-zone, 12d
+    Access and audit controls      :active, access, after landing-zone, 10d
+    Security sign-off              :crit, milestone, security-gate, after network access, 0d
+
+  section Migration
+    Pilot with internal ledger     :crit, pilot, after security-gate, 8d
+    Database replication           :crit, replication, after pilot, 15d
+    Batch jobs and reports         :reports, after pilot, 12d
+    Payments cutover               :crit, milestone, cutover, after replication, 0d
+
+  section Closeout
+    Hypercare                      :after cutover, 10d
+    Decommission old racks         :decommission, after cutover, 20d

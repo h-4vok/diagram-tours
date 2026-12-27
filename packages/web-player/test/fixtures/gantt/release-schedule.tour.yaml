@@ -1,0 +1,17 @@
+version: 1
+title: Release schedule
+diagram: ./release-schedule.mmd
+steps:
+  - focus: []
+    text: The release takes three weeks.
+  - focus:
+      - section-build
+    text: "{{section-build}} comes first."
+  - focus:
+      - task-build-review-2
+      - task-release-review
+    text: "The second {{task-build-review-2}} in Build and the one in Release share a label."
+  - focus:
+      - rollout
+      - deadline
+    text: "{{rollout}} must end before the {{deadline}}."

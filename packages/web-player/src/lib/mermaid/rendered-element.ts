@@ -24,7 +24,11 @@ export function annotateSankeyRenderedElement(
 }
 
 export function normalizeTextContent(element: Element): string {
-  return (element.textContent || "").replace(/\s+/gu, " ").trim();
+  return normalizeText(element.textContent || "");
+}
+
+export function normalizeText(text: string): string {
+  return text.replace(/\s+/gu, " ").trim();
 }
 
 export function setDiagramElementDataset(element: RenderedDiagramElement, diagramElement: DiagramElement): void {

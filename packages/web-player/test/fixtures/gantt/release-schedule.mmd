@@ -1,0 +1,20 @@
+%%{init: {"gantt": {"barHeight": 24}}}%%
+gantt
+  %% Undated today marker, tasks without IDs, a repeated label, and a deadline line.
+  title Release schedule
+  dateFormat YYYY-MM-DD
+  excludes weekends, 2026-03-20
+
+  Kickoff                 :milestone, kickoff, 2026-03-02, 0d
+
+  section Build
+    API                   :done, api, after kickoff, 5d
+    Review                :3d
+    Review                :active, 2d
+
+  section Release
+    Review                :crit, after api, 2d
+    Rollout               :crit, rollout, after api, 6d
+    Contract deadline     :vert, deadline, 2026-03-19, 0d
+
+  click rollout href "https://example.com/rollout"

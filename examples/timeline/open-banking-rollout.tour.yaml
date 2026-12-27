@@ -1,0 +1,32 @@
+version: 1
+title: Open banking rollout
+diagram: ./open-banking-rollout.mmd
+steps:
+  - focus: []
+    text: >
+      Three years, three phases. The bank planned for two. This tour shows where the extra year went and what it bought.
+  - focus:
+      - section-compliance
+    text: >
+      {{section-compliance}} came first on purpose: no engineer was assigned until the legal basis for sharing data was clear.
+  - focus:
+      - event-compliance-2023-q4-consent-model-approved
+    text: >
+      The approved consent model became the contract for everything after it. Each API scope maps to one sentence that customers read.
+  - focus:
+      - event-build-2024-q1-sandbox-api-opens
+    text: >
+      Partners could test against fake accounts a full year before launch. Their feedback changed the pagination and error formats.
+  - focus:
+      - period-build-2024-q3
+    text: >
+      {{period-build-2024-q3}} is the turning point. The audit found long-lived tokens in a shared database, and the team chose to redesign, not patch.
+  - focus:
+      - event-build-2024-q3-security-audit-fails
+      - event-build-2025-q1-audit-passed
+    text: >
+      Two quarters separate the failed audit from the clean one. That is the delay people remember, but it removed the main fraud risk.
+  - focus:
+      - section-expansion
+    text: >
+      Growth was quick once the base was sound: one partner in spring 2025, forty by early 2026, with payments on the same consent model.

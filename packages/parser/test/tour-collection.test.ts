@@ -558,6 +558,8 @@ describe("@diagram-tour/parser tour collection", () => {
       "flowchart/component-platform",
       "flowchart/flowchart-addressability",
       "flowchart/payments-platform-overview",
+      "gantt/data-center-migration",
+      "journey/business-account-opening",
       "mindmap/release-plan",
       "pie/cloud-spend",
       "quadrant/platform-backlog",
@@ -565,6 +567,7 @@ describe("@diagram-tour/parser tour collection", () => {
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
+      "timeline/open-banking-rollout",
       "use-case/expense-claims",
       "xychart/support-response",
       "zenuml/checkout-zenuml"

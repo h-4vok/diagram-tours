@@ -1,0 +1,68 @@
+.diagram svg[aria-roledescription="gantt"] {
+  --gantt-exclude-fill: color-mix(in srgb, var(--color-node-base-stroke) 18%, transparent);
+  --gantt-label-fill: var(--color-node-base-text);
+}
+
+.diagram svg[aria-roledescription="gantt"] [class~="taskText"] {
+  --gantt-label-fill: #fff;
+}
+
+/* Leaves room for the focus outline and the label highlight between bar and label. */
+.diagram svg[aria-roledescription="gantt"] [class~="taskTextOutsideRight"] {
+  transform: translateX(7px);
+}
+
+.diagram svg[aria-roledescription="gantt"] [class~="taskTextOutsideLeft"] {
+  transform: translateX(-7px);
+}
+
+.diagram svg[aria-roledescription="gantt"] .section {
+  opacity: 1;
+}
+
+.diagram svg[aria-roledescription="gantt"] [class~="sectionTitle"] {
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="gantt"] .grid .tick text {
+  font-size: 13px;
+}
+
+/* The second grid is the top axis, which Mermaid sets directly on the first bar. */
+.diagram svg[aria-roledescription="gantt"] .grid ~ .grid .tick text {
+  transform: translateY(-4px);
+}
+
+.diagram svg[aria-roledescription="gantt"] .grid .tick line {
+  stroke: var(--color-node-base-stroke);
+}
+
+.diagram svg[aria-roledescription="gantt"] text[data-diagram-element-id] {
+  stroke: none;
+}
+
+/* Unfocused bars keep full strength: their labels are white text on the status color. */
+.diagram svg[aria-roledescription="gantt"] [data-focus-state="dimmed"],
+.diagram svg[aria-roledescription="gantt"] [data-focus-state="dimmed"] tspan {
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="gantt"] .gantt-section-frame {
+  fill: none;
+  pointer-events: none;
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="gantt"] rect[data-focus-state="focused"] {
+  filter: none;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="gantt"] text[data-focus-state="focused"] {
+  --gantt-label-fill: var(--color-node-focus-text);
+
+  fill: var(--color-node-focus-text) !important;
+  filter: url("#diagram-tour-label-highlight");
+  font-weight: 700;
+}

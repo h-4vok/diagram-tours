@@ -1,0 +1,13 @@
+version: 1
+title: Support call
+diagram: ./support-call.mmd
+steps:
+  - focus:
+      - action-call-wait-in-queue-2
+    text: "The second wait: {{action-call-wait-in-queue-2}}."
+  - focus:
+      - actor-senior-technical-support-engineer-on-duty
+    text: "{{actor-senior-technical-support-engineer-on-duty}} joins once."
+  - focus:
+      - section-call-2
+    text: "{{section-call-2}} comes back at the end."

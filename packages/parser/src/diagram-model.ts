@@ -13,12 +13,15 @@ import { createArchitectureDiagramModel } from "./architecture-diagram-model.js"
 import { createFlowchartDiagramModel } from "./flowchart-diagram-model.js";
 import { createEntityRelationshipDiagramModel } from "./entity-relationship-diagram-model.js";
 import { createRequirementDiagramModel } from "./requirement-diagram-model.js";
+import { createGanttDiagramModel } from "./gantt-diagram-model.js";
+import { createJourneyDiagramModel } from "./journey-diagram-model.js";
 import { createMindmapDiagramModel } from "./mindmap-diagram-model.js";
 import { createPieDiagramModel } from "./pie-diagram-model.js";
 import { createQuadrantDiagramModel } from "./quadrant-diagram-model.js";
 import { createSankeyDiagramModel } from "./sankey-diagram-model.js";
 import { createSequenceDiagramModel } from "./sequence-diagram-model.js";
 import { createStateDiagramModel } from "./state-diagram-model.js";
+import { createTimelineDiagramModel } from "./timeline-diagram-model.js";
 import { createZenUmlDiagramModel } from "./zenuml-diagram-model.js";
 import { createXyChartModel } from "./xy-chart-model.js";
 import {
@@ -37,6 +40,9 @@ const SANKEY_DIAGRAM_PATTERN = /^[ \t]*sankey-beta\b/u;
 const ZENUML_DIAGRAM_PATTERN = /^[ \t]*zenuml\b/u;
 const ENTITY_RELATIONSHIP_DIAGRAM_PATTERN = /^[ \t]*erDiagram\b/u;
 const REQUIREMENT_DIAGRAM_PATTERN = /^[ \t]*requirementDiagram\b/iu;
+const GANTT_DIAGRAM_PATTERN = /^[ \t]*gantt\b/u;
+const TIMELINE_DIAGRAM_PATTERN = /^[ \t]*timeline\b/u;
+const JOURNEY_DIAGRAM_PATTERN = /^[ \t]*journey\b/u;
 const FLOWCHART_DIAGRAM_PATTERN = /^[ \t]*(?:flowchart|graph)\b/u;
 const C4_DIAGRAM_PATTERN = /^[ \t]*C4(?:Context|Container|Component|Dynamic|Deployment)\b/u;
 const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
@@ -52,12 +58,15 @@ const DIAGRAM_MODEL_FACTORIES = {
   erDiagram: createEntityRelationshipDiagramModelAdapter,
   requirementDiagram: createRequirementDiagramModelAdapter,
   flowchart: createFlowchartDiagramModelAdapter,
+  gantt: createGanttDiagramModelAdapter,
+  journey: createJourneyDiagramModelAdapter,
   mindmap: createMindmapDiagramModelAdapter,
   pie: createPieDiagramModelAdapter,
   quadrantChart: createQuadrantDiagramModelAdapter,
   sankey: createSankeyDiagramModelAdapter,
   sequence: createSequenceDiagramModel,
   stateDiagram: createStateDiagramModel,
+  timeline: createTimelineDiagramModelAdapter,
   xychart: createXyChartModelAdapter,
   zenuml: createZenUmlDiagramModel
 } satisfies Record<DiagramType, (source: string, context: TourContext) => DiagramModel>;
@@ -75,7 +84,10 @@ const DIAGRAM_TYPE_PATTERNS = [
   [REQUIREMENT_DIAGRAM_PATTERN, "requirementDiagram"],
   [PIE_DIAGRAM_PATTERN, "pie"],
   [QUADRANT_DIAGRAM_PATTERN, "quadrantChart"],
-  [XY_CHART_PATTERN, "xychart"]
+  [XY_CHART_PATTERN, "xychart"],
+  [GANTT_DIAGRAM_PATTERN, "gantt"],
+  [TIMELINE_DIAGRAM_PATTERN, "timeline"],
+  [JOURNEY_DIAGRAM_PATTERN, "journey"]
 ] as const;
 
 type ElementIndex = Map<string, DiagramElement>;
@@ -230,6 +242,18 @@ function createXyChartModelAdapter(source: string): DiagramModel {
   return createXyChartModel(source);
 }
 
+function createGanttDiagramModelAdapter(source: string): DiagramModel {
+  return createGanttDiagramModel(source);
+}
+
+function createTimelineDiagramModelAdapter(source: string): DiagramModel {
+  return createTimelineDiagramModel(source);
+}
+
+function createJourneyDiagramModelAdapter(source: string): DiagramModel {
+  return createJourneyDiagramModel(source);
+}
+
 function resolveLoadedTourSteps(
   steps: TourStep[],
   input: {
@@ -325,13 +349,16 @@ function readUnknownElementTarget(diagramType: DiagramType): string {
     c4: "C4 person, system, container, component, deployment, boundary, or relationship key",
     flowchart: "node ID, group key, or transition key",
     erDiagram: "entity ID, attribute key, or relationship key",
+    gantt: "Gantt task ID, derived task key, or section key",
     sequence: "participant or message id",
+    journey: "journey actor, section, or action key",
     mindmap: "mindmap topic key",
     pie: "pie slice label",
     quadrantChart: "quadrant chart point label or quadrant-<1-4> key",
     requirementDiagram: "requirement ID or relationship key",
     stateDiagram: "state or transition key",
     sankey: "node label",
+    timeline: "timeline section, period, or event key",
     xychart: "XY chart series-<name> or point-<series>-<x value> key",
     zenuml: "ZenUML actor, interaction, or block key"
   };

@@ -81,8 +81,33 @@ const PIE_THEME_VARIABLES: MermaidThemeVariables = {
   pieTitleTextColor: "var(--color-node-base-text)"
 };
 
+const GANTT_THEME_VARIABLES = {
+  activeTaskBkgColor: "var(--chart-6)",
+  activeTaskBorderColor: "var(--chart-6)",
+  altSectionBkgColor: "var(--bg-surface)",
+  critBkgColor: "var(--chart-2)",
+  critBorderColor: "var(--chart-2)",
+  doneTaskBkgColor: "var(--chart-8)",
+  doneTaskBorderColor: "var(--chart-8)",
+  excludeBkgColor: "var(--gantt-exclude-fill)",
+  gridColor: "var(--color-node-base-stroke)",
+  sectionBkgColor: "transparent",
+  sectionBkgColor2: "transparent",
+  taskBkgColor: "var(--chart-1)",
+  taskBorderColor: "var(--chart-1)",
+  // Mermaid picks one of these per status; the stylesheet decides by label position instead.
+  taskTextClickableColor: "var(--gantt-label-fill)",
+  taskTextColor: "var(--gantt-label-fill)",
+  taskTextDarkColor: "var(--gantt-label-fill)",
+  taskTextOutsideColor: "var(--gantt-label-fill)",
+  titleColor: "var(--text-primary)",
+  todayLineColor: "var(--text-primary)",
+  vertLineColor: "var(--text-primary)"
+} satisfies MermaidThemeVariables;
+
 const DIAGRAM_THEME_VARIABLES: Partial<Record<ResolvedDiagram["type"], MermaidThemeVariables>> = {
   architecture: ARCHITECTURE_THEME_VARIABLES,
+  gantt: GANTT_THEME_VARIABLES,
   pie: PIE_THEME_VARIABLES,
   quadrantChart: { quadrantPointFill: "var(--chart-1)" },
   sequence: SEQUENCE_THEME_VARIABLES,

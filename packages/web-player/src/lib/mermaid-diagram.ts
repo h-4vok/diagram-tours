@@ -15,9 +15,12 @@ import {
   setConnectorContext
 } from "./mermaid/flowchart-connectors";
 import { setFocusGroupMetadata, setFocusState } from "./mermaid/focus-state";
+import { annotateJourneyElements } from "./mermaid/journey";
 import { annotateMindmapElements } from "./mermaid/mindmap";
 import { annotatePieElements } from "./mermaid/pie";
 import { annotateQuadrantElements } from "./mermaid/quadrant";
+import { setFocusContext } from "./mermaid/focus-context";
+import { annotateGanttElements } from "./mermaid/gantt";
 import {
   type RenderedDiagramElement,
   createNodeClass,
@@ -32,6 +35,7 @@ import {
 import { annotateSankeyElements } from "./mermaid/sankey";
 import { annotateSequenceElements } from "./mermaid/sequence";
 import { annotateStateDiagramElements } from "./mermaid/state";
+import { annotateTimelineElements } from "./mermaid/timeline";
 import { applyZenUmlTheme, readMermaidThemeVariables } from "./mermaid/theme-variables";
 import { annotateXyChartElements } from "./mermaid/xychart";
 import { annotateZenUmlElements } from "./mermaid/zenuml";
@@ -45,6 +49,8 @@ const DIAGRAM_ANNOTATORS = {
   classDiagram: annotateClassElements,
   erDiagram: annotateEntityRelationshipElements,
   flowchart: annotateFlowchartElements,
+  gantt: annotateGanttElements,
+  journey: annotateJourneyElements,
   mindmap: annotateMindmapElements,
   pie: annotatePieElements,
   quadrantChart: annotateQuadrantElements,
@@ -52,6 +58,7 @@ const DIAGRAM_ANNOTATORS = {
   sankey: annotateSankeyElements,
   sequence: annotateSequenceElements,
   stateDiagram: annotateStateDiagramElements,
+  timeline: annotateTimelineElements,
   xychart: annotateXyChartElements,
   zenuml: annotateZenUmlElements
 } satisfies Record<
@@ -60,6 +67,10 @@ const DIAGRAM_ANNOTATORS = {
 >;
 
 const DIAGRAM_CONFIGS: Partial<Record<ResolvedDiagram["type"], Record<string, unknown>>> = {
+  // A fixed width keeps the time scale independent of the browser window.
+  gantt: { gantt: { barGap: 6, barHeight: 22, fontSize: 14, leftPadding: 130, sectionFontSize: 15, topAxis: true, useWidth: 1200 } },
+  // Section headers use diagramMarginX between actions, so both margins must match.
+  journey: { journey: { diagramMarginX: 20, taskMargin: 20, width: 156 } },
   quadrantChart: {
     quadrantChart: {
       chartHeight: 480,
@@ -127,6 +138,7 @@ export function applyFocusState(input: {
       isFocused: focusedElementIds.has(readDiagramElementId(element))
     });
   });
+  setFocusContext(input.container, input.focusGroup);
   setRequirementRelationshipContext(input.container, input.focusGroup);
 }
 
