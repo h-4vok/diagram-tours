@@ -1,5 +1,5 @@
 /* Icon-backed actors (Mermaid icon shapes): the outline path sits above the label, so it must never be filled. */
-.diagram g.icon-shape > g > path:is([fill="transparent"], [stroke="transparent"]) {
+.diagram g.icon-shape > g > path:is([fill="transparent"], [stroke="none"], [stroke="transparent"]) {
   fill: none !important;
   stroke: none !important;
 }
@@ -7,11 +7,11 @@
 .diagram g.icon-shape [class~="nodeLabel"],
 .diagram g.icon-shape [class~="nodeLabel"] p {
   background: transparent !important;
-  color: var(--color-node-base-text) !important;
+  color: var(--shape-text) !important;
 }
 
 .diagram g.icon-shape svg :is(circle, path) {
-  fill: var(--color-node-base-text) !important;
+  fill: var(--shape-text) !important;
   stroke: none !important;
 }
 
@@ -39,9 +39,4 @@
 
 .diagram g.icon-shape foreignObject {
   overflow: visible;
-}
-
-/* The group is already faded when dimmed; fading its children again makes actors disappear. */
-.diagram g.icon-shape[data-focus-state="dimmed"] :is(circle, path, foreignObject) {
-  opacity: 1 !important;
 }

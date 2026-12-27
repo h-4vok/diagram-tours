@@ -57,9 +57,9 @@
   --shape-fill: var(--color-node-hover-fill);
 }
 
-/* Shapes: nodes, states, participants. */
-.diagram :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"], [data-diagram-element-kind="junction"]):is(rect, path, polygon, circle, ellipse):not([fill="none"]),
-.diagram :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"], [data-diagram-element-kind="junction"]) :is(rect, path, polygon, circle, ellipse):not([fill="none"], [fill="transparent"], .icon-shape svg *) {
+/* Shapes: nodes, states, participants. Charts are left out because their colors are data; their own files style them. */
+.diagram :where(svg:not([aria-roledescription="pie"], [aria-roledescription="quadrantChart"], [aria-roledescription="xychart"], [aria-roledescription="gantt"])) :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"], [data-diagram-element-kind="junction"]):is(rect, path, polygon, circle, ellipse):not([fill="none"]),
+.diagram :where(svg:not([aria-roledescription="pie"], [aria-roledescription="quadrantChart"], [aria-roledescription="xychart"], [aria-roledescription="gantt"])) :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"], [data-diagram-element-kind="junction"]) :is(rect, path, polygon, circle, ellipse):not([fill="none"], [fill="transparent"], .icon-shape svg *) {
   fill: var(--shape-fill) !important;
   stroke: var(--shape-stroke) !important;
   stroke-width: var(--shape-stroke-width) !important;
@@ -71,8 +71,8 @@
   stroke-width: var(--shape-stroke-width) !important;
 }
 
-.diagram [data-diagram-element-id]:is(text, tspan),
-.diagram [data-diagram-element-id] :is(text, tspan) {
+.diagram :where(svg:not([aria-roledescription="pie"], [aria-roledescription="quadrantChart"], [aria-roledescription="xychart"], [aria-roledescription="gantt"])) [data-diagram-element-id]:is(text, tspan),
+.diagram :where(svg:not([aria-roledescription="pie"], [aria-roledescription="quadrantChart"], [aria-roledescription="xychart"], [aria-roledescription="gantt"])) [data-diagram-element-id] :is(text, tspan) {
   fill: var(--shape-text) !important;
   stroke: none !important;
 }
@@ -111,8 +111,8 @@
 
 .diagram .cluster rect,
 .diagram .statediagram-cluster[data-diagram-element-kind] :is(.outer, .inner):is(rect),
-.diagram rect[data-diagram-element-kind="group"],
-.diagram [data-diagram-element-kind="group"] > rect {
+.diagram :where(svg:not([aria-roledescription="pie"], [aria-roledescription="quadrantChart"], [aria-roledescription="xychart"], [aria-roledescription="gantt"])) rect[data-diagram-element-kind="group"],
+.diagram :where(svg:not([aria-roledescription="pie"], [aria-roledescription="quadrantChart"], [aria-roledescription="xychart"], [aria-roledescription="gantt"])) [data-diagram-element-kind="group"] > rect {
   fill: var(--group-fill) !important;
   stroke: var(--shape-stroke) !important;
   stroke-width: var(--shape-stroke-width) !important;
