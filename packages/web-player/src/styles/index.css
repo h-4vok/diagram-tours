@@ -4,8 +4,12 @@
 @import url("./base/typography.css");
 @import url("./themes/light.css");
 @import url("./themes/dark.css");
+@import url("./themes/chart-palette.css");
 @import url("./layout/page.css");
 @import url("./layout/containers.css");
 @import url("./components/buttons.css");
 @import url("./components/cards.css");
 @import url("./components/diagram-player.css");
+@import url("./components/diagrams/pie.css");
+@import url("./components/diagrams/quadrant.css");
+@import url("./components/diagrams/xychart.css");

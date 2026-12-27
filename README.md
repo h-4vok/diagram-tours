@@ -2,12 +2,15 @@
 
 `diagram-tours` lets you open supported Mermaid diagrams from any local repository and view them in a browser, with optional `*.tour.yaml` files to enrich the walkthrough.
 
-It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, and Sankey diagrams. You can load them from:
+It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey diagrams, pie charts, quadrant charts, and XY charts. You can load them from:
 
 - [Flowchart examples](examples/flowchart/) with `.mmd` or `.tour.yaml` pairs
 - [Sequence examples](examples/sequence/)
 - [Sankey examples](examples/sankey/)
 - [Mindmap examples](examples/mindmap/)
+- [Pie chart examples](examples/pie/)
+- [Quadrant chart examples](examples/quadrant/)
+- [XY chart examples](examples/xychart/)
 - Markdown files with fenced `mermaid` blocks, including AI-generated docs
 - optional matching `*.tour.yaml` files for authored enrichment
 

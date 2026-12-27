@@ -1,0 +1,14 @@
+version: 1
+title: Vendor review
+diagram: ./vendor-review.mmd
+
+steps:
+  - focus: []
+    text: Overview.
+  - focus:
+      - Acme CRM
+    text: "{{Acme CRM}} fits."
+  - focus:
+      - quadrant-4
+      - Acme CRM-2
+    text: "{{quadrant-4}} is where {{Legacy fax}} sits."

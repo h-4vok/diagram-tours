@@ -93,6 +93,55 @@ Mermaid 11.13 reuses the same synthetic SVG path and label IDs for every self-re
 
 Comments, titles, style metadata, and entity-box separators are context, not independent targets. Mermaid 11.13 does not define a native click-tooltip directive for ER diagrams, so ER-specific tooltip behavior is not applicable. The full valid Mermaid source remains unchanged for rendering.
 
+## Chart Focus Keys
+
+Charts have no source IDs, so their keys come from the labels a reader sees.
+
+### Pie
+
+Use the category label exactly as written, without quotes:
+
+```yaml
+- focus:
+    - Compute
+    - Object storage
+  text: >
+    {{Compute}} costs three times as much as {{Object storage}}.
+```
+
+Keep labels unique: Mermaid drops a repeated label. A slice below 1% has no arc, so focus highlights only its legend entry; say so in the step text. A slice below 4% has no percentage on it, so use `showData` when small values matter. The title is not a target.
+
+### Quadrant
+
+Use the point label for a point and `quadrant-1` to `quadrant-4` for a labeled region. Mermaid counts from the top right, counterclockwise:
+
+```yaml
+- focus:
+    - quadrant-4
+    - SOAP API rewrite
+  text: >
+    {{SOAP API rewrite}} belongs in "{{quadrant-4}}".
+```
+
+The second point with the same label is `<label>-2`. Focusing a quadrant does not focus its points, so list the ones you mean. Axes and unlabeled quadrants are not targets.
+
+### XY Chart
+
+Name every series, because the name is both the key and the legend entry:
+
+```mermaid
+xychart-beta
+  x-axis [Apr, May]
+  bar "Average reply" [11.4, 13.2]
+  line "Contract limit" [8, 8]
+```
+
+- `series-average-reply` focuses all bars of that series
+- `point-average-reply-may` focuses one bar and shows its value, `13.2`
+- `point-contract-limit-may` focuses one value on the line
+
+`{{point-average-reply-may}}` reads "Average reply May". Quote categories that contain spaces, since Mermaid removes the spaces from unquoted ones. Mermaid draws two bar series on top of each other, not side by side, so use one bar series and lines for the rest. Axes and ticks are not targets.
+
 ## Keep Tour Text Label-Friendly
 
 Step text can interpolate Mermaid labels with `{{diagram_element_id}}`.
@@ -179,6 +228,15 @@ examples/
     mindmap/
       release-plan.mmd
       release-plan.tour.yaml
+  pie/
+    cloud-spend.mmd
+    cloud-spend.tour.yaml
+  quadrant/
+    platform-backlog.mmd
+    platform-backlog.tour.yaml
+  xychart/
+    support-response.mmd
+    support-response.tour.yaml
   sankey/
     sankey-ops-review.mmd
     sankey-ops-review.tour.yaml

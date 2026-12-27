@@ -1,0 +1,44 @@
+version: 1
+title: How support got its response time back
+diagram: ./support-response.mmd
+
+steps:
+  - focus: []
+    text: >
+      Bars are what customers waited this year. The lines are what we promised them and what they waited a year earlier.
+
+  - focus:
+      - series-contract-limit
+    text: >
+      Read everything against the {{series-contract-limit}}. A month above this line means service credits, whatever the yearly average says.
+
+  - focus:
+      - point-average-reply-jan
+      - point-average-reply-feb
+      - point-average-reply-mar
+    text: >
+      The first quarter stayed inside the contract, but each month was slower than the last. Nobody raised it, because no single month looked bad.
+
+  - focus:
+      - point-average-reply-apr
+      - point-average-reply-may
+    text: >
+      Then the billing migration went live with two agents on leave. April and May broke the contract, and May alone cost 41 thousand euros in credits.
+
+  - focus:
+      - point-average-reply-may
+      - point-same-month-2025-may
+    text: >
+      It was not the season. A year earlier, May was also the slowest month, and customers still waited half as long.
+
+  - focus:
+      - point-average-reply-jun
+      - point-average-reply-jul
+    text: >
+      In June, routing by product replaced the shared queue. By July replies were faster than before the migration.
+
+  - focus:
+      - series-average-reply
+      - series-same-month-2025
+    text: >
+      Since July, {{series-average-reply}} beats last year. The alert now fires on two slower months in a row, not on a missed contract.

@@ -14,10 +14,13 @@ import { createFlowchartDiagramModel } from "./flowchart-diagram-model.js";
 import { createEntityRelationshipDiagramModel } from "./entity-relationship-diagram-model.js";
 import { createRequirementDiagramModel } from "./requirement-diagram-model.js";
 import { createMindmapDiagramModel } from "./mindmap-diagram-model.js";
+import { createPieDiagramModel } from "./pie-diagram-model.js";
+import { createQuadrantDiagramModel } from "./quadrant-diagram-model.js";
 import { createSankeyDiagramModel } from "./sankey-diagram-model.js";
 import { createSequenceDiagramModel } from "./sequence-diagram-model.js";
 import { createStateDiagramModel } from "./state-diagram-model.js";
 import { createZenUmlDiagramModel } from "./zenuml-diagram-model.js";
+import { createXyChartModel } from "./xy-chart-model.js";
 import {
   createStepFieldMessage,
   invariant,
@@ -37,6 +40,9 @@ const REQUIREMENT_DIAGRAM_PATTERN = /^[ \t]*requirementDiagram\b/iu;
 const FLOWCHART_DIAGRAM_PATTERN = /^[ \t]*(?:flowchart|graph)\b/u;
 const C4_DIAGRAM_PATTERN = /^[ \t]*C4(?:Context|Container|Component|Dynamic|Deployment)\b/u;
 const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
+const PIE_DIAGRAM_PATTERN = /^[ \t]*pie\b/u;
+const QUADRANT_DIAGRAM_PATTERN = /^[ \t]*quadrantChart\b/u;
+const XY_CHART_PATTERN = /^[ \t]*xychart(?:-beta)?\b/u;
 const MINDMAP_FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const MINDMAP_DIRECTIVE_PATTERN = /%%\{[\s\S]*?\}%%/gu;
 const DIAGRAM_MODEL_FACTORIES = {
@@ -47,9 +53,12 @@ const DIAGRAM_MODEL_FACTORIES = {
   requirementDiagram: createRequirementDiagramModelAdapter,
   flowchart: createFlowchartDiagramModelAdapter,
   mindmap: createMindmapDiagramModelAdapter,
+  pie: createPieDiagramModelAdapter,
+  quadrantChart: createQuadrantDiagramModelAdapter,
   sankey: createSankeyDiagramModelAdapter,
   sequence: createSequenceDiagramModel,
   stateDiagram: createStateDiagramModel,
+  xychart: createXyChartModelAdapter,
   zenuml: createZenUmlDiagramModel
 } satisfies Record<DiagramType, (source: string, context: TourContext) => DiagramModel>;
 const DIAGRAM_TYPE_PATTERNS = [
@@ -63,7 +72,10 @@ const DIAGRAM_TYPE_PATTERNS = [
   [SANKEY_DIAGRAM_PATTERN, "sankey"],
   [ZENUML_DIAGRAM_PATTERN, "zenuml"],
   [ENTITY_RELATIONSHIP_DIAGRAM_PATTERN, "erDiagram"],
-  [REQUIREMENT_DIAGRAM_PATTERN, "requirementDiagram"]
+  [REQUIREMENT_DIAGRAM_PATTERN, "requirementDiagram"],
+  [PIE_DIAGRAM_PATTERN, "pie"],
+  [QUADRANT_DIAGRAM_PATTERN, "quadrantChart"],
+  [XY_CHART_PATTERN, "xychart"]
 ] as const;
 
 type ElementIndex = Map<string, DiagramElement>;
@@ -206,6 +218,18 @@ function createRequirementDiagramModelAdapter(source: string): DiagramModel {
   return createRequirementDiagramModel(source);
 }
 
+function createPieDiagramModelAdapter(source: string): DiagramModel {
+  return createPieDiagramModel(source);
+}
+
+function createQuadrantDiagramModelAdapter(source: string): DiagramModel {
+  return createQuadrantDiagramModel(source);
+}
+
+function createXyChartModelAdapter(source: string): DiagramModel {
+  return createXyChartModel(source);
+}
+
 function resolveLoadedTourSteps(
   steps: TourStep[],
   input: {
@@ -303,9 +327,12 @@ function readUnknownElementTarget(diagramType: DiagramType): string {
     erDiagram: "entity ID, attribute key, or relationship key",
     sequence: "participant or message id",
     mindmap: "mindmap topic key",
+    pie: "pie slice label",
+    quadrantChart: "quadrant chart point label or quadrant-<1-4> key",
     requirementDiagram: "requirement ID or relationship key",
     stateDiagram: "state or transition key",
     sankey: "node label",
+    xychart: "XY chart series-<name> or point-<series>-<x value> key",
     zenuml: "ZenUML actor, interaction, or block key"
   };
 

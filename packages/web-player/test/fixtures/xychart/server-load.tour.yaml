@@ -1,0 +1,14 @@
+version: 1
+title: Server load
+diagram: ./server-load.mmd
+
+steps:
+  - focus: []
+    text: Overview.
+  - focus:
+      - point-cpu-peak-mon-2
+    text: "{{point-cpu-peak-mon-2}} is low."
+  - focus:
+      - series-limite
+      - point-line-2-tue-late
+    text: "{{series-limite}} and {{point-line-2-tue-late}}."

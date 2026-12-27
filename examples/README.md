@@ -11,6 +11,9 @@ Visible public set:
 - `sequence/sequence-order-sequence.*` for a small authored sequence diagram
 - `zenuml/checkout-zenuml.*` for an authored ZenUML interaction tour
 - `sankey/sankey-ops-review.*` for an authored Sankey that follows a candidate interview pipeline through offers
+- `pie/cloud-spend.*` for an authored pie chart that walks a cost review, including a slice too thin to draw
+- `quadrant/platform-backlog.*` for an authored quadrant chart that sorts a backlog by effort and value
+- `xychart/support-response.*` for an authored XY chart that compares one bar series with two line series
 
 Every public example keeps a matching `.mmd` and `.tour.yaml` pair.
 

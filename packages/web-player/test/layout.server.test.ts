@@ -42,10 +42,13 @@ describe("+layout.server", () => {
       "flowchart/flowchart-addressability",
       "flowchart/payments-platform-overview",
       "mindmap/release-plan",
+      "pie/cloud-spend",
+      "quadrant/platform-backlog",
       "requirement/payment-security-requirements",
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
+      "xychart/support-response",
       "zenuml/checkout-zenuml"
     ]);
     expect(result.collection.skipped).toHaveLength(0);
@@ -73,10 +76,13 @@ describe("+layout.server", () => {
       "Flowchart Addressability",
       "Payments Platform Overview",
       "Release planning",
+      "Where the cloud bill goes",
+      "What the platform team builds next",
       "Payment authorization requirements",
       "Interview Offers Pipeline",
       "Order Sequence",
       "Review Lifecycle",
+      "How support got its response time back",
       "Checkout with inventory reservation"
     ]);
     expect(result.collection.skipped).toEqual([]);

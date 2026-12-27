@@ -263,7 +263,7 @@ When a workspace contains invalid authored tours, the player may still load vali
 
 ## Mermaid Requirements
 
-Version 1 supports Mermaid flowcharts, sequence diagrams, state diagrams, Entity Relationship diagrams, ZenUML diagrams, class diagrams, and common Sankey diagrams.
+Version 1 supports Mermaid flowcharts, sequence diagrams, state diagrams, Entity Relationship diagrams, ZenUML diagrams, class diagrams, common Sankey diagrams, pie charts, quadrant charts, and XY charts.
 
 Flowchart node IDs must match `[A-Za-z][A-Za-z0-9_]*`.
 
@@ -332,6 +332,14 @@ Mindmaps use the first real Mermaid `mindmap` header and preserve their full sou
 
 Entity Relationship diagrams use Mermaid `erDiagram` syntax and preserve their complete source. Entities use their Mermaid source IDs as focus keys; any entity alias changes its display label only. Attributes use `attribute-<entity-slug>-<attribute-slug>`, with duplicate keys disambiguated by a source-order numeric suffix. Each attribute target includes its whole rendered row with type, name, PK/FK/UK markers, and comment; its display label is `Entity.attribute`. Relationships use `relationship-<source-slug>-to-<target-slug>-<role-slug>-<source-cardinality>-<identifying-type>-<target-cardinality>`. Slugs lowercase text, remove accents, and replace punctuation or whitespace with hyphens. Cardinality slugs are `one`, `zero-or-one`, `one-or-more`, `zero-or-more`, and `unknown`; line types are `identifying` or `non-identifying`. Unlabeled relationship roles use `relationship`. For example, `CUSTOMER ||--o{ SALES_ORDER : places` uses `relationship-customer-to-sales-order-places-one-identifying-zero-or-more` and displays `CUSTOMER — places → SALES_ORDER (one, identifying, zero-or-more)`. Mermaid role formatting is resolved to visible text for keys and labels; role text is never used to match the SVG target. The player validates native edge identity, endpoint cardinalities, and solid/dashed line type before annotating a relationship. Focusing a relationship highlights the connector and its label together; its endpoints remain independent entity targets. For self-referencing relationships on one entity, only the latest has an independent focus key because Mermaid 11.13 reuses the same synthetic path and label IDs for earlier loops. Entity titles, style metadata, and separators remain context. Mermaid 11.13's ER syntax has no native click-tooltip directive. See [`examples/entity-relationship/order-fulfillment.tour.yaml`](../examples/entity-relationship/order-fulfillment.tour.yaml).
 
+Pie charts use Mermaid `pie` syntax and preserve their complete source. Every slice is one focus target whose key is its category label without the surrounding quotes, such as `Object storage`; any `"` or `\` inside a label is left out of the key, a line break counts as a space, and Mermaid entities are decoded, so `R#amp;D` has the key `R&D`. If two labels then share a key, the later one takes `-2`, `-3`, and so on in source order. Focusing a slice highlights its arc, its percentage, and its legend entry. Mermaid 11.13.0 keeps only the first slice of a repeated label, so repeated labels have one target with the first value. Mermaid draws no arc for a slice below 1% of the total; that slice stays focusable through its legend entry. The player omits the percentage of a slice below 4%, where the text is wider than the slice; add `showData` to print the values in the legend. The title, `showData`, `accTitle`, `accDescr`, and theme directives still render but are context, not targets. Mermaid pie charts have no native tooltips. See [`examples/pie/cloud-spend.tour.yaml`](../examples/pie/cloud-spend.tour.yaml).
+
+Quadrant charts use Mermaid `quadrantChart` syntax and preserve their complete source. Every plotted point is a focus target whose key is its label without quotes and with Mermaid entities decoded, such as `ERP migration`; repeated labels take `-2`, `-3`, and so on in source order. A `:::class` suffix and `radius`, `color`, `stroke-width`, or `stroke-color` styles are not part of the key. Each resolved point keeps its `x`, `y`, and quadrant number. A quadrant is a group target under its Mermaid key, `quadrant-1` (top right), `quadrant-2` (top left), `quadrant-3` (bottom left), or `quadrant-4` (bottom right), and only when the source gives it a label. Focusing a quadrant highlights its region and label; the points inside stay separate targets. The title, axes, axis labels, and grid lines render as context, as do quadrants without a label. Mermaid quadrant charts have no native tooltips. See [`examples/quadrant/platform-backlog.tour.yaml`](../examples/quadrant/platform-backlog.tour.yaml).
+
+XY charts use Mermaid `xychart-beta` or `xychart` syntax, vertical or horizontal, and preserve their complete source. Each `bar` and `line` series is a group target, `series-<name>`, and each value is a target of its own, `point-<series>-<x value>`. Names and x values are lower-case kebab case without accents, with Mermaid entities decoded first, so `bar "Average reply"` with the category `May` gives `series-average-reply` and `point-average-reply-may`. An unnamed series is called by its type and its position among all series, such as `series-bars-1` or `series-line-2`. On a numeric axis the x value is the one Mermaid computes by spreading the values evenly over the range, rounded to four decimals: `x-axis 2020 --> 2022` with three values gives `2020`, `2021`, and `2022`. Decimal points become hyphens and a leading minus sign becomes `minus-`. Without an x-axis the positions start at 1. Repeated keys take `-2`, `-3`, and so on in source order. Each resolved point keeps its series, x value, and y value. Values beyond the last category are not drawn and have no key. On a numeric axis, rounding inside Mermaid can also leave the last value undrawn, as with `x-axis 2020 --> 2025` and four values; that value has no key either.
+
+Focusing a series highlights all its marks and its legend entry; focusing a point highlights its mark and shows its value. The value of a point outside the axis range appears at the edge of the plot. Mermaid 11.13.0 draws a line as one path and never prints series names, so the player adds a marker per line value and a legend of the named series. The chart title, axes, axis titles, ticks, and category labels render as context, not targets. Mermaid XY charts have no native tooltips. See [`examples/xychart/support-response.tour.yaml`](../examples/xychart/support-response.tour.yaml).
+
 ## Focus Semantics
 
 ### C4 diagrams
@@ -373,6 +381,9 @@ Supported:
 - Mermaid sequence diagrams with addressable participants and tagged messages
 - Mermaid ZenUML diagrams with source-derived actor, interaction, and named conditional/loop focus keys
 - Common Mermaid Sankey diagrams with addressable node labels
+- Mermaid pie charts with category-label focus keys
+- Mermaid quadrant charts with point-label and `quadrant-<1-4>` focus keys
+- Mermaid XY charts with series and data-point focus keys
 - Mermaid Requirement diagrams with focusable requirement and element blocks plus typed traceability relations
 - YAML tour files
 - sequential tours
@@ -393,6 +404,9 @@ Not supported:
 - Independent focus keys for ZenUML delimiters, anonymous blocks, lifelines, and rendering decorations
 - Mermaid styles/classes and `click` tooltips as focus targets; styles and tooltips remain attached to their original rendered elements
 - Stable authored Sankey link references
+- Independent focus keys for pie titles and percentages
+- Independent focus keys for quadrant chart titles, axes, grid lines, and unlabeled quadrants
+- Independent focus keys for XY chart titles, axes, and ticks
 - Independent focus keys for Requirement properties, accessibility metadata, classes/styles, comments, or Mermaid-generated SVG identifiers; requirement diagrams have no native click-tooltip syntax
 - Independent focus keys for ER entity titles, row separators, comments, and styles; Mermaid 11.13 ER syntax has no native click-tooltip directive
 
