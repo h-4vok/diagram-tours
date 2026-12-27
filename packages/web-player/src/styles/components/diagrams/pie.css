@@ -1,0 +1,52 @@
+.diagram svg[aria-roledescription="pie"] [data-diagram-element-id],
+.diagram svg[aria-roledescription="pie"] [data-diagram-element-id] :is(rect, text) {
+  filter: none;
+  opacity: 1 !important;
+}
+
+/* Slices keep their color, so the ones out of focus turn pale and their percentage turns dark. */
+.diagram svg[aria-roledescription="pie"] path[data-focus-state="dimmed"] {
+  fill-opacity: 0.4;
+}
+
+.diagram svg[aria-roledescription="pie"] .slice {
+  fill: #fff;
+  font-weight: 700;
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="pie"] .slice[data-focus-state="dimmed"] {
+  fill: var(--color-node-base-text) !important;
+}
+
+.diagram svg[aria-roledescription="pie"] path[data-diagram-element-id] {
+  stroke: var(--color-node-base-fill);
+  stroke-width: 2px;
+}
+
+.diagram svg[aria-roledescription="pie"] path[data-focus-state="focused"] {
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 6px !important;
+}
+
+.diagram svg[aria-roledescription="pie"] .legend rect {
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="pie"] .legend[data-focus-state="focused"] rect {
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="pie"] .legend text {
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="pie"] .legend[data-focus-state="focused"] text {
+  fill: var(--color-node-focus-text);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--color-node-focus-fill);
+  stroke-linejoin: round;
+  stroke-width: 8px;
+}

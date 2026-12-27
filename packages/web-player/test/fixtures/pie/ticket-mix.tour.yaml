@@ -1,0 +1,14 @@
+version: 1
+title: Ticket mix
+diagram: ./ticket-mix.mmd
+
+steps:
+  - focus: []
+    text: Overview.
+  - focus:
+      - Sign-in
+    text: "{{Sign-in}} leads."
+  - focus:
+      - Billing
+      - Spam
+    text: "{{Billing}} and {{Spam}} come next."

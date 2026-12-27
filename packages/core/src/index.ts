@@ -11,7 +11,7 @@ export interface DiagramTour {
   steps: TourStep[];
 }
 
-export type DiagramType = "flowchart" | "sequence" | "sankey" | "classDiagram" | "mindmap" | "stateDiagram" | "zenuml" | "c4" | "architecture" | "erDiagram" | "requirementDiagram";
+export type DiagramType = "flowchart" | "sequence" | "sankey" | "classDiagram" | "mindmap" | "stateDiagram" | "zenuml" | "c4" | "architecture" | "erDiagram" | "requirementDiagram" | "pie";
 
 export type DiagramElementKind = "node" | "participant" | "message" | "group" | "state" | "transition" | "attribute" | "relationship" | "junction";
 
@@ -37,6 +37,8 @@ export interface DiagramElement {
   renderSourceGroup?: boolean;
   renderTargetGroup?: boolean;
   renderMemberIds?: string[];
+  /** Source values a chart mark carries, such as a pie slice value. */
+  data?: Record<string, number | string>;
 }
 
 export interface DiagnosticLocation {

@@ -11,6 +11,7 @@ Visible public set:
 - `sequence/sequence-order-sequence.*` for a small authored sequence diagram
 - `zenuml/checkout-zenuml.*` for an authored ZenUML interaction tour
 - `sankey/sankey-ops-review.*` for an authored Sankey that follows a candidate interview pipeline through offers
+- `pie/cloud-spend.*` for an authored pie chart that walks a cost review, including a slice too thin to draw
 
 Every public example keeps a matching `.mmd` and `.tour.yaml` pair.
 

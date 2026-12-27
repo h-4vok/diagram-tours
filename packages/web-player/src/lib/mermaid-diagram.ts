@@ -15,6 +15,7 @@ import {
 } from "./mermaid/flowchart-connectors";
 import { setFocusGroupMetadata, setFocusState } from "./mermaid/focus-state";
 import { annotateMindmapElements } from "./mermaid/mindmap";
+import { annotatePieElements } from "./mermaid/pie";
 import {
   type RenderedDiagramElement,
   createNodeClass,
@@ -42,6 +43,7 @@ const DIAGRAM_ANNOTATORS = {
   erDiagram: annotateEntityRelationshipElements,
   flowchart: annotateFlowchartElements,
   mindmap: annotateMindmapElements,
+  pie: annotatePieElements,
   requirementDiagram: annotateRequirementElements,
   sankey: annotateSankeyElements,
   sequence: annotateSequenceElements,
@@ -52,6 +54,11 @@ const DIAGRAM_ANNOTATORS = {
   (container: HTMLElement, elements: DiagramElement[]) => void
 >;
 
+const DIAGRAM_CONFIGS: Partial<Record<ResolvedDiagram["type"], Record<string, unknown>>> = {
+  requirementDiagram: { fontSize: 14 },
+  sankey: { sankey: { height: 860, useMaxWidth: false, width: 1560 } }
+};
+
 let mermaidModulePromise: Promise<MermaidModule> | undefined;
 
 export async function renderMermaidDiagram(input: {
@@ -61,7 +68,7 @@ export async function renderMermaidDiagram(input: {
   const mermaid = await loadMermaid();
 
   mermaid.default.initialize({
-    ...readMermaidDiagramConfig(input.diagram),
+    ...DIAGRAM_CONFIGS[input.diagram.type],
     startOnLoad: false,
     theme: "base",
     themeVariables: readMermaidThemeVariables(input.container, input.diagram)
@@ -120,23 +127,6 @@ export function createRenderableDiagramSource(diagram: ResolvedDiagram): string 
 
 export function getMermaidErrorMessage(): string {
   return MERMAID_ERROR_MESSAGE;
-}
-
-function readMermaidDiagramConfig(diagram: ResolvedDiagram): Record<string, unknown> {
-  if (diagram.type === "requirementDiagram") {
-    return { fontSize: 14 };
-  }
-  if (diagram.type !== "sankey") {
-    return {};
-  }
-
-  return {
-    sankey: {
-      height: 860,
-      useMaxWidth: false,
-      width: 1560
-    }
-  };
 }
 
 async function loadMermaid(): Promise<MermaidModule> {

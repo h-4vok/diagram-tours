@@ -62,8 +62,22 @@ const ARCHITECTURE_THEME_VARIABLES = {
   archGroupBorderWidth: "1.4px"
 } satisfies MermaidThemeVariables;
 
+// shortcut: pies past eight slices repeat the palette, extend --chart-* when a tour needs more.
+const PIE_THEME_VARIABLES: MermaidThemeVariables = {
+  ...Object.fromEntries(
+    Array.from({ length: 12 }, (_, index) => [`pie${index + 1}`, `var(--chart-${(index % 8) + 1})`])
+  ),
+  pieLegendTextColor: "var(--color-node-base-text)",
+  pieOpacity: "1",
+  pieOuterStrokeWidth: "0px",
+  pieSectionTextColor: "#fff",
+  pieStrokeColor: "var(--color-node-base-fill)",
+  pieTitleTextColor: "var(--color-node-base-text)"
+};
+
 const DIAGRAM_THEME_VARIABLES: Partial<Record<ResolvedDiagram["type"], MermaidThemeVariables>> = {
   architecture: ARCHITECTURE_THEME_VARIABLES,
+  pie: PIE_THEME_VARIABLES,
   sequence: SEQUENCE_THEME_VARIABLES,
   stateDiagram: STATE_DIAGRAM_THEME_VARIABLES
 };

@@ -93,6 +93,24 @@ Mermaid 11.13 reuses the same synthetic SVG path and label IDs for every self-re
 
 Comments, titles, style metadata, and entity-box separators are context, not independent targets. Mermaid 11.13 does not define a native click-tooltip directive for ER diagrams, so ER-specific tooltip behavior is not applicable. The full valid Mermaid source remains unchanged for rendering.
 
+## Chart Focus Keys
+
+Charts have no source IDs, so their keys come from the labels a reader sees.
+
+### Pie
+
+Use the category label exactly as written, without quotes:
+
+```yaml
+- focus:
+    - Compute
+    - Object storage
+  text: >
+    {{Compute}} costs three times as much as {{Object storage}}.
+```
+
+Keep labels unique: Mermaid drops a repeated label. A slice below 1% has no arc, so focus highlights only its legend entry; say so in the step text. A slice below 4% has no percentage on it, so use `showData` when small values matter. The title is not a target.
+
 ## Keep Tour Text Label-Friendly
 
 Step text can interpolate Mermaid labels with `{{diagram_element_id}}`.
@@ -179,6 +197,9 @@ examples/
     mindmap/
       release-plan.mmd
       release-plan.tour.yaml
+  pie/
+    cloud-spend.mmd
+    cloud-spend.tour.yaml
   sankey/
     sankey-ops-review.mmd
     sankey-ops-review.tour.yaml

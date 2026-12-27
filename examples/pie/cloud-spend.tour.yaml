@@ -1,0 +1,40 @@
+version: 1
+title: Where the cloud bill goes
+diagram: ./cloud-spend.mmd
+
+steps:
+  - focus: []
+    text: >
+      Finance asked for a 10% cut on a quarterly bill of 996 thousand euros. Read the slices as places to look, largest first.
+
+  - focus:
+      - Compute
+    text: >
+      {{Compute}} is where the target can be met alone. Most of it runs on demand around the clock, so a one-year commitment is the first lever.
+
+  - focus:
+      - Compute
+      - Databases
+    text: >
+      {{Compute}} and {{Databases}} make up two thirds of the bill. Both are sized for peak traffic, so review them together before signing any commitment.
+
+  - focus:
+      - Object storage
+    text: >
+      {{Object storage}} grows every month because nothing expires. A 90-day archive rule needs no code change.
+
+  - focus:
+      - Data transfer
+      - Observability
+    text: >
+      {{Data transfer}} and {{Observability}} usually rise together: chatty services move more bytes and write more logs. Fix the traffic and both shrink.
+
+  - focus:
+      - Support plan
+      - Sandbox accounts
+    text: >
+      Leave {{Support plan}} and {{Sandbox accounts}} alone. Sandboxes are under 1%, too thin for a slice, so only the legend shows them.
+
+  - focus: []
+    text: >
+      The plan: commit on compute, archive old objects, then revisit traffic next quarter. The small slices are not worth a meeting.
