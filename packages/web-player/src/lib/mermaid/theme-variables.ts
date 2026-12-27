@@ -105,9 +105,16 @@ const GANTT_THEME_VARIABLES = {
   vertLineColor: "var(--text-primary)"
 } satisfies MermaidThemeVariables;
 
+/* Mermaid's 10px default is too small to read; it must be set here because labels are measured on render. */
+const GIT_GRAPH_THEME_VARIABLES = {
+  commitLabelFontSize: "14px",
+  tagLabelFontSize: "13px"
+} satisfies MermaidThemeVariables;
+
 const DIAGRAM_THEME_VARIABLES: Partial<Record<ResolvedDiagram["type"], MermaidThemeVariables>> = {
   architecture: ARCHITECTURE_THEME_VARIABLES,
   gantt: GANTT_THEME_VARIABLES,
+  gitGraph: GIT_GRAPH_THEME_VARIABLES,
   pie: PIE_THEME_VARIABLES,
   quadrantChart: { quadrantPointFill: "var(--chart-1)" },
   sequence: SEQUENCE_THEME_VARIABLES,

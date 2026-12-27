@@ -340,6 +340,18 @@ XY charts use Mermaid `xychart-beta` or `xychart` syntax, vertical or horizontal
 
 Focusing a series highlights all its marks and its legend entry; focusing a point highlights its mark and shows its value. The value of a point outside the axis range appears at the edge of the plot. Mermaid 11.13.0 draws a line as one path and never prints series names, so the player adds a marker per line value and a legend of the named series. The chart title, axes, axis titles, ticks, and category labels render as context, not targets. Mermaid XY charts have no native tooltips. See [`examples/xychart/support-response.tour.yaml`](../examples/xychart/support-response.tour.yaml).
 
+Block diagrams use Mermaid `block-beta` or `block` syntax and preserve their complete source. Every named block is a focus target under its source ID: plain and shaped blocks, block arrows such as `intake<["Payments"]>(right)`, and nested groups declared with `block:<id>`. The display label is the visible text, or the ID when there is none; a repeated ID keeps its first position and its latest explicit label. Connectors use `relationship-<source-slug>-to-<target-slug>-<label-slug>`, with `unlabeled` when they carry no text and a source-order numeric suffix for repeats, and display `Source → Target: Label`. Focusing a connector highlights its line and label; focusing a group highlights its boundary while its inner blocks stay separate targets. Columns, widths, `space` cells, block-arrow directions, `classDef`, `class`, and `style` are layout or styling context. An anonymous `block ... end` has no source ID, so it renders without a key. Mermaid 11.13 draws only the last block of a chained link such as `a --> b --> c`, so only that block gets a key: write one link per line. Block syntax has no native tooltips. Mermaid character entities such as `#quot;` are decoded in labels and connector keys (see [Character Entities](#character-entities)). Block comments must have their own line: Mermaid 11.13 draws the words of a trailing `%%` comment as blocks. See [`examples/block/card-payment-hub.tour.yaml`](../examples/block/card-payment-hub.tour.yaml).
+
+Packet diagrams use Mermaid `packet` or `packet-beta` syntax and preserve their complete source. `packet` focuses the whole packet, including its title; its display label is the `title` statement, then the frontmatter title, then `Packet`. Each field uses `field-<label-slug>`, with a source-order numeric suffix for repeated names, and displays its name with its bits, such as `Source Port (bits 0-15)`. A field whose name has no letters or digits uses its position instead, such as `field-bits-26-31`. Absolute ranges (`0-15`), single bits (`16`), and relative widths (`+8`) are supported. A field that crosses a row boundary is drawn as several segments that focus together. Mermaid packet syntax has no nested or grouped fields: focus several field keys in one step instead. Mermaid character entities such as `#quot;` and `#35;` are decoded in names, keys, and the `title` statement, but not in the frontmatter title, where Mermaid draws them literally. Escaped control characters such as `\n` and `\t` become spaces, so `"Source\nPort"` is `field-source-port`. Bit numbers, row breaks, and accessibility text are visual context, and packet syntax has no native tooltips. See [`examples/packet/smart-meter-frame.tour.yaml`](../examples/packet/smart-meter-frame.tour.yaml).
+
+Git graphs use Mermaid `gitGraph` syntax in any direction and preserve their complete source. A commit with an explicit `id`, including a merge or a `REVERSE` or `HIGHLIGHT` commit, uses that ID as its key. Commits without an ID use source-based keys: `commit-<branch>-<n>` for the nth commit on a branch, counting merges and cherry-picks, `merge-<source>-into-<target>` for merges, and `cherry-pick-<id>-onto-<branch>` for cherry-picks. The `id` of a cherry-pick names the copied commit, not the copy. Branches use `branch-<name>`, including the main branch and a configured `mainBranchName`. Display labels decode Mermaid character entities such as `#quot;`; keys keep the entities as written in the source. In quoted IDs, a backslash escape is resolved first: `\n` and `\t` become a space, and `\"` becomes `"`. Explicit IDs win a collision and repeated generated keys get source-order suffixes. Mermaid keeps only the latest commit when an ID repeats, and so does the tour. Checking out or merging an undeclared branch, or cherry-picking an unknown commit, is an error.
+
+A tag belongs to its commit and focuses with it. Focusing a branch highlights its label, not its commits. Lanes, connection lines, and accessibility text are visual context, and git graph syntax has no native tooltips. See [`examples/git-graph/mobile-release.tour.yaml`](../examples/git-graph/mobile-release.tour.yaml).
+
+## Character Entities
+
+Pie, quadrant, XY, Gantt, timeline, journey, Block, Packet, and Git graph labels decode numeric entities such as `#35;` and these named ones: `#amp;`, `#apos;`, `#copy;`, `#euro;`, `#gt;`, `#hellip;`, `#lt;`, `#mdash;`, `#nbsp;`, `#ndash;`, `#pound;`, `#quot;`, `#reg;`, and `#trade;`. Other names stay in their source form in tour labels, even when Mermaid draws the character.
+
 ## Focus Semantics
 
 ### Gantt charts
@@ -406,6 +418,9 @@ Supported:
 - Mermaid Gantt charts with task, milestone, and section focus keys
 - Mermaid timelines with section, period, and event focus keys
 - Mermaid user journeys with section, action, and actor focus keys
+- Mermaid Block diagrams with focusable blocks, nested groups, block arrows, and connectors
+- Mermaid Packet diagrams with a focusable packet and named bit fields
+- Mermaid Git graphs with focusable commits, merges, cherry-picks, and branches
 - YAML tour files
 - sequential tours
 - element highlighting or other player-defined focus rendering
@@ -433,6 +448,9 @@ Not supported:
 - Independent focus keys for Gantt dependencies, axis ticks, excluded days, the today marker, and `click` links; Gantt charts have no native tooltip syntax
 - Independent focus keys for the timeline axis, connectors, arrowheads, and title; timelines have no native tooltip syntax
 - Independent focus keys for user journey scores, actor assignments, the axis, and the title
+- Independent focus keys for Block columns, `space` cells, anonymous groups, and styles
+- Independent focus keys for Packet bit numbers, rows, and row segments of one field
+- Independent focus keys for Git graph tags, lanes, and connection lines
 
 ## Future Directions
 

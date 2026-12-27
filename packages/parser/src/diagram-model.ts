@@ -7,15 +7,18 @@ import type {
 } from "@diagram-tour/core";
 
 import type { DiagramModel } from "./parser-contracts.js";
+import { createBlockDiagramModel } from "./block-diagram-model.js";
 import { createClassDiagramModel } from "./class-diagram-model.js";
 import { createC4DiagramModel } from "./c4-diagram-model.js";
 import { createArchitectureDiagramModel } from "./architecture-diagram-model.js";
 import { createFlowchartDiagramModel } from "./flowchart-diagram-model.js";
+import { createGitGraphDiagramModel } from "./git-graph-diagram-model.js";
 import { createEntityRelationshipDiagramModel } from "./entity-relationship-diagram-model.js";
 import { createRequirementDiagramModel } from "./requirement-diagram-model.js";
 import { createGanttDiagramModel } from "./gantt-diagram-model.js";
 import { createJourneyDiagramModel } from "./journey-diagram-model.js";
 import { createMindmapDiagramModel } from "./mindmap-diagram-model.js";
+import { createPacketDiagramModel } from "./packet-diagram-model.js";
 import { createPieDiagramModel } from "./pie-diagram-model.js";
 import { createQuadrantDiagramModel } from "./quadrant-diagram-model.js";
 import { createSankeyDiagramModel } from "./sankey-diagram-model.js";
@@ -49,18 +52,24 @@ const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
 const PIE_DIAGRAM_PATTERN = /^[ \t]*pie\b/u;
 const QUADRANT_DIAGRAM_PATTERN = /^[ \t]*quadrantChart\b/u;
 const XY_CHART_PATTERN = /^[ \t]*xychart(?:-beta)?\b/u;
+const BLOCK_DIAGRAM_PATTERN = /^[ \t]*block(?:-beta)?(?=\s|$)/u;
+const PACKET_DIAGRAM_PATTERN = /^[ \t]*packet(?:-beta)?(?=\s|$)/u;
+const GIT_GRAPH_DIAGRAM_PATTERN = /^[ \t]*gitGraph\b/u;
 const MINDMAP_FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const MINDMAP_DIRECTIVE_PATTERN = /%%\{[\s\S]*?\}%%/gu;
 const DIAGRAM_MODEL_FACTORIES = {
   architecture: createArchitectureDiagramModelAdapter,
+  block: createBlockDiagramModel,
   c4: createC4DiagramModelAdapter,
   classDiagram: createClassDiagramDiagramModel,
   erDiagram: createEntityRelationshipDiagramModelAdapter,
   requirementDiagram: createRequirementDiagramModelAdapter,
   flowchart: createFlowchartDiagramModelAdapter,
   gantt: createGanttDiagramModelAdapter,
+  gitGraph: createGitGraphDiagramModel,
   journey: createJourneyDiagramModelAdapter,
   mindmap: createMindmapDiagramModelAdapter,
+  packet: createPacketDiagramModel,
   pie: createPieDiagramModelAdapter,
   quadrantChart: createQuadrantDiagramModelAdapter,
   sankey: createSankeyDiagramModelAdapter,
@@ -87,7 +96,10 @@ const DIAGRAM_TYPE_PATTERNS = [
   [XY_CHART_PATTERN, "xychart"],
   [GANTT_DIAGRAM_PATTERN, "gantt"],
   [TIMELINE_DIAGRAM_PATTERN, "timeline"],
-  [JOURNEY_DIAGRAM_PATTERN, "journey"]
+  [JOURNEY_DIAGRAM_PATTERN, "journey"],
+  [BLOCK_DIAGRAM_PATTERN, "block"],
+  [PACKET_DIAGRAM_PATTERN, "packet"],
+  [GIT_GRAPH_DIAGRAM_PATTERN, "gitGraph"]
 ] as const;
 
 type ElementIndex = Map<string, DiagramElement>;
@@ -347,6 +359,9 @@ function readUnknownElementTarget(diagramType: DiagramType): string {
   const targets: Partial<Record<DiagramType, string>> = {
     architecture: "architecture service, group, junction, or connection key",
     c4: "C4 person, system, container, component, deployment, boundary, or relationship key",
+    block: "block ID or connector key",
+    gitGraph: "commit ID, branch-<name>, or generated commit key",
+    packet: "packet key or field-<name> key",
     flowchart: "node ID, group key, or transition key",
     erDiagram: "entity ID, attribute key, or relationship key",
     gantt: "Gantt task ID, derived task key, or section key",

@@ -3,6 +3,7 @@ import type { DiagramElement, ResolvedDiagram } from "@diagram-tour/core";
 import type { FocusGroup } from "$lib/focus-group";
 
 import { annotateArchitectureElements } from "./mermaid/architecture";
+import { annotateBlockElements } from "./mermaid/block";
 import { annotateC4Elements } from "./mermaid/c4";
 import { annotateClassElements } from "./mermaid/class";
 import { annotateEntityRelationshipElements } from "./mermaid/entity-relationship";
@@ -15,12 +16,14 @@ import {
   setConnectorContext
 } from "./mermaid/flowchart-connectors";
 import { setFocusGroupMetadata, setFocusState } from "./mermaid/focus-state";
-import { annotateJourneyElements } from "./mermaid/journey";
-import { annotateMindmapElements } from "./mermaid/mindmap";
-import { annotatePieElements } from "./mermaid/pie";
-import { annotateQuadrantElements } from "./mermaid/quadrant";
 import { setFocusContext } from "./mermaid/focus-context";
 import { annotateGanttElements } from "./mermaid/gantt";
+import { annotateGitGraphElements } from "./mermaid/git-graph";
+import { annotateJourneyElements } from "./mermaid/journey";
+import { annotateMindmapElements } from "./mermaid/mindmap";
+import { annotatePacketElements } from "./mermaid/packet";
+import { annotatePieElements } from "./mermaid/pie";
+import { annotateQuadrantElements } from "./mermaid/quadrant";
 import {
   type RenderedDiagramElement,
   createNodeClass,
@@ -45,13 +48,16 @@ type MermaidModule = { default: typeof Mermaid };
 
 const DIAGRAM_ANNOTATORS = {
   architecture: annotateArchitectureElements,
+  block: annotateBlockElements,
   c4: annotateC4Elements,
   classDiagram: annotateClassElements,
   erDiagram: annotateEntityRelationshipElements,
   flowchart: annotateFlowchartElements,
   gantt: annotateGanttElements,
+  gitGraph: annotateGitGraphElements,
   journey: annotateJourneyElements,
   mindmap: annotateMindmapElements,
+  packet: annotatePacketElements,
   pie: annotatePieElements,
   quadrantChart: annotateQuadrantElements,
   requirementDiagram: annotateRequirementElements,

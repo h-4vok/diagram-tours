@@ -1,0 +1,16 @@
+version: 1
+title: Git graph commit kinds
+diagram: commit-kinds.mmd
+steps:
+  - focus:
+      - branch-team work
+      - a b
+    text: "{{branch-team work}} starts with {{a b}}."
+  - focus:
+      - commit-trunk-2
+      - commit-team work-2
+    text: "{{commit-trunk-2}} and {{commit-team work-2}} have no explicit ID."
+  - focus:
+      - merge-team work-into-trunk
+      - cherry-pick-a-onto-team work
+    text: "{{merge-team work-into-trunk}}, then {{cherry-pick-a-onto-team work}}."

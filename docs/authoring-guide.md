@@ -458,6 +458,76 @@ Leave out the section part for an action that comes before the first section. A 
 
 An action includes its score face and its actor dots, so there is no separate key for a score or an assignment. Focusing a section also outlines its actions. Focusing an actor highlights the legend entry and outlines every action that actor takes part in. Actor colors repeat from the ninth actor on, so use at most eight actors when color matters. The title, the axis, and the dashed lines stay visual context. Mermaid does not draw a section without actions, so it has no key. The browser shows an actor's name when the pointer rests on a dot; that native tooltip is not a target. See [`examples/journey/business-account-opening.tour.yaml`](../examples/journey/business-account-opening.tour.yaml).
 
+## Block Diagrams
+
+Use the source ID of any block, block arrow, or `block:<id>` group as its focus key. Connectors use `relationship-<source>-to-<target>-<label>`, or `unlabeled` when they have no text:
+
+```mermaid
+block-beta
+  columns 3
+  portal["Merchant portal"] space core["Payment core"]
+  portal-- "sends" -->core
+```
+
+```yaml
+- focus:
+    - relationship-portal-to-core-sends
+  text: "{{portal}} is the only way in."
+```
+
+Three things to know about Mermaid 11.13:
+
+- It centers a group's own label on top of the blocks inside it. Leave the group unlabeled (`block:core`) and name it in the step text.
+- It drops the first links of a chain such as `a --> b --> c`. Write one link per line.
+- It draws connectors as straight lines and does not route around blocks. Leave a `space` cell between two blocks when their connector has a label.
+
+Columns, `space` cells, anonymous `block ... end` groups, and styles are layout context without focus keys. See [`examples/block/card-payment-hub.tour.yaml`](../examples/block/card-payment-hub.tour.yaml).
+
+## Packet Diagrams
+
+Use `packet` for the whole packet and `field-<name>` for a field, with the name in lower-case kebab case:
+
+```mermaid
+packet
+  title Reading frame
+  0-7: "Version"
+  +24: "Frame length"
+```
+
+```yaml
+- focus:
+    - field-version
+    - field-frame-length
+  text: "{{field-version}} decides how to read the rest."
+```
+
+`{{field-version}}` displays `Version (bits 0-7)`. Repeated names get `-2`, `-3` in source order. Mermaid centers field names without wrapping or clipping them, so keep the names of narrow fields short. Bit numbers are context without focus keys. See [`examples/packet/smart-meter-frame.tour.yaml`](../examples/packet/smart-meter-frame.tour.yaml).
+
+## Git Graphs
+
+Give every commit you want to discuss an explicit `id`; the tour uses it as the focus key. Use `branch-<name>` for a branch:
+
+```mermaid
+gitGraph
+  commit id: "Init"
+  branch release/5.0
+  commit id: "Store build" tag: "v5.0.0"
+  checkout main
+  merge release/5.0
+```
+
+```yaml
+- focus:
+    - branch-release/5.0
+    - Store build
+  text: "Stores received {{Store build}}."
+- focus:
+    - merge-release/5.0-into-main
+  text: "The fix returns to {{branch-main}}."
+```
+
+Without an ID, use `commit-<branch>-<n>`, `merge-<source>-into-<target>`, or `cherry-pick-<id>-onto-<branch>`. The `commit-<branch>-<n>` keys shift when you insert an earlier commit, so prefer explicit IDs. Tags focus with their commit; lanes and connection lines are context. Keep IDs short because Mermaid does not wrap them, and give cherry-picks a short `tag` to replace the long default one. See [`examples/git-graph/mobile-release.tour.yaml`](../examples/git-graph/mobile-release.tour.yaml).
+
 ## C4 Architecture
 
 Deployment nodes accept a named `$type` display argument. If omitted, Mermaid displays the default type `[node]`. The rendered type is part of the group's identity, so the `deployment-<alias>` focus key maps to the native group and child focus keys resolve within that scope.

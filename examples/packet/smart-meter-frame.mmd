@@ -1,0 +1,12 @@
+packet
+  title Smart meter reading frame
+  0-7: "Version"
+  8-15: "Message type"
+  16-31: "Frame length"
+  +32: "Meter serial number"
+  +32: "Reading time"
+  +4: "Status"
+  +4: "Retries"
+  +24: "Sequence number"
+  +64: "Cumulative energy (Wh)"
+  +32: "Authentication code"

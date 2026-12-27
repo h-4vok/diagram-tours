@@ -1,0 +1,17 @@
+---
+config:
+  gitGraph:
+    mainBranchName: trunk
+---
+gitGraph BT:
+  %% commit id: "ignored"
+  commit id: "a" tag: "v1" tag: "first"
+  commit
+  branch "team work" order: 2
+  commit id: "a b" type: REVERSE
+  commit msg: "Tidy up" type: HIGHLIGHT %% commit id: "ignored"
+  checkout trunk
+  merge "team work"
+  switch "team work"
+  cherry-pick id: "a" tag: ""
+  commit id: "last"

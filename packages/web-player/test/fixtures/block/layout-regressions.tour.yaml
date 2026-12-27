@@ -1,0 +1,14 @@
+version: 1
+title: Block layout regressions
+diagram: layout-regressions.mmd
+steps:
+  - focus:
+      - zone
+    text: "{{zone}} keeps {{inner}} inside."
+  - focus:
+      - relationship-entry-to-decide-again
+    text: "{{relationship-entry-to-decide-again}}"
+  - focus:
+      - flow
+      - three
+    text: "{{flow}} has no visible label."

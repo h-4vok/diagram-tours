@@ -547,6 +547,7 @@ describe("@diagram-tour/parser tour collection", () => {
     expect(collection.entries.map((entry) => entry.slug)).toEqual([
       "architecture/cloud-deployment",
       "architecture/platform-topology",
+      "block/card-payment-hub",
       "c4/platform-context",
       "class-diagram/dom-injection-api",
       "data-flow/order-processing",
@@ -559,8 +560,10 @@ describe("@diagram-tour/parser tour collection", () => {
       "flowchart/flowchart-addressability",
       "flowchart/payments-platform-overview",
       "gantt/data-center-migration",
+      "git-graph/mobile-release",
       "journey/business-account-opening",
       "mindmap/release-plan",
+      "packet/smart-meter-frame",
       "pie/cloud-spend",
       "quadrant/platform-backlog",
       "requirement/payment-security-requirements",

@@ -17,3 +17,6 @@
 @import url("./components/diagrams/gantt.css");
 @import url("./components/diagrams/timeline.css");
 @import url("./components/diagrams/journey.css");
+@import url("./components/diagrams/block.css");
+@import url("./components/diagrams/packet.css");
+@import url("./components/diagrams/git-graph.css");

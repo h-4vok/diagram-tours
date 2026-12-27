@@ -1,0 +1,30 @@
+version: 1
+title: Mobile app release
+diagram: mobile-release.mmd
+steps:
+  - focus: []
+    text: "Three weeks of a banking app release, read left to right. The question to keep in mind: how did a fix reach customers without dragging unfinished work along?"
+  - focus:
+      - branch-release/5.0
+    text: "Cutting this branch lets testing work on something that stands still. New features keep landing on {{branch-main}} and wait for the next version."
+  - focus:
+      - Freeze
+      - Drop chat
+    text: "Two decisions, not features. Texts were locked for translation, then the chat beta was reverted because support was not staffed for it."
+  - focus:
+      - Login fix
+      - cherry-pick-Login fix-onto-release/5.0
+    text: "The fix was written once on {{branch-main}} and copied over. Fixing it only on the release branch would have brought the bug back in the next version."
+  - focus:
+      - Store build
+    text: "This is the exact commit the app stores received. When a customer reports a problem on 5.0.0, support starts here."
+  - focus:
+      - branch-hotfix/crash
+      - Card check
+    text: "Two days later, customers without a card saw a crash. The hotfix starts from the store build, so it carries one change and nothing else."
+  - focus:
+      - Patch build
+    text: "The patch shipped the same evening. One small merge meant one small regression test."
+  - focus:
+      - merge-release/5.0-into-main
+    text: "The last step is the one teams forget. Without it the next release would ship without the crash fix."

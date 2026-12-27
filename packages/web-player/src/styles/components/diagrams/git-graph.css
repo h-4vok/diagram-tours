@@ -1,0 +1,93 @@
+/* A branch keeps its categorical color in every state; focus adds outline, highlight, and weight. */
+.diagram svg[aria-roledescription="gitGraph"] {
+  --git-color: var(--chart-8);
+}
+
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="0"], .commit-arrows .arrow0, [class~="branchLabelBkg"].label0) { --git-color: var(--chart-1); }
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="1"], .commit-arrows .arrow1, [class~="branchLabelBkg"].label1) { --git-color: var(--chart-2); }
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="2"], .commit-arrows .arrow2, [class~="branchLabelBkg"].label2) { --git-color: var(--chart-3); }
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="3"], .commit-arrows .arrow3, [class~="branchLabelBkg"].label3) { --git-color: var(--chart-4); }
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="4"], .commit-arrows .arrow4, [class~="branchLabelBkg"].label4) { --git-color: var(--chart-5); }
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="5"], .commit-arrows .arrow5, [class~="branchLabelBkg"].label5) { --git-color: var(--chart-6); }
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-bullets .commit-bullet[data-branch-index="6"], .commit-arrows .arrow6, [class~="branchLabelBkg"].label6) { --git-color: var(--chart-7); }
+
+.diagram svg[aria-roledescription="gitGraph"] [data-focus-state],
+.diagram svg[aria-roledescription="gitGraph"] [data-focus-state] :is(rect, path, polygon, circle, line, text, tspan) {
+  filter: none;
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] .arrow {
+  stroke: var(--git-color) !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] .branch {
+  stroke: var(--color-node-base-stroke) !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] .commit-bullets .commit-bullet > * {
+  fill: var(--git-color) !important;
+  stroke: none !important;
+}
+
+/* Second shape: the merge ring, the revert cross, or the highlight core, always white on the branch color. */
+.diagram svg[aria-roledescription="gitGraph"] .commit-bullets .commit-bullet > :not(:first-child) {
+  fill: #fff !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] .commit-bullets .commit-bullet > :is(line, path) {
+  stroke: #fff !important;
+  stroke-width: 2px !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] .commit-bullets .commit-bullet[data-focus-state="focused"] {
+  filter: drop-shadow(3px 0 0 var(--color-node-focus-fill)) drop-shadow(-3px 0 0 var(--color-node-focus-fill))
+    drop-shadow(0 3px 0 var(--color-node-focus-fill)) drop-shadow(0 -3px 0 var(--color-node-focus-fill));
+}
+
+.diagram svg[aria-roledescription="gitGraph"] .commit-bullets .commit-bullet[data-focus-state="focused"] > :first-child {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] [class~="branchLabelBkg"] {
+  fill: var(--git-color) !important;
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] [class~="branchLabel"] :is(text, tspan) {
+  fill: #fff !important;
+  font-weight: 700;
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-label-bkg, .tag-label-bkg) {
+  fill: var(--color-node-base-fill) !important;
+  opacity: 1 !important;
+  stroke: var(--color-node-base-stroke) !important;
+  stroke-width: 1px !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] :is(.commit-label, .tag-label, .tag-hole) {
+  fill: var(--color-node-base-text) !important;
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] [data-focus-state="focused"] .commit-label-bkg,
+.diagram svg[aria-roledescription="gitGraph"] .tag-label-bkg[data-focus-state="focused"],
+.diagram svg[aria-roledescription="gitGraph"] [class~="branchLabelBkg"][data-focus-state="focused"] {
+  fill: var(--color-node-focus-fill) !important;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 2px !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] [class~="branchLabelBkg"][data-focus-state="focused"] {
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="gitGraph"] [data-focus-state="focused"] .commit-label,
+.diagram svg[aria-roledescription="gitGraph"] .tag-label[data-focus-state="focused"],
+.diagram svg[aria-roledescription="gitGraph"] [class~="branchLabel"][data-focus-state="focused"] :is(text, tspan) {
+  fill: var(--color-node-focus-text) !important;
+  font-weight: 700;
+}

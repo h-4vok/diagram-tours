@@ -1,0 +1,24 @@
+---
+title: Block syntax coverage
+---
+%%{init: {"block": {"padding": 12}}}%%
+block
+  %% comment --> ignored["Ignored"]
+  columns 4
+  entry["Entry<br/>gate"]:2 space:1 decide{"Approve?"}
+  flow<["&nbsp;&nbsp;"]>(right, down):2
+  block:zone["Zone"]:2
+    columns 1
+    inner[("Store")]
+  end
+  block
+    loose
+  end
+  entry --> decide
+  entry -. "again" -.-> decide
+  entry --x decide
+  one --> two --> three
+  decide-- "Approve?" -->zone
+  classDef hot fill:#f96
+  class entry hot
+  style inner stroke:#333

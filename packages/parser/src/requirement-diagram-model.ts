@@ -255,12 +255,12 @@ function unquote(value: string): string {
   return value.replace(/^"([^"]+)"$/u, "$1");
 }
 
-function slug(value: string): string {
+export function slug(value: string): string {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/gu, "");
 }
 
-function uniqueId(baseId: string, usedIds: Set<string>): string {
+export function uniqueId(baseId: string, usedIds: Set<string>): string {
   let id = baseId;
   let suffix = 1;
   while (usedIds.has(id)) {
