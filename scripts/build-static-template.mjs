@@ -38,8 +38,7 @@ const templatePayload = {
 
 try {
   await writeFile(resolve(stagingDir, "tours-data.json"), JSON.stringify(templatePayload));
-  const command = process.platform === "win32" ? "bun.cmd" : "bun";
-  await execFileAsync(command, ["run", "build:static"], {
+  await execFileAsync("bun", ["run", "build:static"], {
     cwd: packageRoot,
     env: {
       ...process.env,

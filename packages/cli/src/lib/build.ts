@@ -175,9 +175,7 @@ async function runStaticPlayerBuild(out: string, target: string, payload: string
     return;
   }
   await new Promise<void>((resolveBuild, rejectBuild) => {
-    /* c8 ignore next -- platform-specific executable suffix */
-    const command = process.platform === "win32" ? "bun.cmd" : "bun";
-    const child = spawn(command, ["run", "build:static"], {
+    const child = spawn("bun", ["run", "build:static"], {
       cwd: sourceRoot,
       env: { ...process.env, DIAGRAM_TOUR_STATIC_OUT: out, DIAGRAM_TOUR_STATIC_DATA: payload, DIAGRAM_TOUR_SOURCE_TARGET: target, PUBLIC_DIAGRAM_TOUR_STATIC: "true" },
       stdio: "inherit",
