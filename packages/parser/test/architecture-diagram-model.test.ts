@@ -27,7 +27,7 @@ describe("architecture diagram model", () => {
     ].join("\n"), createTourContext("/tmp/architecture.mmd"));
 
     expect(model.elements.map(({ id, label }) => [id, label])).toEqual([
-      ["service-a", "API"], ["service-b", "DB"], ["connection-1", "a:R → b:L"], ["connection-2", "a:R → b:L"]
+      ["service-a", "API"], ["service-b", "DB"], ["connection-1", "API → DB"], ["connection-2", "API → DB"]
     ]);
   });
 
@@ -74,17 +74,17 @@ service a(server)['API \X %% Gateway'] %% trailing comment`, createTourContext("
       { id: "junction-split", kind: "junction", label: "split" },
       { id: "service-db", kind: "node", label: "Database" },
       {
-        id: "connection-1", kind: "transition", label: "app:R → split:L", renderId: "L_app_split_0", renderOrder: 1,
+        id: "connection-1", kind: "transition", label: "Application → split", renderId: "L_app_split_0", renderOrder: 1,
         renderSourceId: "app", renderTargetId: "split", renderSourcePort: "R", renderTargetPort: "L",
         renderSourceArrow: false, renderTargetArrow: true, renderSourceGroup: false, renderTargetGroup: false
       },
       {
-        id: "connection-2", kind: "transition", label: "split:B → db:T", renderId: "L_split_db_0", renderOrder: 2,
+        id: "connection-2", kind: "transition", label: "split → Database", renderId: "L_split_db_0", renderOrder: 2,
         renderSourceId: "split", renderTargetId: "db", renderSourcePort: "B", renderTargetPort: "T",
         renderSourceArrow: true, renderTargetArrow: false, renderSourceGroup: true, renderTargetGroup: true
       },
       {
-        id: "connection-3", kind: "transition", label: "app:T → db:B", renderId: "L_app_db_0", renderOrder: 3,
+        id: "connection-3", kind: "transition", label: "Application → Database", renderId: "L_app_db_0", renderOrder: 3,
         renderSourceId: "app", renderTargetId: "db", renderSourcePort: "T", renderTargetPort: "B",
         renderSourceArrow: true, renderTargetArrow: true, renderSourceGroup: false, renderTargetGroup: false
       }
@@ -102,6 +102,16 @@ service a(server)['API \X %% Gateway'] %% trailing comment`, createTourContext("
 
     expect(model.elements.map(({ id, label }) => [id, label])).toEqual([
       ["service-alpha", "Same label"], ["service-beta", "Same label"], ["group-unnamed", "unnamed"], ["junction-fork", "fork"]
+    ]);
+  });
+
+  it("labels connections by visible endpoint labels in any order, and undeclared endpoints by ID", () => {
+    const model = createDiagramModel([
+      "architecture-beta", "app:R --> L:db", "db:R --> L:ghost", "service app(server)[App]", "service db(database)[DB]"
+    ].join("\n"), createTourContext("/tmp/architecture.mmd"));
+
+    expect(model.elements.slice(0, 2).map(({ id, label }) => [id, label])).toEqual([
+      ["connection-1", "App → DB"], ["connection-2", "DB → ghost"]
     ]);
   });
 
@@ -205,7 +215,7 @@ service a(server)['API \X %% Gateway'] %% trailing comment`, createTourContext("
     expect(tour.steps.map(({ focus }) => focus[0]?.id)).toEqual([
       "group-platform", "service-app", "junction-split", "connection-1", "connection-2", "connection-3", "connection-4"
     ]);
-    expect(tour.steps[4]?.text).toContain("split:B → cache:T");
+    expect(tour.steps[4]?.text).toContain("split → Database");
   });
 
   it("gives actionable diagnostics for unknown architecture focus keys", () => {
