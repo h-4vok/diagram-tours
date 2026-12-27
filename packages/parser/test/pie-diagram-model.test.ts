@@ -31,6 +31,13 @@ describe("pie diagram model", () => {
     expect(readIds('pie\n"a\\"b" : 1\n"ab" : 2\n"Al\npha" : 3\r\n"Beta" : 4')).toEqual(["ab", "ab-2", "Al pha", "Beta"]);
   });
 
+  it("decodes Mermaid entities and keeps unknown ones", () => {
+    const { elements } = createDiagramModel('pie\n"R#amp;D" : 5\n"C#35;" : 3\n"5#quot; x" : 2\n"#nope;" : 1', CONTEXT);
+
+    expect(elements.map(({ id }) => id)).toEqual(["R&D", "C#", "5 x", "#nope;"]);
+    expect(elements.map(({ label }) => label)).toEqual(["R&D", "C#", '5" x', "#nope;"]);
+  });
+
   it("names the expected key when a reference is unknown", () => {
     const message = createUnknownElementMessage({
       context: CONTEXT,

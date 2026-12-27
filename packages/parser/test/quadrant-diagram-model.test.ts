@@ -38,6 +38,15 @@ describe("quadrant diagram model", () => {
       .toEqual(["Plan", "50%% off", "5%% A"]);
   });
 
+  it("ends a title at its line and keeps titles and brackets inside quotes", () => {
+    expect(readLabels('quadrantChart\nA: [0, 0]; title T; B: [0, 0]\n"Cost:[EUR]": [0.3, 0.6]\n"C:[0, 1]": [0.3, 0.6]\n"a; title b": [0, 0]'))
+      .toEqual(["A", "Cost:[EUR]", "C:[0, 1]", "a; title b"]);
+  });
+
+  it("decodes Mermaid entities", () => {
+    expect(readLabels('quadrantChart\nquadrant-1 "A#35;b"\n"R#amp;D": [0, 0]')).toEqual(["A#b", "R&D"]);
+  });
+
   it("names the expected keys when a reference is unknown", () => {
     const message = createUnknownElementMessage({
       context: { sourcePath: "./quadrant.tour.yaml" } as never,

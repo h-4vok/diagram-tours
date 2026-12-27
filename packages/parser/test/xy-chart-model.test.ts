@@ -71,6 +71,15 @@ describe("XY chart model", () => {
     ]);
   });
 
+  it("reads statements that follow a title on its line", () => {
+    expect(readPointIds('xychart-beta title "S; line [3]"; x-axis [a, b]; bar "s" [1, 2]')).toEqual(["point-s-a", "point-s-b"]);
+    expect(readPointIds("xychart\ntitle S; bar s [1]\naccTitle: T; bar [9]")).toEqual(["point-s-1"]);
+  });
+
+  it("decodes Mermaid entities", () => {
+    expect(readPointIds('xychart\nx-axis ["C#35;"]\nbar "s" [1]\nline "R#amp;D" [2]')).toEqual(["point-s-c", "point-r-d-c"]);
+  });
+
   it("numbers positions from the first series when there is no x-axis", () => {
     expect(readPointIds("xychart-beta bar [1, 2, 3]\nline [1, 2]\nx-axis []")).toEqual([
       "point-bars-1-1", "point-bars-1-2", "point-bars-1-3", "point-line-2-1", "point-line-2-3"

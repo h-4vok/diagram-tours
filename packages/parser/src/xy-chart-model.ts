@@ -22,7 +22,7 @@ type XySeries = { id: string; key: string; name: string; values: number[] };
 
 export function createXyChartModel(source: string): DiagramModel {
   const state: XyChartState = { elements: [], readXValues: null, seriesCount: 0, usedIds: new Set() };
-  readChartStatements(source).forEach((statement) => {
+  readChartStatements(source, "xychart").forEach((statement) => {
     readXAxis(statement, state);
     readSeries(statement, state);
   });

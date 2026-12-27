@@ -9,6 +9,10 @@ import { annotateXyChartElements } from "../src/lib/mermaid/xychart";
 
 const FIXTURE = resolve(process.cwd(), "test/fixtures/xychart/server-load.tour.yaml");
 const RECT = '<rect x="10" y="50" width="20" fill="blue"></rect>';
+const VERTICAL_AXES = `<g class="bottom-axis"><g class="axis-line"><path d="M 32,408 L 960,408"></path></g></g>
+  <g class="left-axis"><g class="axisl-line"><path d="M 31,0 L 31,407"></path></g></g>`;
+const HORIZONTAL_AXES = `<g class="left-axis"><g class="axisl-line"><path d="M 24,33 L 24,440"></path></g></g>
+  <g class="top-axis"><g class="axis-line"><path d="M 25,32 L 960,32"></path></g></g>`;
 
 describe("XY chart diagram", () => {
   it("annotates bars and adds one marker per line value", async () => {
@@ -34,7 +38,7 @@ describe("XY chart diagram", () => {
     expect(legend[1]!.querySelector("rect")!.style.fill).toBe("green");
     expect(svg.getAttribute("viewBox")).toBe("0 -28 960 468");
     expect(svg.getAttribute("height")).toBe("468");
-    expect([value.textContent, value.getAttribute("x"), value.getAttribute("y")]).toEqual(["20.5", "20", "38"]);
+    expect([value.textContent, value.getAttribute("x"), value.getAttribute("y")]).toEqual(["20.5", "26", "38"]);
   });
 
   it("makes room above the plot for the highest value", () => {
@@ -47,8 +51,24 @@ describe("XY chart diagram", () => {
   it("moves the title above the highest value", () => {
     const { svg } = renderHighBar('<g class="chart-title"><text transform="translate(480, 20) rotate(0)" font-size="20"></text></g>');
 
-    expect(svg.querySelector(".chart-title")?.getAttribute("transform")).toBe("translate(0, -54)");
-    expect(svg.getAttribute("viewBox")).toBe("0 -82 960 522");
+    expect(svg.querySelector(".chart-title")?.getAttribute("transform")).toBe("translate(0, -30)");
+    expect(svg.getAttribute("viewBox")).toBe("0 -58 960 498");
+  });
+
+  it("keeps the value of an off-scale bar at the edge of the plot", () => {
+    const high = renderOffScale({ axes: VERTICAL_AXES, mark: 'x="700" y="-3511" width="200" height="3918"' });
+    const low = renderOffScale({ axes: VERTICAL_AXES, mark: 'x="50" y="608" width="200" height="-200"' });
+
+    expect(high).toEqual({ clipTop: "-10", value: ["800", "-10"], viewBox: "0 -30 960 470" });
+    expect(low).toEqual({ clipTop: "-10", value: ["150", "398"], viewBox: "0 0 960 440" });
+  });
+
+  it("keeps the value of a horizontal bar inside the plot", () => {
+    const high = renderOffScale({ axes: HORIZONTAL_AXES, mark: 'x="25" y="37" width="9204" height="128"' });
+    const low = renderOffScale({ axes: HORIZONTAL_AXES, mark: 'x="25" y="37" width="-539" height="128"' });
+
+    expect(high).toEqual({ clipTop: "22", value: ["492.5", "106"], viewBox: "0 0 960 440" });
+    expect(low.value).toEqual(["35", "106"]);
   });
 
   it("moves focus between one bar and a series with another point", async () => {
@@ -79,6 +99,21 @@ describe("XY chart diagram", () => {
     expect(container.querySelector<SVGElement>(".xychart-legend rect")?.style.fill).toBe("none");
   });
 });
+
+function renderOffScale({ axes, mark }: { axes: string; mark: string }) {
+  const container = document.createElement("div");
+  container.innerHTML = `<svg viewBox="0 0 960 440"><g class="plot"><g class="bar-plot-0"><rect ${mark}></rect></g></g>${axes}</svg>`;
+  annotateXyChartElements(container, [
+    { id: "series-a", kind: "group", label: "A", renderOrder: 0 },
+    { id: "point-a-1", kind: "node", label: "A 1", renderOrder: 0, renderParentId: "series-a", data: { y: 9 } }
+  ]);
+  const value = container.querySelector(".xychart-values text")!;
+  return {
+    clipTop: container.querySelector("clipPath rect")!.getAttribute("y"),
+    value: [value.getAttribute("x"), value.getAttribute("y")],
+    viewBox: container.querySelector("svg")!.getAttribute("viewBox")
+  };
+}
 
 function renderHighBar(title: string) {
   const container = document.createElement("div");

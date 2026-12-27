@@ -4,10 +4,10 @@ import { createChartKey, readChartLabel, readChartLabelKey, readChartStatements 
 import type { DiagramModel } from "./parser-contracts.js";
 
 const QUADRANT_PATTERN = /^\s*(quadrant-[1-4])\s*(.+?)\s*$/isu;
-const POINT_PATTERN = /^\s*(.+?)\s*(?::::\w+\s*)?:\s*\[\s*([01](?:\.\d+)?)\s*,\s*([01](?:\.\d+)?)\s*\]/su;
+const POINT_PATTERN = /^\s*("[^"]*"|.+?)\s*(?::::\w+\s*)?:\s*\[\s*([01](?:\.\d+)?)\s*,\s*([01](?:\.\d+)?)\s*\]/su;
 
 export function createQuadrantDiagramModel(source: string): DiagramModel {
-  const statements = readChartStatements(source);
+  const statements = readChartStatements(source, "quadrantChart");
   const quadrants = readQuadrants(statements);
   const usedIds = new Set(quadrants.map(({ id }) => id));
   const points = statements.flatMap((statement) => readPoint(statement, usedIds));
