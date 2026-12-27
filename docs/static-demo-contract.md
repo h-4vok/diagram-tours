@@ -14,7 +14,7 @@ bun run build
 node packages/cli/dist/bin/diagram-tours.js build ./examples --out dist --overwrite
 ```
 
-Publish `dist/`. Staging builds from `main`; production builds from the release tag. No environment variable, base-path option, or post-processing step differs between them.
+[`netlify.toml`](../netlify.toml) holds these commands, so a Netlify site connected to this repository gets a preview for each pull request and a staging demo from `main`. Publish `dist/`. Staging builds from `main`; production builds from the release tag. No environment variable, base-path option, or post-processing step differs between them.
 
 ## Build Command
 
