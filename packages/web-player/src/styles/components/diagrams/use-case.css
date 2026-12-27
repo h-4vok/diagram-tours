@@ -1,5 +1,5 @@
 /* Icon-backed actors (Mermaid icon shapes): the outline path sits above the label, so it must never be filled. */
-.diagram g.icon-shape > g > path[fill="transparent"] {
+.diagram g.icon-shape > g > path:is([fill="transparent"], [stroke="transparent"]) {
   fill: none !important;
   stroke: none !important;
 }
