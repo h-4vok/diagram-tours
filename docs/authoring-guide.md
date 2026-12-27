@@ -456,6 +456,19 @@ flowchart LR
 
 Only the `fa:user` actor icon is bundled; other icon names render as `?`. Icons and `<<include>>` styling are part of their node or link, not separate targets. Mermaid 11.13.0 cannot render the ellipse syntax `(-Label-)`, so use stadium nodes. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
 
+## Data Flow Diagrams
+
+Mermaid has no data flow keyword: author them as a flowchart. They reuse the Flowchart focus keys.
+
+| Element | Author it as | Focus key |
+| --- | --- | --- |
+| Process | circle `capture((1.0 Capture order))` | node ID, `capture` |
+| External entity | rectangle `customer[Customer]` | node ID, `customer` |
+| Data store | cylinder `orders[(D1 Orders)]`, or open rectangle `stock@{ shape: lin-rect, label: "D2 Stock" }` | node ID, `orders` |
+| Data flow | labelled link `a -->\|new order\| b` | `transition-capture-to-orders-new-order` |
+
+Each flow is focused on its own, with its direction and label. Mermaid 11.13.0 has no `datastore` shape; `lin-rect` and `win-pane` are the closest open-rectangle notations. Layout-only subgraphs are context unless a tour focuses them as a boundary. See [`examples/data-flow/order-processing.tour.yaml`](../examples/data-flow/order-processing.tour.yaml).
+
 ## Deployment and Cloud Diagrams
 
 Deployment tours reuse the existing keys for `architecture-beta` or a styled Flowchart; cloud providers, regions, networks, subnets, compute, and data stores do not add another focus-key system. Use [`examples/architecture/cloud-deployment.tour.yaml`](../examples/architecture/cloud-deployment.tour.yaml) or [`examples/flowchart/cloud-deployment.tour.yaml`](../examples/flowchart/cloud-deployment.tour.yaml) as starting points. Both tours keep duplicate database labels distinct by source ID and show one-way and bidirectional routes.

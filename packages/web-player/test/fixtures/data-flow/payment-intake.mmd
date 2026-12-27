@@ -1,0 +1,12 @@
+flowchart LR
+  portal[Customer portal]
+  intake((Order<br/>intake))
+  ledger[(Payments ledger)]
+  audit@{ shape: lin-rect, label: "Audit log" }
+  cases@{ shape: win-pane, label: "Review cases" }
+
+  portal -->|"order (items, EUR)"| intake
+  intake -->|request| ledger
+  intake --> audit
+  intake -->|flags| cases
+  intake -->|receipt| portal

@@ -1,0 +1,19 @@
+flowchart LR
+  customer[Customer]
+  capture((1.0 Capture<br/>order))
+  authorise((2.0 Authorise<br/>payment))
+  fulfil((3.0 Fulfil<br/>order))
+  gateway[Payment gateway]
+  orders[(D1 Orders)]
+  stock@{ shape: lin-rect, label: "D2 Stock levels" }
+  warehouse[Warehouse]
+
+  customer -->|basket| capture
+  capture -->|new order| orders
+  capture -->|amount due| authorise
+  authorise -->|card token| gateway
+  gateway -->|approval code| authorise
+  authorise -->|payment status| orders
+  orders -->|paid order| fulfil
+  fulfil -->|reserved units| stock
+  fulfil -->|pick list| warehouse

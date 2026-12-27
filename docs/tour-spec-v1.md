@@ -358,6 +358,8 @@ Deployment and cloud tours reuse these keys or the existing Flowchart source-nod
 
 Use case diagrams are Mermaid Flowcharts and use the `flowchart` type and keys: actors and use cases by node ID (including icon shapes such as `@{ icon: "fa:user" }`), the system boundary by `group-<id>`, and associations by `transition-<source>-to-<target>-<label|unlabeled>`. Actor icons are not separate targets. Displayed labels drop wrapping quotes, `<br/>`, and inline `fa:fa-*` icon tokens. Mermaid 11.13.0 cannot render the `(-Label-)` ellipse shape. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
 
+Data flow diagrams are Mermaid Flowcharts and use the `flowchart` type and keys: processes (`((Label))`), external entities (`[Label]`), and data stores (`[(Label)]`, or `@{ shape: lin-rect }` / `win-pane` for open rectangles) by node ID, and each flow by `transition-<source>-to-<target>-<label|unlabeled>`. See [`examples/data-flow/order-processing.tour.yaml`](../examples/data-flow/order-processing.tour.yaml).
+
 The `focus` field is semantic, not a strict UI instruction.
 
 The contract says which diagram elements matter for a step. The player decides how to render that meaning.

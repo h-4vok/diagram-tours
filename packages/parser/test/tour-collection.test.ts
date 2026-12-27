@@ -549,6 +549,7 @@ describe("@diagram-tour/parser tour collection", () => {
       "architecture/platform-topology",
       "c4/platform-context",
       "class-diagram/dom-injection-api",
+      "data-flow/order-processing",
       "decision-tree/eligibility-flowchart",
       "decision-tree/eligibility-mindmap",
       "entity-relationship/order-fulfillment",
