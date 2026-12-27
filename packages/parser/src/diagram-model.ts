@@ -7,18 +7,24 @@ import type {
 } from "@diagram-tour/core";
 
 import type { DiagramModel } from "./parser-contracts.js";
+import { createBlockDiagramModel } from "./block-diagram-model.js";
 import { createClassDiagramModel } from "./class-diagram-model.js";
 import { createC4DiagramModel } from "./c4-diagram-model.js";
 import { createArchitectureDiagramModel } from "./architecture-diagram-model.js";
 import { createFlowchartDiagramModel } from "./flowchart-diagram-model.js";
+import { createGitGraphDiagramModel } from "./git-graph-diagram-model.js";
 import { createEntityRelationshipDiagramModel } from "./entity-relationship-diagram-model.js";
 import { createRequirementDiagramModel } from "./requirement-diagram-model.js";
+import { createGanttDiagramModel } from "./gantt-diagram-model.js";
+import { createJourneyDiagramModel } from "./journey-diagram-model.js";
 import { createMindmapDiagramModel } from "./mindmap-diagram-model.js";
+import { createPacketDiagramModel } from "./packet-diagram-model.js";
 import { createPieDiagramModel } from "./pie-diagram-model.js";
 import { createQuadrantDiagramModel } from "./quadrant-diagram-model.js";
 import { createSankeyDiagramModel } from "./sankey-diagram-model.js";
 import { createSequenceDiagramModel } from "./sequence-diagram-model.js";
 import { createStateDiagramModel } from "./state-diagram-model.js";
+import { createTimelineDiagramModel } from "./timeline-diagram-model.js";
 import { createZenUmlDiagramModel } from "./zenuml-diagram-model.js";
 import { createXyChartModel } from "./xy-chart-model.js";
 import {
@@ -37,27 +43,39 @@ const SANKEY_DIAGRAM_PATTERN = /^[ \t]*sankey-beta\b/u;
 const ZENUML_DIAGRAM_PATTERN = /^[ \t]*zenuml\b/u;
 const ENTITY_RELATIONSHIP_DIAGRAM_PATTERN = /^[ \t]*erDiagram\b/u;
 const REQUIREMENT_DIAGRAM_PATTERN = /^[ \t]*requirementDiagram\b/iu;
+const GANTT_DIAGRAM_PATTERN = /^[ \t]*gantt\b/u;
+const TIMELINE_DIAGRAM_PATTERN = /^[ \t]*timeline\b/u;
+const JOURNEY_DIAGRAM_PATTERN = /^[ \t]*journey\b/u;
 const FLOWCHART_DIAGRAM_PATTERN = /^[ \t]*(?:flowchart|graph)\b/u;
 const C4_DIAGRAM_PATTERN = /^[ \t]*C4(?:Context|Container|Component|Dynamic|Deployment)\b/u;
 const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
 const PIE_DIAGRAM_PATTERN = /^[ \t]*pie\b/u;
 const QUADRANT_DIAGRAM_PATTERN = /^[ \t]*quadrantChart\b/u;
 const XY_CHART_PATTERN = /^[ \t]*xychart(?:-beta)?\b/u;
+const BLOCK_DIAGRAM_PATTERN = /^[ \t]*block(?:-beta)?(?=\s|$)/u;
+const PACKET_DIAGRAM_PATTERN = /^[ \t]*packet(?:-beta)?(?=\s|$)/u;
+const GIT_GRAPH_DIAGRAM_PATTERN = /^[ \t]*gitGraph\b/u;
 const MINDMAP_FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const MINDMAP_DIRECTIVE_PATTERN = /%%\{[\s\S]*?\}%%/gu;
 const DIAGRAM_MODEL_FACTORIES = {
   architecture: createArchitectureDiagramModelAdapter,
+  block: createBlockDiagramModel,
   c4: createC4DiagramModelAdapter,
   classDiagram: createClassDiagramDiagramModel,
   erDiagram: createEntityRelationshipDiagramModelAdapter,
   requirementDiagram: createRequirementDiagramModelAdapter,
   flowchart: createFlowchartDiagramModelAdapter,
+  gantt: createGanttDiagramModelAdapter,
+  gitGraph: createGitGraphDiagramModel,
+  journey: createJourneyDiagramModelAdapter,
   mindmap: createMindmapDiagramModelAdapter,
+  packet: createPacketDiagramModel,
   pie: createPieDiagramModelAdapter,
   quadrantChart: createQuadrantDiagramModelAdapter,
   sankey: createSankeyDiagramModelAdapter,
   sequence: createSequenceDiagramModel,
   stateDiagram: createStateDiagramModel,
+  timeline: createTimelineDiagramModelAdapter,
   xychart: createXyChartModelAdapter,
   zenuml: createZenUmlDiagramModel
 } satisfies Record<DiagramType, (source: string, context: TourContext) => DiagramModel>;
@@ -75,7 +93,13 @@ const DIAGRAM_TYPE_PATTERNS = [
   [REQUIREMENT_DIAGRAM_PATTERN, "requirementDiagram"],
   [PIE_DIAGRAM_PATTERN, "pie"],
   [QUADRANT_DIAGRAM_PATTERN, "quadrantChart"],
-  [XY_CHART_PATTERN, "xychart"]
+  [XY_CHART_PATTERN, "xychart"],
+  [GANTT_DIAGRAM_PATTERN, "gantt"],
+  [TIMELINE_DIAGRAM_PATTERN, "timeline"],
+  [JOURNEY_DIAGRAM_PATTERN, "journey"],
+  [BLOCK_DIAGRAM_PATTERN, "block"],
+  [PACKET_DIAGRAM_PATTERN, "packet"],
+  [GIT_GRAPH_DIAGRAM_PATTERN, "gitGraph"]
 ] as const;
 
 type ElementIndex = Map<string, DiagramElement>;
@@ -230,6 +254,18 @@ function createXyChartModelAdapter(source: string): DiagramModel {
   return createXyChartModel(source);
 }
 
+function createGanttDiagramModelAdapter(source: string): DiagramModel {
+  return createGanttDiagramModel(source);
+}
+
+function createTimelineDiagramModelAdapter(source: string): DiagramModel {
+  return createTimelineDiagramModel(source);
+}
+
+function createJourneyDiagramModelAdapter(source: string): DiagramModel {
+  return createJourneyDiagramModel(source);
+}
+
 function resolveLoadedTourSteps(
   steps: TourStep[],
   input: {
@@ -323,15 +359,21 @@ function readUnknownElementTarget(diagramType: DiagramType): string {
   const targets: Partial<Record<DiagramType, string>> = {
     architecture: "architecture service, group, junction, or connection key",
     c4: "C4 person, system, container, component, deployment, boundary, or relationship key",
+    block: "block ID or connector key",
+    gitGraph: "commit ID, branch-<name>, or generated commit key",
+    packet: "packet key or field-<name> key",
     flowchart: "node ID, group key, or transition key",
     erDiagram: "entity ID, attribute key, or relationship key",
+    gantt: "Gantt task ID, derived task key, or section key",
     sequence: "participant or message id",
+    journey: "journey actor, section, or action key",
     mindmap: "mindmap topic key",
     pie: "pie slice label",
     quadrantChart: "quadrant chart point label or quadrant-<1-4> key",
     requirementDiagram: "requirement ID or relationship key",
     stateDiagram: "state or transition key",
     sankey: "node label",
+    timeline: "timeline section, period, or event key",
     xychart: "XY chart series-<name> or point-<series>-<x value> key",
     zenuml: "ZenUML actor, interaction, or block key"
   };

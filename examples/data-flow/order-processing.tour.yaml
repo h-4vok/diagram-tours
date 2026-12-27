@@ -1,0 +1,21 @@
+version: 1
+title: E-commerce order processing data flow
+diagram: ./order-processing.mmd
+
+steps:
+  - focus: []
+    text: "Follow the data, not the code: circles transform it, boxes sit outside our system, stores keep it."
+  - focus: [customer, transition-customer-to-capture-basket, capture]
+    text: A basket becomes our responsibility only here. Prices are recalculated, never trusted from the browser.
+  - focus: [transition-capture-to-orders-new-order, orders]
+    text: The order is saved before any money moves, so a payment timeout never loses the sale.
+  - focus: [transition-capture-to-authorise-amount-due, authorise]
+    text: Only the amount and an order reference cross into {{authorise}}. Item details stay behind.
+  - focus: [transition-authorise-to-gateway-card-token, gateway, transition-gateway-to-authorise-approval-code]
+    text: A round trip with the {{gateway}}. We send a token, so card numbers never enter our stores.
+  - focus: [orders]
+    text: "{{orders}} is the hand-over point: payment writes a status, fulfilment reads only paid orders."
+  - focus: [transition-fulfil-to-stock-reserved-units, stock]
+    text: Units are reserved, not removed. The count only drops once the parcel actually leaves.
+  - focus: [fulfil, transition-fulfil-to-warehouse-pick-list, warehouse]
+    text: The {{warehouse}} receives a pick list and no payment data. That is the minimum it needs to ship.

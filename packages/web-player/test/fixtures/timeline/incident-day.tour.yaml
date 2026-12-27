@@ -1,0 +1,10 @@
+version: 1
+title: Incident day
+diagram: ./incident-day.mmd
+steps:
+  - focus:
+      - period-09h30
+    text: "It starts at {{period-09h30}}."
+  - focus:
+      - event-09h30-alert-fires-2
+    text: "The alert repeats: {{event-09h30-alert-fires-2}}."

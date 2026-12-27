@@ -1,0 +1,12 @@
+flowchart LR
+  customer["fa:fa-user Customer"]
+  agent@{ icon: "fa:user", label: "Agent", pos: "b" }
+
+  subgraph desk[Support Desk]
+    raise([Raise ticket])
+    resolve([Resolve ticket])
+  end
+
+  customer --- raise
+  agent --- resolve
+  resolve -.->|include| raise

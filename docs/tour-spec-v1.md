@@ -340,7 +340,33 @@ XY charts use Mermaid `xychart-beta` or `xychart` syntax, vertical or horizontal
 
 Focusing a series highlights all its marks and its legend entry; focusing a point highlights its mark and shows its value. The value of a point outside the axis range appears at the edge of the plot. Mermaid 11.13.0 draws a line as one path and never prints series names, so the player adds a marker per line value and a legend of the named series. The chart title, axes, axis titles, ticks, and category labels render as context, not targets. Mermaid XY charts have no native tooltips. See [`examples/xychart/support-response.tour.yaml`](../examples/xychart/support-response.tour.yaml).
 
+Block diagrams use Mermaid `block-beta` or `block` syntax and preserve their complete source. Every named block is a focus target under its source ID: plain and shaped blocks, block arrows such as `intake<["Payments"]>(right)`, and nested groups declared with `block:<id>`. The display label is the visible text, or the ID when there is none; a repeated ID keeps its first position and its latest explicit label. Connectors use `relationship-<source-slug>-to-<target-slug>-<label-slug>`, with `unlabeled` when they carry no text and a source-order numeric suffix for repeats, and display `Source → Target: Label`. Focusing a connector highlights its line and label; focusing a group highlights its boundary while its inner blocks stay separate targets. Columns, widths, `space` cells, block-arrow directions, `classDef`, `class`, and `style` are layout or styling context. An anonymous `block ... end` has no source ID, so it renders without a key. Mermaid 11.13 draws only the last block of a chained link such as `a --> b --> c`, so only that block gets a key: write one link per line. Block syntax has no native tooltips. Mermaid character entities such as `#quot;` are decoded in labels and connector keys (see [Character Entities](#character-entities)). Block comments must have their own line: Mermaid 11.13 draws the words of a trailing `%%` comment as blocks. See [`examples/block/card-payment-hub.tour.yaml`](../examples/block/card-payment-hub.tour.yaml).
+
+Packet diagrams use Mermaid `packet` or `packet-beta` syntax and preserve their complete source. `packet` focuses the whole packet, including its title; its display label is the `title` statement, then the frontmatter title, then `Packet`. Each field uses `field-<label-slug>`, with a source-order numeric suffix for repeated names, and displays its name with its bits, such as `Source Port (bits 0-15)`. A field whose name has no letters or digits uses its position instead, such as `field-bits-26-31`. Absolute ranges (`0-15`), single bits (`16`), and relative widths (`+8`) are supported. A field that crosses a row boundary is drawn as several segments that focus together. Mermaid packet syntax has no nested or grouped fields: focus several field keys in one step instead. Mermaid character entities such as `#quot;` and `#35;` are decoded in names, keys, and the `title` statement, but not in the frontmatter title, where Mermaid draws them literally. Escaped control characters such as `\n` and `\t` become spaces, so `"Source\nPort"` is `field-source-port`. Bit numbers, row breaks, and accessibility text are visual context, and packet syntax has no native tooltips. See [`examples/packet/smart-meter-frame.tour.yaml`](../examples/packet/smart-meter-frame.tour.yaml).
+
+Git graphs use Mermaid `gitGraph` syntax in any direction and preserve their complete source. A commit with an explicit `id`, including a merge or a `REVERSE` or `HIGHLIGHT` commit, uses that ID as its key. Commits without an ID use source-based keys: `commit-<branch>-<n>` for the nth commit on a branch, counting merges and cherry-picks, `merge-<source>-into-<target>` for merges, and `cherry-pick-<id>-onto-<branch>` for cherry-picks. The `id` of a cherry-pick names the copied commit, not the copy. Branches use `branch-<name>`, including the main branch and a configured `mainBranchName`. Display labels decode Mermaid character entities such as `#quot;`; keys keep the entities as written in the source. In quoted IDs, a backslash escape is resolved first: `\n` and `\t` become a space, and `\"` becomes `"`. Explicit IDs win a collision and repeated generated keys get source-order suffixes. Mermaid keeps only the latest commit when an ID repeats, and so does the tour. Avoid the IDs `commit-merge` and `commit-reverse`: they match class names Mermaid uses, so that graph loses its commit label highlights. Checking out or merging an undeclared branch, or cherry-picking an unknown commit, is an error.
+
+A tag belongs to its commit and focuses with it. Focusing a branch highlights its label, not its commits. Lanes, connection lines, and accessibility text are visual context, and git graph syntax has no native tooltips. See [`examples/git-graph/mobile-release.tour.yaml`](../examples/git-graph/mobile-release.tour.yaml).
+
+## Character Entities
+
+Pie, quadrant, XY, Gantt, timeline, journey, Block, Packet, and Git graph labels decode numeric entities such as `#35;` and these named ones: `#amp;`, `#apos;`, `#copy;`, `#euro;`, `#gt;`, `#hellip;`, `#lt;`, `#mdash;`, `#nbsp;`, `#ndash;`, `#pound;`, `#quot;`, `#reg;`, and `#trade;`. Other names stay in their source form in tour labels, even when Mermaid draws the character.
+
 ## Focus Semantics
+
+### Gantt charts
+
+Mermaid `gantt` diagrams use the `gantt` type. A task's explicit source ID is its focus key. Tasks without an ID use `task-<section-slug>-<label-slug>`, without the section part when the task has no section. Sections with at least one task use `section-<name-slug>`. Slugs lowercase text, remove accents, and replace punctuation or whitespace with hyphens. Mermaid entities are decoded first, in keys and in display labels. Numeric entities such as `#35;` always work. The supported named entities are `amp`, `apos`, `copy`, `euro`, `gt`, `hellip`, `lt`, `mdash`, `nbsp`, `ndash`, `pound`, `quot`, `reg`, and `trade`; any other name stays as written, so use its number instead. Explicit task IDs must be unique, because tasks that share an ID and a label can swap in compact mode. Explicit IDs are reserved first; other collisions receive a numeric suffix in source order. Display labels are the task label and the section name. Milestones and `vert` markers are tasks. A task target covers its bar and label, including dates, duration, and `active`, `done`, or `crit` status; a section target covers its title and all of its rows. Dependencies have no key because Mermaid 11.13 does not draw them. A `#` in a task or section name is text.
+
+In Gantt charts, timelines, and user journeys, the player highlights nothing when the shapes Mermaid draws do not match the parsed targets.
+
+### Timelines
+
+Mermaid `timeline` diagrams use the `timeline` type. Sections use `section-<name-slug>`, periods use `period-<section-slug>-<period-slug>`, and events use `event-<section-slug>-<period-slug>-<event-slug>`; the section part is omitted when the timeline has no sections. Slugs follow the Gantt rules above, and collisions receive a numeric suffix in Mermaid's drawing order. Display labels are the section name, the period, and `<period>: <event>`. A colon separates events only when whitespace follows it, so an event can contain `09:30`; Mermaid 11.13 rejects a colon inside a period. In `section Phase 2: Build`, Mermaid names the section `Phase 2` and draws `Build` as an event of the previous period; write `#58;` for a literal colon in a section name. A `#` starts a comment in a period and is text in an event or section name; write `#35;` to draw it in a period. Focusing an event keeps its period marked as context, focusing a period marks its events, and focusing a section marks all of its cards. Periods before the first section are not drawn by Mermaid and have no key.
+
+### User journeys
+
+Mermaid `journey` diagrams use the `journey` type. Sections use `section-<name-slug>`, actions use `action-<section-slug>-<action-slug>`, and actors use `actor-<name-slug>`; the section part is omitted for actions before the first section. Slugs follow the Gantt rules above, and collisions receive a numeric suffix in source order. A section name that returns after another section is drawn again and has its own suffixed key. Display labels are the section, action, and actor names. The score and the actor dots belong to their action. Focusing a section marks its actions as context, and focusing an actor marks its dots and actions. A `#` starts a comment; write `#35;` to draw it. Sections without actions are not drawn by Mermaid and have no key.
 
 ### C4 diagrams
 
@@ -355,6 +381,10 @@ Mermaid `architecture-beta` diagrams use the `architecture` type. Services, grou
 Each Mermaid fence in a Markdown diagram is an independent discovered source. A colliding Architecture fence is skipped with a diagnostic at its heading fragment while valid sibling fences and other diagram files remain available.
 
 Deployment and cloud tours reuse these keys or the existing Flowchart source-node, `group-<id>`, and `transition-<source>-to-<target>-<label|unlabeled>` keys. Provider names and colors, icons, `classDef`/`class`, `style`, and `linkStyle` remain styling metadata, not identity. Mermaid 11.13.0 `architecture-beta` supports registered icons only and has no native tooltips; its `<-->` edge group contains two sibling arrow polygons. In Flowcharts, `<-->` renders one link path with both `marker-start` and `marker-end`; each references rendered SVG marker geometry. See the [`architecture-beta cloud tour`](../examples/architecture/cloud-deployment.tour.yaml) and the [`styled Flowchart cloud tour`](../examples/flowchart/cloud-deployment.tour.yaml).
+
+Use case diagrams are Mermaid Flowcharts and use the `flowchart` type and keys: actors and use cases by node ID (including icon shapes such as `@{ icon: "fa:user" }`), the system boundary by `group-<id>`, and associations by `transition-<source>-to-<target>-<label|unlabeled>`. Actor icons are not separate targets. Displayed node, boundary, and flow labels drop wrapping double quotes (single quotes are kept), `<br/>`, and inline `fa:fa-*` icon tokens; focus keys are still derived from the source text, so `a -->|one<br/>two| b` keeps the key `transition-a-to-b-one-br-two`. Mermaid does not attach `click` tooltips to `@{ icon: ... }` actors. Mermaid 11.13.0 cannot render the `(-Label-)` ellipse shape. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
+
+Data flow diagrams are Mermaid Flowcharts and use the `flowchart` type and keys: processes (`((Label))`), external entities (`[Label]`), and data stores (`[(Label)]`, or `@{ shape: lin-rect }` / `win-pane` for open rectangles) by node ID, and each flow by `transition-<source>-to-<target>-<label|unlabeled>`. See [`examples/data-flow/order-processing.tour.yaml`](../examples/data-flow/order-processing.tour.yaml).
 
 The `focus` field is semantic, not a strict UI instruction.
 
@@ -385,6 +415,12 @@ Supported:
 - Mermaid quadrant charts with point-label and `quadrant-<1-4>` focus keys
 - Mermaid XY charts with series and data-point focus keys
 - Mermaid Requirement diagrams with focusable requirement and element blocks plus typed traceability relations
+- Mermaid Gantt charts with task, milestone, and section focus keys
+- Mermaid timelines with section, period, and event focus keys
+- Mermaid user journeys with section, action, and actor focus keys
+- Mermaid Block diagrams with focusable blocks, nested groups, block arrows, and connectors
+- Mermaid Packet diagrams with a focusable packet and named bit fields
+- Mermaid Git graphs with focusable commits, merges, cherry-picks, and branches
 - YAML tour files
 - sequential tours
 - element highlighting or other player-defined focus rendering
@@ -409,6 +445,12 @@ Not supported:
 - Independent focus keys for XY chart titles, axes, and ticks
 - Independent focus keys for Requirement properties, accessibility metadata, classes/styles, comments, or Mermaid-generated SVG identifiers; requirement diagrams have no native click-tooltip syntax
 - Independent focus keys for ER entity titles, row separators, comments, and styles; Mermaid 11.13 ER syntax has no native click-tooltip directive
+- Independent focus keys for Gantt dependencies, axis ticks, excluded days, the today marker, and `click` links; Gantt charts have no native tooltip syntax
+- Independent focus keys for the timeline axis, connectors, arrowheads, and title; timelines have no native tooltip syntax
+- Independent focus keys for user journey scores, actor assignments, the axis, and the title
+- Independent focus keys for Block columns, `space` cells, anonymous groups, and styles
+- Independent focus keys for Packet bit numbers, rows, and row segments of one field
+- Independent focus keys for Git graph tags, lanes, and connection lines
 
 ## Future Directions
 

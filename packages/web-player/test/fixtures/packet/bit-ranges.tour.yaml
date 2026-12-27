@@ -1,0 +1,16 @@
+version: 1
+title: Packet bit ranges
+diagram: bit-ranges.mmd
+steps:
+  - focus:
+      - packet
+    text: "{{packet}}"
+  - focus:
+      - field-flag-2
+    text: "{{field-flag}} comes before {{field-flag-2}}."
+  - focus:
+      - field-payload
+    text: "{{field-payload}} continues on the next row."
+  - focus:
+      - field-bits-26-31
+    text: "{{field-bits-26-31}} has no letters in its name."

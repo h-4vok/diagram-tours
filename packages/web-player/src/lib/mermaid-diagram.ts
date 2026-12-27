@@ -3,10 +3,12 @@ import type { DiagramElement, ResolvedDiagram } from "@diagram-tour/core";
 import type { FocusGroup } from "$lib/focus-group";
 
 import { annotateArchitectureElements } from "./mermaid/architecture";
+import { annotateBlockElements } from "./mermaid/block";
 import { annotateC4Elements } from "./mermaid/c4";
 import { annotateClassElements } from "./mermaid/class";
 import { annotateEntityRelationshipElements } from "./mermaid/entity-relationship";
 import { annotateFlowchartElements } from "./mermaid/flowchart";
+import { ICON_PACKS } from "./mermaid/icon-packs";
 import {
   annotateConnectorLabels,
   annotateFlowchartConnectors,
@@ -14,7 +16,12 @@ import {
   setConnectorContext
 } from "./mermaid/flowchart-connectors";
 import { setFocusGroupMetadata, setFocusState } from "./mermaid/focus-state";
+import { setFocusContext } from "./mermaid/focus-context";
+import { annotateGanttElements } from "./mermaid/gantt";
+import { annotateGitGraphElements } from "./mermaid/git-graph";
+import { annotateJourneyElements } from "./mermaid/journey";
 import { annotateMindmapElements } from "./mermaid/mindmap";
+import { annotatePacketElements } from "./mermaid/packet";
 import { annotatePieElements } from "./mermaid/pie";
 import { annotateQuadrantElements } from "./mermaid/quadrant";
 import {
@@ -31,6 +38,7 @@ import {
 import { annotateSankeyElements } from "./mermaid/sankey";
 import { annotateSequenceElements } from "./mermaid/sequence";
 import { annotateStateDiagramElements } from "./mermaid/state";
+import { annotateTimelineElements } from "./mermaid/timeline";
 import { applyZenUmlTheme, readMermaidThemeVariables } from "./mermaid/theme-variables";
 import { annotateXyChartElements } from "./mermaid/xychart";
 import { annotateZenUmlElements } from "./mermaid/zenuml";
@@ -40,17 +48,23 @@ type MermaidModule = { default: typeof Mermaid };
 
 const DIAGRAM_ANNOTATORS = {
   architecture: annotateArchitectureElements,
+  block: annotateBlockElements,
   c4: annotateC4Elements,
   classDiagram: annotateClassElements,
   erDiagram: annotateEntityRelationshipElements,
   flowchart: annotateFlowchartElements,
+  gantt: annotateGanttElements,
+  gitGraph: annotateGitGraphElements,
+  journey: annotateJourneyElements,
   mindmap: annotateMindmapElements,
+  packet: annotatePacketElements,
   pie: annotatePieElements,
   quadrantChart: annotateQuadrantElements,
   requirementDiagram: annotateRequirementElements,
   sankey: annotateSankeyElements,
   sequence: annotateSequenceElements,
   stateDiagram: annotateStateDiagramElements,
+  timeline: annotateTimelineElements,
   xychart: annotateXyChartElements,
   zenuml: annotateZenUmlElements
 } satisfies Record<
@@ -59,6 +73,10 @@ const DIAGRAM_ANNOTATORS = {
 >;
 
 const DIAGRAM_CONFIGS: Partial<Record<ResolvedDiagram["type"], Record<string, unknown>>> = {
+  // A fixed width keeps the time scale independent of the browser window.
+  gantt: { gantt: { barGap: 6, barHeight: 22, fontSize: 14, leftPadding: 130, sectionFontSize: 15, topAxis: true, useWidth: 1200 } },
+  // Section headers use diagramMarginX between actions, so both margins must match.
+  journey: { journey: { diagramMarginX: 20, taskMargin: 20, width: 156 } },
   quadrantChart: {
     quadrantChart: {
       chartHeight: 480,
@@ -126,6 +144,7 @@ export function applyFocusState(input: {
       isFocused: focusedElementIds.has(readDiagramElementId(element))
     });
   });
+  setFocusContext(input.container, input.focusGroup);
   setRequirementRelationshipContext(input.container, input.focusGroup);
 }
 
@@ -154,6 +173,7 @@ async function loadMermaid(): Promise<MermaidModule> {
 async function loadMermaidWithZenUml(): Promise<MermaidModule> {
   const [mermaid, zenuml] = await Promise.all([import("mermaid"), import("@mermaid-js/mermaid-zenuml")]);
   await mermaid.default.registerExternalDiagrams([zenuml.default]);
+  mermaid.default.registerIconPacks(ICON_PACKS);
   return mermaid as MermaidModule;
 }
 

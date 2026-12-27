@@ -1,0 +1,20 @@
+gitGraph
+  commit id: "Login"
+  commit id: "Home"
+  branch release/5.0
+  checkout main
+  commit id: "Charts"
+  checkout release/5.0
+  commit id: "Freeze" type: HIGHLIGHT
+  commit id: "Drop chat" type: REVERSE
+  checkout main
+  commit id: "Login fix"
+  checkout release/5.0
+  cherry-pick id: "Login fix" tag: "copy"
+  commit id: "Store build" tag: "v5.0.0"
+  branch hotfix/crash
+  commit id: "Card check"
+  checkout release/5.0
+  merge hotfix/crash id: "Patch build" tag: "v5.0.1"
+  checkout main
+  merge release/5.0 tag: "back in main"

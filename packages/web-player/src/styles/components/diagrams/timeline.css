@@ -1,0 +1,117 @@
+.diagram svg[aria-roledescription="timeline"] > text {
+  font-size: 22px;
+}
+
+.diagram svg[aria-roledescription="timeline"] marker path {
+  fill: var(--color-node-base-text);
+}
+
+/* Mermaid numbers its section classes from -1 to 10. */
+.diagram svg[aria-roledescription="timeline"] .timeline-node {
+  --timeline-color: var(--chart-1);
+  --timeline-label-fill: #fff;
+  --timeline-node-fill: var(--timeline-color);
+
+  filter: none;
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] :is(.section-0, .section-8) {
+  --timeline-color: var(--chart-2);
+}
+
+.diagram svg[aria-roledescription="timeline"] :is(.section-1, .section-9) {
+  --timeline-color: var(--chart-3);
+}
+
+.diagram svg[aria-roledescription="timeline"] :is(.section-2, .section-10) {
+  --timeline-color: var(--chart-4);
+}
+
+.diagram svg[aria-roledescription="timeline"] .section-3 {
+  --timeline-color: var(--chart-5);
+}
+
+.diagram svg[aria-roledescription="timeline"] .section-4 {
+  --timeline-color: var(--chart-6);
+}
+
+.diagram svg[aria-roledescription="timeline"] .section-5 {
+  --timeline-color: var(--chart-7);
+}
+
+.diagram svg[aria-roledescription="timeline"] .section-6 {
+  --timeline-color: var(--chart-8);
+}
+
+.diagram svg[aria-roledescription="timeline"] [class~="eventWrapper"] {
+  filter: none !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] [class~="eventWrapper"] .timeline-node {
+  --timeline-label-fill: var(--color-node-base-text);
+  --timeline-node-fill: var(--color-node-base-fill);
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node path {
+  fill: var(--timeline-node-fill) !important;
+  opacity: 1 !important;
+  stroke: var(--timeline-color) !important;
+  stroke-width: 1.4px !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node line {
+  opacity: 1 !important;
+  stroke: var(--timeline-color) !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node :is(text, tspan) {
+  fill: var(--timeline-label-fill) !important;
+  font-weight: 600;
+  opacity: 1 !important;
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="timeline"] [class~="eventWrapper"] :is(text, tspan) {
+  font-weight: 400;
+}
+
+.diagram svg[aria-roledescription="timeline"] [class~="lineWrapper"] line {
+  stroke: var(--color-node-base-text) !important;
+}
+
+/* Related cards get the outline only: the date of a focused event, or the members of a section. */
+.diagram svg[aria-roledescription="timeline"] .timeline-node[data-focus-context] path {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node[data-focus-context] :is(text, tspan) {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node[data-focus-state="focused"] path {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node:is([data-focus-context], [data-focus-state="focused"]) line {
+  stroke: var(--color-node-focus-stroke) !important;
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node[data-focus-state="focused"] {
+  --timeline-label-fill: var(--color-node-focus-text);
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node[data-focus-state="focused"] text {
+  filter: url("#diagram-tour-label-highlight");
+}
+
+.diagram svg[aria-roledescription="timeline"] .timeline-node[data-focus-state="focused"] :is(text, tspan) {
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="timeline"] [class~="eventWrapper"] .timeline-node[data-focus-state="focused"] {
+  --timeline-node-fill: var(--color-node-focus-fill);
+}

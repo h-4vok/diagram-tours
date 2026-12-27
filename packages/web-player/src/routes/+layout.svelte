@@ -31,6 +31,7 @@
     ACTIVE_INTERACTION_CONTEXT_ATTRIBUTE
   } from "$lib/interaction-context";
   import type { SourceTargetInfo } from "$lib/source-target";
+  import { decodeHashPath } from "$lib/static-hash";
   import {
     DEFAULT_THEME,
     getDocumentTheme,
@@ -357,7 +358,7 @@
   }
 
   function readHashPath(hash: string): string {
-    const path = hash.slice(1).split("?", 1)[0] ?? "";
+    const path = decodeHashPath(hash.slice(1).split("?", 1)[0] ?? "");
     return path.length === 0 ? "/" : path;
   }
 

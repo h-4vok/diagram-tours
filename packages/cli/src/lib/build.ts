@@ -115,20 +115,36 @@ async function materializeTourRoutes(out: string, collection: ResolvedDiagramTou
   const html = await readFile(indexPath, "utf8");
   const serialized = JSON.stringify({ version: 1, collection }).replaceAll("<", "\\u003c");
   const payloadScript = `<script>globalThis.__DIAGRAM_TOUR_DATA__=${serialized};</script>`;
-  await writeFile(indexPath, addStaticPayload(html, payloadScript, "./"), "utf8");
+  await writeFile(indexPath, addStaticPayload(html, payloadScript), "utf8");
   for (const entry of collection.entries) {
     const routeDir = resolve(out, entry.slug);
     await mkdir(routeDir, { recursive: true });
-    const assetPrefix = "../".repeat(entry.slug.split("/").length);
-    await writeFile(resolve(routeDir, "index.html"), addStaticPayload(html, payloadScript, assetPrefix), "utf8");
-    await copyFile(resolve(out, "tours-data.json"), resolve(routeDir, "tours-data.json"));
+    await writeFile(resolve(routeDir, "index.html"), createRouteRedirect(entry.slug), "utf8");
   }
 }
 
-function addStaticPayload(html: string, payloadScript: string, assetPrefix: string): string {
+function addStaticPayload(html: string, payloadScript: string): string {
   return html
-    .replace("</head>", `${payloadScript}</head>`)
-    .replace(/(?:\.\.\/|\.\/|\/)_app\//g, `${assetPrefix}_app/`);
+    .replace("</head>", () => `${payloadScript}</head>`)
+    .replace(/(?:\.\.\/|\.\/|\/)_app\//g, "./_app/");
+}
+
+// The player routes by hash, so /<slug>/?step=N forwards to the root page. Relative URLs keep subpaths working.
+export function createRouteRedirect(slug: string): string {
+  const depth = slug.split("/").length;
+  const hash = JSON.stringify(`#/${slug}`).replaceAll("<", "\\u003c");
+
+  return [
+    "<!doctype html>",
+    '<meta charset="utf-8">',
+    "<title>Diagram Tour</title>",
+    "<script>",
+    `var up = /\\/(index\\.html)?$/.test(location.pathname) ? ${depth} : ${depth - 1};`,
+    'var page = location.protocol === "file:" ? "index.html" : "";',
+    `location.replace(("../".repeat(up) || "./") + page + ${hash} + location.search);`,
+    "</script>",
+    ""
+  ].join("\n");
 }
 
 async function publishOutput(stagingDir: string, out: string, overwrite: boolean): Promise<void> {

@@ -16,7 +16,7 @@
     "lint": "eslint src/**/*.ts test/**/*.ts --max-warnings 0"
   },
   "dependencies": {
-    "@diagram-tour/parser": "workspace:*",
-    "@diagram-tour/web-player": "workspace:*"
+    "@diagram-tour/parser": "0.1.0",
+    "@diagram-tour/web-player": "0.1.0"
   }
 }

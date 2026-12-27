@@ -67,7 +67,10 @@ type FlowchartElementDraft = {
 
 type FlowchartLinkDraft = {
   customId?: string;
+  /** Quote-stripped source text; transition keys are derived from it. */
   label: string | null;
+  /** Source text as written, for display. */
+  rawLabel: string;
   sourceId: string;
   targetId: string;
 };
@@ -132,19 +135,19 @@ function readFlowchartGroup(line: string, context: FlowchartGroupExtractionConte
   const group = createFlowchartGroup(match, context);
   context.groups.push(group);
   context.active.push(group);
-  context.parents.push(slugFlowchartGroup(group.label));
+  context.parents.push(slugFlowchartGroup(readFlowchartGroupLabel(match)));
 }
 
 function createFlowchartGroup(match: RegExpMatchArray, context: FlowchartGroupExtractionContext): DiagramElement {
   const sourceId = readFlowchartGroupSourceId(match);
-  const label = readFlowchartGroupLabel(match);
-  const baseId = createFlowchartGroupBaseId(sourceId, label, context.parents);
+  const sourceLabel = readFlowchartGroupLabel(match);
+  const baseId = createFlowchartGroupBaseId(sourceId, sourceLabel, context.parents);
   const id = createUniqueFlowchartGroupId(baseId, context.usedIds);
 
   return {
     id,
     kind: "group",
-    label,
+    label: cleanFlowchartLabel(sourceLabel) || id,
     ...(sourceId ? { renderId: sourceId } : {}),
     renderOrder: context.groups.length
   };
@@ -294,12 +297,13 @@ function maskFlowchartNodeLabels(line: string): string {
 function createFlowchartLinksFromMatch(match: RegExpMatchArray): FlowchartLinkDraft[] {
   const [sourceIds, targetIds] = [readFlowchartEndpointIds(match[1]!), readFlowchartEndpointIds(match[7]!)];
   const connector = match[3]!;
-  const label = readFlowchartMatchLabel(match);
+  const { label, rawLabel } = readFlowchartMatchLabel(match);
   const customId = match[2] || undefined;
   return sourceIds.flatMap((sourceId, sourceIndex) => targetIds.map((targetId, targetIndex) =>
     createFlowchartLink({
       customId: sourceIndex === sourceIds.length - 1 && targetIndex === 0 ? customId : undefined,
       label,
+      rawLabel,
       connector,
       sourceId,
       targetId
@@ -310,6 +314,7 @@ function createFlowchartLinksFromMatch(match: RegExpMatchArray): FlowchartLinkDr
 function createFlowchartLink(input: FlowchartLinkDraft & { connector: string }): FlowchartLinkDraft {
   const link = {
     label: input.label,
+    rawLabel: input.rawLabel,
     sourceId: input.sourceId,
     targetId: input.targetId
   };
@@ -331,10 +336,10 @@ function readFlowchartEndpointIds(group: string): string[] {
   return group.split("&").map((endpoint) => endpoint.match(FLOWCHART_LINE_START_ID_PATTERN)![1]!);
 }
 
-function readFlowchartMatchLabel(match: RegExpMatchArray): string | null {
-  const capture = match.slice(4, 7).find(Boolean);
-  const label = capture ? stripFlowchartTransitionQuotes(capture.trim()) : "";
-  return label.length > 0 ? label : null;
+function readFlowchartMatchLabel(match: RegExpMatchArray): Pick<FlowchartLinkDraft, "label" | "rawLabel"> {
+  const rawLabel = match.slice(4, 7).find(Boolean) ?? "";
+  const label = stripFlowchartTransitionQuotes(rawLabel.trim());
+  return { label: label.length > 0 ? label : null, rawLabel };
 }
 
 function readFlowchartRenderId(input: FlowchartLinkDraft, renderIndex: number, usedRenderIds: Set<string>): string {
@@ -359,6 +364,16 @@ function createFlowchartRenderId(input: FlowchartLinkDraft, renderIndex: number)
 
 function stripFlowchartTransitionQuotes(label: string): string {
   return label.replace(/^(['"])(.*)\1$/u, "$2").trim();
+}
+
+// Display text only (never keys): drop wrapping double quotes, line breaks and inline icon tokens.
+function cleanFlowchartLabel(label: string): string {
+  return label
+    .trim()
+    .replace(/^"(.*)"$/u, "$1")
+    .replace(/<br\s*\/?>|\bfa[bklrs]?:fa-[\w-]+/giu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
 }
 
 function createFlowchartTransition(
@@ -414,7 +429,8 @@ function createFlowchartTransitionDisplayLabel(
   nodeIndex: Map<string, DiagramElement>
 ): string {
   const endpoints = `${readFlowchartEndpointLabel(nodeIndex, input.sourceId)} → ${readFlowchartEndpointLabel(nodeIndex, input.targetId)}`;
-  return input.label === null ? endpoints : `${endpoints}: ${input.label}`;
+  const label = cleanFlowchartLabel(input.rawLabel);
+  return label.length === 0 ? endpoints : `${endpoints}: ${label}`;
 }
 
 function readFlowchartEndpointLabel(nodeIndex: Map<string, DiagramElement>, nodeId: string): string {
@@ -531,7 +547,7 @@ function registerFlowchartElement(
   elements.set(draft.id, {
     id: draft.id,
     kind: "node",
-    label: readElementLabel(existing, draft)
+    label: readElementLabel(existing, draft) || draft.id
   });
 }
 
@@ -539,7 +555,7 @@ function readElementLabel(
   existing: DiagramElement | undefined,
   draft: FlowchartElementDraft
 ): string {
-  return draft.explicit || existing === undefined ? draft.label.trim() : existing.label;
+  return draft.explicit || existing === undefined ? cleanFlowchartLabel(draft.label) : existing.label;
 }
 
 function readShapedNodeLabel(match: RegExpMatchArray): string {

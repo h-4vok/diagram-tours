@@ -1,0 +1,29 @@
+block-beta
+  columns 5
+  block:channels
+    columns 1
+    portal["Merchant portal"]
+    partners["Partner API"]
+    batch["Batch files"]
+  end
+  intake<["Validated payments"]>(right)
+  block:core
+    columns 1
+    routing["Routing engine"]
+    space
+    limits["Risk limits"]
+    space
+    ledger["Payments ledger"]
+  end
+  space
+  block:external
+    columns 1
+    acquirer["Acquiring bank"]
+    space:3
+    settlement["Settlement service"]
+  end
+  routing-- "scores" -->limits
+  limits-- "posts" -->ledger
+  routing-- "authorises" -->acquirer
+  ledger-- "nightly totals" -->settlement
+  settlement-- "reconciles" -->acquirer

@@ -27,6 +27,10 @@ Human overview only. `AGENTS.md` is source of truth.
 - `closeout-validate`: normal targeted closeout path
 - `repo-validate`: exhaustive operator path
 
+## Releases
+
+Changes that should ship carry a changeset (`bun run changeset`). Publishing is a manual workflow run; see [Releasing](./releasing.md).
+
 ## Load More Only When Needed
 
 - `README.md` for product-facing docs and setup

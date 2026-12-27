@@ -19,6 +19,7 @@ const {
   mermaidGetDiagramFromText,
   mermaidRequirementGetData,
   mermaidRegisterExternalDiagrams,
+  mermaidRegisterIconPacks,
   mermaidRender,
   requirementDatabasePrototype
 } = vi.hoisted(() => {
@@ -52,6 +53,7 @@ const {
     mermaidGetDiagramFromText: vi.fn(async () => ({ db: Object.create(requirementDatabasePrototype) })),
     mermaidRequirementGetData: requirementDatabasePrototype.getData,
     mermaidRegisterExternalDiagrams: vi.fn(async () => undefined),
+    mermaidRegisterIconPacks: vi.fn(),
     mermaidRender: render,
     requirementDatabasePrototype
   };
@@ -63,6 +65,7 @@ vi.mock("mermaid", () => ({
     parse: mermaidParse,
     mermaidAPI: { getDiagramFromText: mermaidGetDiagramFromText },
     registerExternalDiagrams: mermaidRegisterExternalDiagrams,
+    registerIconPacks: mermaidRegisterIconPacks,
     render: mermaidRender
   }
 }));
@@ -225,6 +228,9 @@ describe("mermaid diagram helpers", () => {
     });
 
     expect(mermaidRegisterExternalDiagrams).toHaveBeenCalledWith([{ id: "zenuml-plugin" }]);
+    expect(mermaidRegisterIconPacks).toHaveBeenCalledWith([
+      expect.objectContaining({ name: "fa", icons: expect.objectContaining({ prefix: "fa" }) })
+    ]);
     expect(mermaidBindFunctions).toHaveBeenCalledWith(container);
     expect(mermaidInitialize).toHaveBeenCalledWith(
       expect.objectContaining({

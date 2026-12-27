@@ -1,0 +1,30 @@
+version: 1
+title: Smart meter reading frame
+diagram: smart-meter-frame.mmd
+steps:
+  - focus: []
+    text: "A meter sends this frame every 15 minutes over a radio link that charges by the byte. Everything here earned its place."
+  - focus:
+      - packet
+    text: "The whole frame is 28 bytes, small enough for one radio slot. Splitting it across two slots would double the network bill."
+  - focus:
+      - field-version
+      - field-message-type
+      - field-frame-length
+    text: "The collector reads these 4 bytes first and decides whether to keep listening. An unknown version is logged and dropped, never guessed."
+  - focus:
+      - field-meter-serial-number
+    text: "This is the serial printed on the device, not a customer number. The link to a contract exists only in the billing system."
+  - focus:
+      - field-status
+      - field-retries
+    text: "Half a byte each. A rising retry count usually means a poor antenna, and field crews get the visit booked before readings go missing."
+  - focus:
+      - field-sequence-number
+    text: "Gaps in this counter reveal lost frames. The collector asks for them again overnight, when the network is quiet."
+  - focus:
+      - field-cumulative-energy-wh
+    text: "The only field that needs two rows. It is a running total, so one lost frame costs detail but never costs revenue."
+  - focus:
+      - field-authentication-code
+    text: "Computed over every byte above it. If one bit changes on the way, the reading is rejected and never reaches an invoice."

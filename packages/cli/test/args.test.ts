@@ -41,6 +41,13 @@ describe("parseCliArgs", () => {
     expect(() => parseCliArgs(["build", "--quiet", "--verbose"])).toThrow("Choose either");
   });
 
+  it("parses prompt-examples and rejects arguments for it", () => {
+    expect(parseCliArgs(["prompt-examples"])).toEqual({ command: "prompt-examples" });
+    expect(() => parseCliArgs(["prompt-examples", "--all"])).toThrow(
+      "Expected prompt-examples to receive no arguments."
+    );
+  });
+
   it("shows help when no command is provided", () => {
     expect(parseCliArgs([])).toEqual({
       command: "help", topic: null

@@ -44,6 +44,7 @@ export interface PromptIo {
 export type ParsedCliArgs =
   | { command: "help"; topic: "serve" | "build" | null }
   | { command: "init"; options: ParsedInitArgs }
+  | { command: "prompt-examples" }
   | { command: "build"; options: ParsedBuildArgs }
   | { command: "setup"; options: ParsedSetupArgs }
   | { command: "serve"; options: ParsedStartupArgs }

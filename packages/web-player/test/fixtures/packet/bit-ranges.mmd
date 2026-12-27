@@ -1,0 +1,14 @@
+---
+title: "Compact header"
+config:
+  packet:
+    bitsPerRow: 16
+---
+packet-beta
+  %% 0-7: "Ignored"
+  accDescr { 0-7: "Ignored too" }
+  0-3: "Type"
+  4: "Flag"
+  5: "Flag"
+  +20: "Payload"
+  +6: "***"

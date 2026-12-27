@@ -1,6 +1,7 @@
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 
+import { runSetupNextSteps } from "./setup-next-steps.js";
 import type { ParsedSetupArgs, PromptIo } from "./types.js";
 
 const DEFAULT_AGENT_PATH = ".codex/agents/diagram-tours-author.toml";
@@ -8,7 +9,11 @@ const INSTRUCTIONS_PATH = ".diagram-tours/instructions.md";
 
 type ResolvedSetupPaths = {
   agentPath: string | null;
-  instructionsPath: string;
+  instructionsPath: string | null;
+};
+
+type SetupSelection = ParsedSetupArgs & {
+  instructions: boolean;
 };
 
 export async function runSetupCommand(
@@ -28,25 +33,29 @@ export async function runSetupCommand(
   await assertWritableTargets(resolvedPaths, options.overwrite, approvedOverwrites);
   await writeSetupFiles(resolvedPaths);
   writeSetupSummary(io, resolvedPaths, cwd);
+  const hasInstructions = await pathExists(resolve(cwd, INSTRUCTIONS_PATH));
+  await runSetupNextSteps({ cwd, hasInstructions, interactive: options.agent === "prompt", io });
 
   return 0;
 }
 
-async function readSetupOptions(options: ParsedSetupArgs, io: PromptIo): Promise<ParsedSetupArgs> {
-  return options.agent === "prompt" ? await promptForSetupOptions(io) : options;
+async function readSetupOptions(options: ParsedSetupArgs, io: PromptIo): Promise<SetupSelection> {
+  return options.agent === "prompt" ? await promptForSetupOptions(io) : { ...options, instructions: true };
 }
 
-async function promptForSetupOptions(io: PromptIo): Promise<ParsedSetupArgs> {
-  io.write("Diagram Tours setup installs repository-local authoring guidance.\n");
+async function promptForSetupOptions(io: PromptIo): Promise<SetupSelection> {
+  io.write(SETUP_INTRO);
+  const instructions = isAffirmative(await io.question(`Install ${INSTRUCTIONS_PATH}? [y/N]: `));
 
-  const installAgent = await io.question("Install an optional Codex subagent definition too? [y/N]: ");
+  io.write(AGENT_INTRO);
+  const installAgent = isAffirmative(await io.question("Install the optional Codex agent file? [y/N]: "));
 
-  if (!isAffirmative(installAgent)) {
-    return {
-      agent: "none",
-      agentPath: null,
-      overwrite: false
-    };
+  return { ...(await readAgentSelection(io, installAgent)), instructions };
+}
+
+async function readAgentSelection(io: PromptIo, installAgent: boolean): Promise<ParsedSetupArgs> {
+  if (!installAgent) {
+    return { agent: "none", agentPath: null, overwrite: false };
   }
 
   io.write(`1. ${DEFAULT_AGENT_PATH}\n2. Custom path\n`);
@@ -81,10 +90,10 @@ async function readCustomAgentOption(io: PromptIo): Promise<ParsedSetupArgs> {
   };
 }
 
-function resolveSetupPaths(options: ParsedSetupArgs, cwd: string): ResolvedSetupPaths {
+function resolveSetupPaths(options: SetupSelection, cwd: string): ResolvedSetupPaths {
   return {
     agentPath: readResolvedAgentPath(options, cwd),
-    instructionsPath: resolve(cwd, INSTRUCTIONS_PATH)
+    instructionsPath: options.instructions ? resolve(cwd, INSTRUCTIONS_PATH) : null
   };
 }
 
@@ -116,23 +125,15 @@ async function promptForApprovedOverwrites(input: {
 }): Promise<Set<string>> {
   const approvedTargets = new Set<string>();
 
-  await maybeApproveOverwrite({
-    approvedTargets,
-    cwd: input.cwd,
-    io: input.io,
-    target: input.paths.instructionsPath
-  });
-
-  if (input.paths.agentPath !== null) {
-    await maybeApproveOverwrite({
-      approvedTargets,
-      cwd: input.cwd,
-      io: input.io,
-      target: input.paths.agentPath
-    });
+  for (const target of readSelectedTargets(input.paths)) {
+    await maybeApproveOverwrite({ approvedTargets, cwd: input.cwd, io: input.io, target });
   }
 
   return approvedTargets;
+}
+
+function readSelectedTargets(paths: ResolvedSetupPaths): string[] {
+  return [paths.instructionsPath, paths.agentPath].filter((target) => target !== null);
 }
 
 async function maybeApproveOverwrite(input: {
@@ -157,10 +158,8 @@ async function assertWritableTargets(
   overwrite: boolean,
   approvedTargets: Set<string>
 ): Promise<void> {
-  await assertWritableTarget(paths.instructionsPath, overwrite, approvedTargets);
-
-  if (paths.agentPath !== null) {
-    await assertWritableTarget(paths.agentPath, overwrite, approvedTargets);
+  for (const target of readSelectedTargets(paths)) {
+    await assertWritableTarget(target, overwrite, approvedTargets);
   }
 }
 
@@ -192,7 +191,9 @@ async function pathExists(target: string): Promise<boolean> {
 }
 
 async function writeSetupFiles(paths: ResolvedSetupPaths): Promise<void> {
-  await writeTextFile(paths.instructionsPath, createInstructionsContent());
+  if (paths.instructionsPath !== null) {
+    await writeTextFile(paths.instructionsPath, createInstructionsContent());
+  }
 
   if (paths.agentPath !== null) {
     await writeTextFile(paths.agentPath, createAgentDefinitionContent());
@@ -217,6 +218,7 @@ function createAgentDefinitionContent(): string {
     "",
     'developer_instructions = """',
     'Read `.diagram-tours/instructions.md` before creating or editing any `*.tour.yaml` file.',
+    "That file is the repository contract for every assistant; this agent is an optional Codex shortcut to it.",
     "",
     "Prefer these commands:",
     "- `diagram-tours init <diagram.mmd>` for starter authored tours",
@@ -227,10 +229,12 @@ function createAgentDefinitionContent(): string {
 }
 
 function writeSetupSummary(io: PromptIo, paths: ResolvedSetupPaths, cwd: string): void {
-  io.write(`Created ${readRelativePath(paths.instructionsPath, cwd)}\n`);
+  if (paths.instructionsPath !== null) {
+    io.write(`Created ${readRelativePath(paths.instructionsPath, cwd)} - ask your AI assistant to read it first.\n`);
+  }
 
   if (paths.agentPath !== null) {
-    io.write(`Created ${readRelativePath(paths.agentPath, cwd)}\n`);
+    io.write(`Created ${readRelativePath(paths.agentPath, cwd)} - Codex agent that points at those instructions.\n`);
   }
 }
 
@@ -246,16 +250,38 @@ function isAffirmative(input: string): boolean {
   return input.trim().toLowerCase() === "y";
 }
 
+const SETUP_INTRO = [
+  "Diagram Tours turns Mermaid diagrams (.mmd, .mermaid, or Markdown fences) into guided walkthroughs.",
+  "Setup can save context in this repository, then shows what you already have. Nothing is uploaded.",
+  "",
+  `${INSTRUCTIONS_PATH}: how to find, preview, and write tours here, for any AI assistant or person.`,
+  ""
+].join("\n");
+
+const AGENT_INTRO = "\nCodex users only: an agent definition that points Codex at those instructions.\n";
+
 const INSTRUCTIONS_CONTENT = [
   "# Diagram Tours Instructions",
   "",
-  "Use this file as the repository-local reference for authored `*.tour.yaml` files.",
+  "This repository uses `diagram-tours`: guided walkthroughs over Mermaid diagrams, written as `*.tour.yaml` files.",
+  "AI assistants: read this file before suggesting, writing, or editing diagrams or tours. People can use it too.",
+  "",
+  "## Finding Diagrams",
+  "",
+  "- Treat valid Mermaid in `.mmd` and `.mermaid` files, and in fenced `mermaid` blocks in `.md` files, as candidates.",
+  "- When a task touches a system that one of them explains, you may suggest a tour.",
+  "- Suggest at most 3 useful candidates and let the user choose. Do not write tours for every diagram.",
+  "",
+  "## Previewing",
+  "",
+  "- Preview a diagram, tour, or directory with `diagram-tours serve <target> --open`. No tour file is required.",
+  "- `serve` keeps running: start it in the background, share the printed URL, and stop it when you are done.",
   "",
   "## File Placement",
   "",
   "- Keep tours next to the Mermaid source they explain.",
   "- Use a sibling `name.tour.yaml` file for a Mermaid source such as `name.mmd`.",
-  "- Prefer one diagram and one authored tour per feature-sized folder.",
+  "- For a Markdown file with several blocks, pick one with a fragment: `diagram: ./notes.md#details`.",
   "",
   "## Authoring Contract",
   "",
@@ -263,6 +289,13 @@ const INSTRUCTIONS_CONTENT = [
   "- Each step must include `focus` and `text`.",
   "- `focus` contains Mermaid element IDs such as flowchart node IDs or sequence participant/message IDs.",
   "- Step text may interpolate Mermaid labels with `{{element_id}}`.",
+  "",
+  "## Quality Limits",
+  "",
+  "- Start with 4-8 steps. Add more only when the user asks.",
+  "- One idea per step, at most two short sentences (about 40 words).",
+  "- No filler, no node-by-node restating, no invented behavior. Ask when the diagram is unclear.",
+  "- Keep steps linear and readable. Use `focus: []` for overview or reset steps.",
   "",
   "## Mermaid ID Guidance",
   "",
@@ -295,13 +328,9 @@ const INSTRUCTIONS_CONTENT = [
   "",
   "## Local Workflow",
   "",
-  "- Create a starter tour with `diagram-tours init <diagram.mmd>`.",
-  "- Validate one file or a directory tree with `diagram-tours validate [target]`.",
-  "- Preview a diagram or authored tour with `diagram-tours serve [target]`.",
+  "You can write tours by hand; an AI assistant is optional.",
   "",
-  "## Writing Style",
-  "",
-  "- Keep steps linear and readable.",
-  "- Use `focus: []` for overview or reset steps.",
-  "- Prefer small, concrete steps over long multi-idea paragraphs."
+  "- Create a starter tour with `diagram-tours init <diagram.mmd>`, then edit its steps.",
+  "- Validate one file or a directory tree with `diagram-tours validate [target]` before handing off.",
+  "- Print ready-to-paste AI requests with `diagram-tours prompt-examples`."
 ];

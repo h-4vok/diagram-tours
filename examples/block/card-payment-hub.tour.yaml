@@ -1,0 +1,32 @@
+version: 1
+title: Card payment hub
+diagram: card-payment-hub.mmd
+steps:
+  - focus: []
+    text: "The hub reads left to right: three ways in, one shared core, and two external parties that move the money. Position shows ownership, arrows show who calls whom."
+  - focus:
+      - channels
+    text: "Every channel sends the same payment format. {{batch}} still carries most of the volume at month end, so it sets the capacity target for the whole hub."
+  - focus:
+      - intake
+    text: "Nothing reaches the core unvalidated. A payment rejected here costs the merchant a retry; one rejected later costs an investigation."
+  - focus:
+      - core
+    text: "One team owns the three blocks inside this boundary and releases them as a unit. Everything around it belongs to other teams or to partners."
+  - focus:
+      - relationship-routing-to-limits-scores
+      - limits
+    text: "{{routing}} never picks a bank before {{limits}} has answered. If scoring is down, payments queue instead of passing unchecked."
+  - focus:
+      - limits
+      - ledger
+      - relationship-limits-to-ledger-posts
+    text: "{{ledger}} is the only record finance accepts. Support tools read copies of it and never write to it."
+  - focus:
+      - relationship-ledger-to-settlement-nightly-totals
+    text: "Totals leave the hub once a day, after cut-off at 22:00. A late run delays merchant payouts by a full banking day."
+  - focus:
+      - settlement
+      - relationship-settlement-to-acquirer-reconciles
+      - acquirer
+    text: "The loop closes outside the core: {{settlement}} compares our totals with those of the {{acquirer}}, and any difference opens a case the same morning."

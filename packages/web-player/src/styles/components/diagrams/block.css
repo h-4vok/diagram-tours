@@ -1,0 +1,71 @@
+/* Focus is shape-first: fill, thick outline and bold label. Unfocused blocks keep full contrast. */
+.diagram svg[aria-roledescription="block"] [data-focus-state],
+.diagram svg[aria-roledescription="block"] [data-focus-state] :is(rect, path, polygon, circle, ellipse, line, text, foreignObject, tspan) {
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="block"] [data-focus-state="focused"] .label-container,
+.diagram svg[aria-roledescription="block"] [data-focus-state="focused"] .label-container :is(rect, path, polygon, circle, ellipse, line) {
+  fill: var(--color-node-focus-fill) !important;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="block"] path[data-diagram-element-id] {
+  stroke: color-mix(in srgb, var(--color-node-base-text) 60%, var(--color-node-base-stroke)) !important;
+}
+
+.diagram svg[aria-roledescription="block"] path[data-diagram-element-id][data-focus-state="focused"] {
+  fill: none;
+  filter: none;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+/* The bold label is wider than the box Mermaid measured, so let it grow evenly to both sides. */
+.diagram svg[aria-roledescription="block"] foreignObject {
+  overflow: visible;
+}
+
+.diagram svg[aria-roledescription="block"] foreignObject > div {
+  display: flex !important;
+  justify-content: center;
+}
+
+.diagram svg[aria-roledescription="block"] [data-focus-state="focused"] :is(span, p) {
+  color: var(--color-node-focus-text) !important;
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="block"] .edgeLabel[data-focus-state="focused"] div {
+  background: var(--color-node-focus-fill) !important;
+  border-color: var(--color-node-focus-stroke) !important;
+}
+
+/* Mermaid strokes connector labels as if they were lines. */
+.diagram svg[aria-roledescription="block"] .edgeLabel :is(div, span) {
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="block"] .edgeLabel:not([data-focus-state="focused"]) :is(span, p) {
+  color: var(--color-edge-label-text) !important;
+}
+
+/* Arrowheads follow their connector; browsers without context-stroke fall back to the text color. */
+.diagram svg[aria-roledescription="block"] marker {
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="block"] marker :is(path, circle) {
+  fill: var(--color-node-base-text) !important;
+  fill: context-stroke !important;
+  filter: none !important;
+  opacity: 1 !important;
+  stroke: none !important;
+}
+
+.diagram svg[aria-roledescription="block"] marker.cross path {
+  stroke: var(--color-node-base-text) !important;
+  stroke: context-stroke !important;
+  stroke-width: 2px !important;
+}

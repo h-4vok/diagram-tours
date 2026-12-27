@@ -1,0 +1,11 @@
+version: 1
+title: Payment intake data flow
+diagram: ./payment-intake.mmd
+
+steps:
+  - focus: [portal, transition-portal-to-intake-order-items-eur, intake]
+    text: "{{transition-portal-to-intake-order-items-eur}}"
+  - focus: [ledger, audit, cases]
+    text: "{{ledger}}, {{audit}} and {{cases}} are stores."
+  - focus: [transition-intake-to-audit-unlabeled, transition-intake-to-portal-receipt]
+    text: "{{intake}} writes and replies."

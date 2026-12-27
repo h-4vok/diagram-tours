@@ -295,9 +295,9 @@ If you want repository-local guidance for contributors or AI tools, run:
 diagram-tours setup
 ```
 
-That creates `.diagram-tours/instructions.md` and can optionally install a Codex subagent definition that points to the generated instructions file.
+That creates `.diagram-tours/instructions.md`, can optionally install a Codex agent file that points to it, and then lists the diagrams it found with next steps. The instructions ask for short tours (4-8 steps, at most two short sentences each) and apply equally to tours written by hand.
 
-Run `setup` with no flags for the interactive flow, or use `--agent`, `--agent-path <path>`, `--no-agent`, and `--overwrite` directly.
+Run `setup` with no flags for the interactive flow, or use `--agent`, `--agent-path <path>`, `--no-agent`, and `--overwrite` directly. `diagram-tours prompt-examples` prints ready-to-paste AI prompts.
 
 When you want a starter authored tour without writing everything by hand, run:
 
@@ -416,6 +416,118 @@ Requirement diagrams use Mermaid `requirementDiagram` syntax. Requirements decla
 
 Keep `accTitle`, `accDescr`, comments, directives, direction, class, and style declarations as diagram context. Mermaid 11.13 supports accessibility title/description in the SVG but does not define requirement-diagram `click` tooltip syntax. Titles, groups, notes, comments, risk values, and style decorations are not independent focus targets. Declare every relationship endpoint as a requirement or element; unresolved endpoints are rejected with an actionable parser error. The authored example is [`payment-security-requirements`](../examples/requirement/payment-security-requirements.tour.yaml).
 
+## Gantt Charts
+
+Gantt charts use Mermaid `gantt` syntax. A task with an explicit ID, such as `Landing zone build :crit, landing-zone, 2026-02-05, 15d`, uses that ID as its focus key. A task without an ID uses `task-<section>-<label>`, or `task-<label>` when it comes before the first section. Sections use `section-<name>`. Derived parts are lower-case kebab case, and a repeated key receives `-2`, `-3`, and so on in source order. Explicit IDs always win over derived keys, so give an ID to any task that you may rename. Milestones and `vert` deadline lines are tasks and follow the same rules.
+
+Focusing a task outlines its bar and highlights its label. The bar keeps its status color: planned, `active`, `done`, or `crit`. Dates, duration, and status belong to the task and have no keys of their own. Focusing a section outlines all of its rows. Declare each section once, because Mermaid merges sections with the same name.
+
+These parts stay visual context:
+
+- Dependencies. `after` and `until` move bars, but Mermaid 11.13 draws no connector between them, so there is nothing to focus. Focus both tasks to show a dependency.
+- Axis ticks, excluded days, the title, and the today marker.
+- `click` links. Mermaid 11.13 has no Gantt tooltip syntax.
+
+Mermaid draws a line at the current date by default. Add `todayMarker off` when a tour must look the same every day, and use fixed dates instead of tasks that start `after` an unknown ID, which Mermaid places at today's date. The player draws the date axis at the top and bottom; the `topAxis` statement itself fails in Mermaid 11.13. See [`examples/gantt/data-center-migration.tour.yaml`](../examples/gantt/data-center-migration.tour.yaml).
+
+## Timelines
+
+Timelines use Mermaid `timeline` syntax. Every card is focusable: sections, periods (the dates), and events. Mermaid gives them no IDs, so keys come from their text in lower-case kebab case:
+
+| Card | Key | Example |
+| --- | --- | --- |
+| Section | `section-<name>` | `section-build` |
+| Period | `period-<section>-<period>` | `period-build-2024-q3` |
+| Event | `event-<section>-<period>-<event>` | `event-build-2024-q3-security-audit-fails` |
+
+Leave out the section part when the timeline has no sections. For a colon in a section name, write `#58;`, as in `section Phase 2#58; Build`; Mermaid would otherwise draw the text after it as an event of the previous period. A repeated key receives `-2`, `-3`, and so on in drawing order. An event's label in step text includes its date, as in `2024 Q3: Security audit fails`.
+
+Focusing an event also outlines its date. Focusing a period also outlines its events, and focusing a section outlines everything in it. The axis, the dashed connectors, the arrowheads, and the title stay visual context. When a timeline has sections, Mermaid does not draw periods that come before the first one, so they have no key. Mermaid 11.13 has no timeline tooltip or link syntax. See [`examples/timeline/open-banking-rollout.tour.yaml`](../examples/timeline/open-banking-rollout.tour.yaml).
+
+## User Journeys
+
+User journeys use Mermaid `journey` syntax. Sections, actions, and actors are focusable. Mermaid gives them no IDs, so keys come from their text in lower-case kebab case:
+
+| Target | Key | Example |
+| --- | --- | --- |
+| Section | `section-<name>` | `section-verify` |
+| Action | `action-<section>-<action>` | `action-verify-check-identity` |
+| Actor | `actor-<name>` | `actor-support-agent` |
+
+Leave out the section part for an action that comes before the first section. A repeated key receives `-2`, `-3`, and so on in source order.
+
+An action includes its score face and its actor dots, so there is no separate key for a score or an assignment. Focusing a section also outlines its actions. Focusing an actor highlights the legend entry and outlines every action that actor takes part in. Actor colors repeat from the ninth actor on, so use at most eight actors when color matters. The title, the axis, and the dashed lines stay visual context. Mermaid does not draw a section without actions, so it has no key. The browser shows an actor's name when the pointer rests on a dot; that native tooltip is not a target. See [`examples/journey/business-account-opening.tour.yaml`](../examples/journey/business-account-opening.tour.yaml).
+
+## Block Diagrams
+
+Use the source ID of any block, block arrow, or `block:<id>` group as its focus key. Connectors use `relationship-<source>-to-<target>-<label>`, or `unlabeled` when they have no text:
+
+```mermaid
+block-beta
+  columns 3
+  portal["Merchant portal"] space core["Payment core"]
+  portal-- "sends" -->core
+```
+
+```yaml
+- focus:
+    - relationship-portal-to-core-sends
+  text: "{{portal}} is the only way in."
+```
+
+Three things to know about Mermaid 11.13:
+
+- It centers a group's own label on top of the blocks inside it. Leave the group unlabeled (`block:core`) and name it in the step text.
+- It drops the first links of a chain such as `a --> b --> c`. Write one link per line.
+- It draws connectors as straight lines and does not route around blocks. Leave a `space` cell between two blocks when their connector has a label.
+
+Columns, `space` cells, anonymous `block ... end` groups, and styles are layout context without focus keys. See [`examples/block/card-payment-hub.tour.yaml`](../examples/block/card-payment-hub.tour.yaml).
+
+## Packet Diagrams
+
+Use `packet` for the whole packet and `field-<name>` for a field, with the name in lower-case kebab case:
+
+```mermaid
+packet
+  title Reading frame
+  0-7: "Version"
+  +24: "Frame length"
+```
+
+```yaml
+- focus:
+    - field-version
+    - field-frame-length
+  text: "{{field-version}} decides how to read the rest."
+```
+
+`{{field-version}}` displays `Version (bits 0-7)`. Repeated names get `-2`, `-3` in source order. Mermaid centers field names without wrapping or clipping them, so keep the names of narrow fields short. Bit numbers are context without focus keys. See [`examples/packet/smart-meter-frame.tour.yaml`](../examples/packet/smart-meter-frame.tour.yaml).
+
+## Git Graphs
+
+Give every commit you want to discuss an explicit `id`; the tour uses it as the focus key. Use `branch-<name>` for a branch:
+
+```mermaid
+gitGraph
+  commit id: "Init"
+  branch release/5.0
+  commit id: "Store build" tag: "v5.0.0"
+  checkout main
+  merge release/5.0
+```
+
+```yaml
+- focus:
+    - branch-release/5.0
+    - Store build
+  text: "Stores received {{Store build}}."
+- focus:
+    - merge-release/5.0-into-main
+  text: "The fix returns to {{branch-main}}."
+```
+
+Without an ID, use `commit-<branch>-<n>`, `merge-<source>-into-<target>`, or `cherry-pick-<id>-onto-<branch>`. The `commit-<branch>-<n>` keys shift when you insert an earlier commit, so prefer explicit IDs. Tags focus with their commit; lanes and connection lines are context. Keep IDs short because Mermaid does not wrap them, and give cherry-picks a short `tag` to replace the long default one. See [`examples/git-graph/mobile-release.tour.yaml`](../examples/git-graph/mobile-release.tour.yaml).
+
 ## C4 Architecture
 
 Deployment nodes accept a named `$type` display argument. If omitted, Mermaid displays the default type `[node]`. The rendered type is part of the group's identity, so the `deployment-<alias>` focus key maps to the native group and child focus keys resolve within that scope.
@@ -431,6 +543,43 @@ Descriptions, icons, technology, titles, and `UpdateElementStyle`, `UpdateRelSty
 Mermaid `architecture-beta` uses source-ID keys: `service-<id>`, `group-<id>`, and `junction-<id>`. Connections use one-based source-order keys `connection-1`, `connection-2`, and so on. Connection labels show both endpoint IDs and port positions; endpoint IDs, T/B/L/R ports, arrowheads, and `{group}` traversal modifiers remain attached as target metadata. Mermaid 11.13.0 can assign the same SVG path ID to distinct endpoint pairs such as `a_b:R --> L:c` and `a:R --> L:b_c`; source-order mapping keeps both focusable. Mermaid builds raw edge IDs as `from-to`, and Cytoscape uses the raw junction source ID too, although the final SVG rect gets a `node-` prefix. Validation rejects edge IDs that collide with another edge or a service, group, or junction ID. Keep endpoint and junction IDs unique; route parallel connections through a junction whose ID is distinct from every generated edge ID. Invalid sources remain visible as skipped diagnostics while other entries stay available. Empty groups such as `group aa-bb(cloud)[Empty]` render and can be focused. Groups focus their boundary, title, and icon; service and junction icons stay part of their owning target. Mermaid's pinned built-in architecture icons render; icon names that are not registered by Mermaid remain unsupported. `align` is outside Mermaid 11.13.0's syntax. Architecture diagrams have no native tooltip output. See [`examples/architecture/platform-topology.tour.yaml`](../examples/architecture/platform-topology.tour.yaml).
 
 Each Mermaid fence in a Markdown file is discovered as an independent diagram source. If one Architecture fence has a renderer ID collision, that block is listed as a skipped diagnostic using its heading fragment; valid sibling fences and other diagram files remain in the collection.
+
+## Use Case Diagrams
+
+Mermaid has no use case keyword: author them as a `flowchart LR`. They reuse the Flowchart focus keys.
+
+```text
+flowchart LR
+  employee@{ icon: "fa:user", label: "Employee", pos: "b" }
+  subgraph expenses[Expense Management System]
+    submit([Submit claim])
+    receipt([Attach receipt])
+  end
+  employee --- submit
+  submit -.->|include| receipt
+```
+
+| Element | Author it as | Focus key |
+| --- | --- | --- |
+| Actor | `@{ icon: "fa:user", ... }` or `actor["fa:fa-user Name"]` | node ID, `employee` |
+| Use case | stadium `uc([Label])` | node ID, `submit` |
+| System boundary | `subgraph id[Title]` | `group-<id>`, `group-expenses` |
+| Association, include, extend | link, optionally labelled | `transition-<source>-to-<target>-<label or unlabeled>` |
+
+Only the `fa:user` actor icon is bundled. Another icon name renders as `?` in `@{ icon: ... }` form and renders nothing when written inline (`a["fa:fa-truck Ship"]` shows only `Ship`). `click` tooltips do not work on `@{ icon: ... }` actors, because Mermaid binds them to ordinary nodes only; use the inline form if an actor needs one. Icons and `<<include>>` styling are part of their node or link, not separate targets. Mermaid 11.13.0 cannot render the ellipse syntax `(-Label-)`, so use stadium nodes. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
+
+## Data Flow Diagrams
+
+Mermaid has no data flow keyword: author them as a flowchart. They reuse the Flowchart focus keys.
+
+| Element | Author it as | Focus key |
+| --- | --- | --- |
+| Process | circle `capture((1.0 Capture order))` | node ID, `capture` |
+| External entity | rectangle `customer[Customer]` | node ID, `customer` |
+| Data store | cylinder `orders[(D1 Orders)]`, or open rectangle `stock@{ shape: lin-rect, label: "D2 Stock" }` | node ID, `orders` |
+| Data flow | labelled link `a -->\|new order\| b` | `transition-capture-to-orders-new-order` |
+
+Each flow is focused on its own, with its direction and label. Mermaid 11.13.0 has no `datastore` shape; `lin-rect` and `win-pane` are the closest open-rectangle notations. Layout-only subgraphs are context unless a tour focuses them as a boundary. See [`examples/data-flow/order-processing.tour.yaml`](../examples/data-flow/order-processing.tour.yaml).
 
 ## Deployment and Cloud Diagrams
 

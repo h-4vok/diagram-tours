@@ -6,6 +6,7 @@ Commands:
   setup                Create repository-local authoring guidance
   init <target>        Create an authored tour scaffold
   validate [target]    Validate authored tours
+  prompt-examples      Print ready-to-paste AI prompts
   help                 Show this help
 
 Run "diagram-tours help serve" or "diagram-tours help build" for options.

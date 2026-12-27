@@ -1,8 +1,10 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { resolveSmokeServerPort } from "./smoke-port";
 
 export interface StartDevServerOptions {
   args?: string[];
+  /** Seed for a free port, so that suites in two worktrees never read each other's server. */
   port: number;
   promptInputs?: string[];
 }
@@ -18,8 +20,9 @@ export interface FailedDevServerStart {
 }
 
 export async function startDevServer(options: StartDevServerOptions): Promise<StartedDevServer> {
-  const baseUrl = readBaseUrl(options.port);
-  const child = spawnDevServer(options);
+  const port = await resolveSmokeServerPort({ worktreePath: `${readRepositoryRoot()}:${options.port}` });
+  const baseUrl = readBaseUrl(port);
+  const child = spawnDevServer({ ...options, port });
   let output = "";
   const promptInputs = [...(options.promptInputs ?? [])];
 

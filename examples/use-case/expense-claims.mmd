@@ -1,0 +1,22 @@
+flowchart LR
+  employee@{ icon: "fa:user", label: "Employee", pos: "b" }
+  manager@{ icon: "fa:user", label: "Line manager", pos: "b" }
+
+  subgraph expenses[Expense Management System]
+    reimburse([Reimburse claim])
+    submit([Submit claim])
+    receipt([Attach receipt])
+    approve([Approve claim])
+    escalate([Escalate over limit])
+  end
+
+  finance@{ icon: "fa:user", label: "Finance analyst", pos: "b" }
+  bank[Banking provider]
+
+  employee --- submit
+  submit -.->|include| receipt
+  approve --- manager
+  escalate -.->|extend| approve
+  approve --- finance
+  reimburse --- finance
+  reimburse --- bank

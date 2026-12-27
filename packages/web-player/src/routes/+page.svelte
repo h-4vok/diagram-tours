@@ -1,6 +1,7 @@
 <svelte:options runes={false} />
 
 <script lang="ts">
+  import { decodeHashPath } from "$lib/static-hash";
   import TourPlayer from "$lib/tour-player.svelte";
   import { onMount } from "svelte";
   import type { ResolvedDiagramTour, ResolvedDiagramTourCollection } from "@diagram-tour/core";
@@ -39,7 +40,7 @@
 
   function readHashState(hash: string): { slug: string; stepIndex: number } {
     const [rawPath = "", rawQuery = ""] = hash.split("?", 2);
-    const hashSlug = rawPath.replace(/^\/+/, "");
+    const hashSlug = decodeHashPath(rawPath).replace(/^\/+/, "");
     const slug = readHashSlug(hashSlug);
 
     return { slug, stepIndex: readStepIndex(rawQuery, slug) };
@@ -72,7 +73,7 @@
 </svelte:head>
 
 {#if selectedTour}
-  {#key selectedSlug}
+  {#key selectedTour}
     <TourPlayer
       initialStepIndex={initialStepIndex}
       selectedSlug={selectedSlug}

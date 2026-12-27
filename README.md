@@ -2,7 +2,7 @@
 
 `diagram-tours` lets you open supported Mermaid diagrams from any local repository and view them in a browser, with optional `*.tour.yaml` files to enrich the walkthrough.
 
-It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey diagrams, pie charts, quadrant charts, and XY charts. You can load them from:
+It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey diagrams, pie charts, quadrant charts, XY charts, Gantt charts, timelines, user journeys, block diagrams, packet diagrams, and git graphs, plus use case and data flow diagrams authored as flowcharts. You can load them from:
 
 - [Flowchart examples](examples/flowchart/) with `.mmd` or `.tour.yaml` pairs
 - [Sequence examples](examples/sequence/)
@@ -11,6 +11,14 @@ It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey di
 - [Pie chart examples](examples/pie/)
 - [Quadrant chart examples](examples/quadrant/)
 - [XY chart examples](examples/xychart/)
+- [Gantt examples](examples/gantt/)
+- [Timeline examples](examples/timeline/)
+- [User journey examples](examples/journey/)
+- [Block examples](examples/block/)
+- [Packet examples](examples/packet/)
+- [Git graph examples](examples/git-graph/)
+- [Use case examples](examples/use-case/)
+- [Data flow examples](examples/data-flow/)
 - Markdown files with fenced `mermaid` blocks, including AI-generated docs
 - optional matching `*.tour.yaml` files for authored enrichment
 
@@ -23,6 +31,25 @@ npm install -g diagram-tours
 ```bash
 bun add -g diagram-tours
 ```
+
+## Set Up A Repository (People And AI Assistants)
+
+From the repository root:
+
+```bash
+diagram-tours setup
+```
+
+`setup` asks before saving anything, then tells you what it found and what to do next:
+
+- `.diagram-tours/instructions.md`: tool-agnostic context for any AI assistant (and people): where to look for diagrams, how to preview them, how to write tours, and quality limits such as 4-8 short steps
+- an optional Codex agent file that points at those instructions
+- the diagrams you already have, with the command that opens each one
+- an offer to scaffold starter tours, or to print AI prompts
+- with no diagrams yet, a prompt that makes your AI assistant suggest 3 worth having first
+
+Then tell your assistant: `Read .diagram-tours/instructions.md and suggest which diagram to tour first.`
+`diagram-tours prompt-examples` prints ready-to-paste prompts any time. Writing tours by hand works too: `diagram-tours init <diagram.mmd>`, edit, `diagram-tours validate`.
 
 ## Run On Your Repo
 
@@ -104,6 +131,8 @@ diagram-tours build ./examples --out dist --open
 npx serve dist
 ```
 
+The full hosting contract (output layout, deep links, subpaths) is in [Static Demo Build Contract](docs/static-demo-contract.md).
+
 `build` defaults to `dist`, refuses to replace an existing directory, and accepts `--overwrite`. It fails on invalid tours by default; use `--continue` to emit the valid collection anyway. Use `--quiet` for CI logs or `--verbose` for per-diagnostic output. The generated site includes `tours-data.json`, bundles its browser runtime inline so `--open` works directly from `file://`, and can be deployed to any static host.
 
 ## Key Flags
@@ -123,6 +152,7 @@ The published CLI also includes authoring-oriented commands:
 
 ```bash
 diagram-tours setup
+diagram-tours prompt-examples
 diagram-tours init ./examples/flowchart/checkout-payment-flow.mmd
 diagram-tours init ./docs/interview-offers-pipeline.md
 diagram-tours init ./fixtures/markdown/checklist.md#details
@@ -132,7 +162,8 @@ diagram-tours validate ./examples
 diagram-tours validate ./examples/flowchart/checkout-payment-flow.tour.yaml
 ```
 
-- `diagram-tours setup` creates `.diagram-tours/instructions.md` and can optionally install a Codex subagent definition that points back to that file. Run it with no flags for the interactive flow, or use `--agent`, `--agent-path <path>`, `--no-agent`, and `--overwrite` directly.
+- `diagram-tours setup` creates `.diagram-tours/instructions.md`, can optionally install a Codex agent file that points back to it, then summarizes the diagrams it found. Run it with no flags for the interactive flow (one `y/N` question per file, then next actions), or use `--agent`, `--agent-path <path>`, or `--no-agent`, which install the instructions and ask nothing. `--overwrite` replaces existing files without asking for confirmation.
+- `diagram-tours prompt-examples` prints three ready-to-paste AI prompts.
 - `diagram-tours init <target>` scaffolds authored tours in one of two ways. Point it at `.mmd`, `.mermaid`, or `.md` to derive an editable `*.tour.yaml` from an existing diagram source, or point it at a new `*.tour.yaml` path to create a valid starter tour plus a sibling `.mmd` diagram. Use `--overwrite` if you want to replace an existing scaffold.
 - `diagram-tours validate [target]` validates one authored `*.tour.yaml` file or all authored tours under a directory tree. With no target, it validates the current directory recursively.
 
@@ -189,6 +220,7 @@ Use [AGENTS.md](AGENTS.md) as the default implementation policy.
 
 - [Contributor Workflow](docs/contributor-workflow.md)
 - [Principles Index](docs/principles/README.md)
+- [Releasing](docs/releasing.md)
 
 The shipped example library is grouped by diagram type under `examples/`: [flowchart](examples/flowchart/), [decision-tree](examples/decision-tree/), [sequence](examples/sequence/), [sankey](examples/sankey/), and [mindmap](examples/mindmap/). `decision-tree/eligibility-flowchart` demonstrates independently focusable yes/no branches; `decision-tree/eligibility-mindmap` presents the same decision as focusable topics. Other examples include `checkout-payment-flow`, `flowchart-addressability`, `sequence-order-sequence`, `payments-platform-overview`, `sankey-ops-review`, and `release-plan`.
 

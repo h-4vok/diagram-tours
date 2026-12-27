@@ -1,0 +1,39 @@
+/* Unfocused fields keep full contrast: the packet is dense text and is read as a whole. */
+.diagram .packet-frame,
+.diagram .packet-frame :is(rect, text) {
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+/* Mermaid leaves 2px under the bit numbers, less than the focus outline needs. */
+.diagram .packet-frame [class~="packetByte"] {
+  transform: translateY(-2px);
+}
+
+.diagram .packet-frame [class~="packetBlock"] {
+  fill: var(--color-node-base-fill) !important;
+  stroke: var(--color-node-base-stroke) !important;
+  stroke-width: 1.4px !important;
+}
+
+.diagram .packet-frame :is([class~="packetLabel"], [class~="packetByte"], [class~="packetTitle"]) {
+  fill: var(--color-node-base-text) !important;
+  stroke: none !important;
+}
+
+.diagram .packet-frame[data-focus-state="focused"] [class~="packetBlock"],
+.diagram .packet-frame [class~="packetBlock"][data-focus-state="focused"] {
+  fill: var(--color-node-focus-fill) !important;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram .packet-frame[data-focus-state="focused"] [class~="packetLabel"],
+.diagram .packet-frame [class~="packetLabel"][data-focus-state="focused"] {
+  fill: var(--color-node-focus-text) !important;
+  font-weight: 700;
+}
+
+.diagram .packet-frame[data-focus-state="focused"] [class~="packetTitle"] {
+  font-weight: 700;
+}

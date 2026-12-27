@@ -1,0 +1,92 @@
+# Static Demo Build Contract
+
+What `diagram-tours build` guarantees, and what staging and production demo automation may rely on.
+
+## Demo Source Of Truth
+
+The demo is this repository's `./examples` directory at the ref being deployed. It is not the content of the npm package, which ships no examples.
+
+Both environments run the same commands from a repository checkout, with Bun installed:
+
+```bash
+bun install --frozen-lockfile
+bun run build
+node packages/cli/dist/bin/diagram-tours.js build ./examples --out dist --overwrite
+```
+
+Publish `dist/`. Staging builds from `main`; production builds from the release tag. No environment variable, base-path option, or post-processing step differs between them.
+
+## Build Command
+
+```text
+diagram-tours build [target] [--out <path>] [--overwrite] [--continue] [--quiet|--verbose] [--open|--no-open]
+```
+
+| Input | Behavior |
+| --- | --- |
+| `target` | Directory, `*.tour.yaml`, `.mmd`, `.mermaid`, or `.md`. Default: current directory. Directories are read recursively, skipping `.git`, `node_modules`, and `.diagram-tours`. |
+| `--out` | Output directory, relative to the current directory. Default: `dist`. |
+| `--overwrite` | Required when the output directory exists. The new build replaces it as a whole; a failed build leaves the previous one in place. |
+| invalid tours | The build fails with a non-zero exit. `--continue` (alias `--continue-on-error`) omits them and lists them in the `Issues` panel. |
+
+CI must not pass `--continue` for demo builds, so a broken example stops the deploy.
+
+A build from a repository checkout compiles the player. A build from the installed npm package copies a prebuilt player. Both produce the layout below.
+
+## Output Layout
+
+```text
+dist/
+  index.html               the whole player: scripts, styles, and tour data inlined
+  tours-data.json          { "version": 1, "collection": ... }, for external consumers
+  <slug>/index.html        one small redirect page per tour
+  _app/, __data.json       SvelteKit build artifacts; publish them as they are
+```
+
+Only `index.html` and the `<slug>/index.html` pages are part of the routing contract. `index.html` is large (about 6.6 MB, 1.8 MB gzipped, for `./examples`), so enable compression on the host.
+
+### Slugs
+
+A slug is the source path relative to the target directory, without its extension:
+
+- `flowchart/checkout-payment-flow.tour.yaml` becomes `flowchart/checkout-payment-flow`
+- `name/name.mmd` collapses to `name`
+- each block of a multi-block Markdown file becomes `file/<heading-slug>`
+
+Because slugs are relative to the target, building `./examples` and building the repository root give different URLs. Renaming or moving a source file breaks its links. Two sources that reduce to the same slug (`a.mmd` and `a.md`) are not supported.
+
+## Deep Links And `?step=`
+
+The canonical link is hash based, so the host never sees the tour or the step:
+
+```text
+<site>/#/<slug>?step=<n>
+```
+
+- `n` starts at 1. A missing or non-numeric value opens step 1; out-of-range values are clamped.
+- The player keeps the URL in this form while the reader moves, so reload and copy-paste keep the tour and step.
+- `<site>/<slug>/?step=<n>` and `<site>/<slug>/index.html?step=<n>` redirect to the canonical link.
+- An unknown slug opens the first tour. It is not a 404.
+
+## Hosting Requirements
+
+- Any static file host that serves `index.html` for a directory. No Node server.
+- **No rewrites, redirects, or SPA fallback.** Do not add a catch-all rule to `index.html`: served from a deeper path, the player resolves its files from the wrong place.
+- Root domain and subpath (`/demos/tours/`) use the same output. All references are relative; there is no base-path setting.
+- On a subpath, link to the site with a trailing `/` (`/demos/tours/`). Without it tours and deep links still play, but the header home link points one level up.
+- `file://` works: open `dist/index.html`.
+- The only external requests are to Google Fonts. Offline, system fonts are used.
+
+To preview locally:
+
+```bash
+npx serve dist
+```
+
+## Relation To A Demo Wrapper
+
+There is no separate demo command. A demo or CI wrapper is `diagram-tours build ./examples` with `--out` and `--overwrite`. A wrapper may choose the output directory and add host configuration such as cache or compression headers. It must not rewrite the generated files, add routing rules, or build from another source.
+
+## Deploy Checklist
+
+After a deploy, open `<site>/#/flowchart/payments-platform-overview?step=2` and `<site>/sequence/sequence-order-sequence/?step=3`. Each must show that tour at that step, with matching step text.
