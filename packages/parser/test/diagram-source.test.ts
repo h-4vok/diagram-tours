@@ -18,6 +18,7 @@ describe("Diagram configuration", () => {
     expect(readDiagramConfig(source, "packet")).toEqual({ bitsPerRow: 16, rowHeight: 20 });
     expect(readDiagramConfig(source, "gitGraph")).toEqual({ mainBranchName: "trunk" });
     expect(readDiagramConfig('%%{initialize:{"packet":{"bitsPerRow":4}}}%%\npacket', "packet")).toEqual({ bitsPerRow: 4 });
+    expect(readDiagramConfig("%%{init: {'config': {'bitsPerRow': 8}}}%%\npacket", "packet")).toEqual({ bitsPerRow: 8 });
   });
 
   it("ignores comments, unrelated directives, and settings that are not a mapping", () => {

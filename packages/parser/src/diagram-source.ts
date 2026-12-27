@@ -27,9 +27,11 @@ export function readDiagramConfig(source: string, diagramType: string): YamlReco
   const directives = Array.from(source.replace(FRONTMATTER_PATTERN, "").matchAll(DIRECTIVE_PATTERN), ([, body]) =>
     parseYamlRecord(body)
   );
-  const configs = [readFrontmatter(source).config, ...directives.flatMap(({ init, initialize }) => [init, initialize])];
+  const inits = directives.flatMap(({ init, initialize }) => [toRecord(init), toRecord(initialize)]);
+  const typeConfigs = [toRecord(readFrontmatter(source).config), ...inits].map((config) => config[diagramType]);
 
-  return Object.assign({}, ...configs.map((config) => toRecord(toRecord(config)[diagramType]))) as YamlRecord;
+  // `config` inside a directive stands for the settings of the current diagram type.
+  return Object.assign({}, ...[...typeConfigs, ...inits.map(({ config }) => config)].map(toRecord)) as YamlRecord;
 }
 
 /** Turns text taken from the source into the characters Mermaid draws. */
