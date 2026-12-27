@@ -1,0 +1,73 @@
+.diagram svg[aria-roledescription="xychart"] [data-diagram-element-id],
+.diagram svg[aria-roledescription="xychart"] [data-diagram-element-id] :is(rect, circle, path, text) {
+  filter: none;
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="xychart"] :is(.plot, .xychart-legend) rect {
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="xychart"] .plot path {
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="xychart"] .plot circle {
+  stroke: var(--color-node-base-fill) !important;
+  stroke-width: 2px !important;
+}
+
+/* Marks keep their series color. Out of focus they turn pale, unless their whole series is focused. */
+.diagram svg[aria-roledescription="xychart"] .plot > [data-focus-state="dimmed"] rect[data-focus-state="dimmed"] {
+  fill-opacity: 0.4;
+}
+
+.diagram svg[aria-roledescription="xychart"] .plot > [data-focus-state="focused"] rect,
+.diagram svg[aria-roledescription="xychart"] .plot rect[data-focus-state="focused"] {
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="xychart"] .plot circle[data-focus-state="focused"] {
+  r: 9px;
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="xychart"] .plot > [data-focus-state="focused"] path {
+  stroke-width: 5px !important;
+}
+
+/* A stroke has no outline of its own, so four hard shadows draw one around the whole line. */
+.diagram svg[aria-roledescription="xychart"] .plot > [data-focus-state="focused"]:has(path) {
+  filter:
+    drop-shadow(2px 0 0 var(--color-node-focus-text))
+    drop-shadow(-2px 0 0 var(--color-node-focus-text))
+    drop-shadow(0 2px 0 var(--color-node-focus-text))
+    drop-shadow(0 -2px 0 var(--color-node-focus-text));
+}
+
+.diagram svg[aria-roledescription="xychart"] :is(.xychart-legend, .xychart-values) text {
+  fill: var(--color-node-base-text);
+  font-size: 16px;
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="xychart"] .xychart-legend[data-focus-state="focused"] rect {
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 3px !important;
+}
+
+.diagram svg[aria-roledescription="xychart"] .xychart-values text:not([data-focus-state="focused"]) {
+  visibility: hidden;
+}
+
+.diagram svg[aria-roledescription="xychart"] .xychart-legend[data-focus-state="focused"] text,
+.diagram svg[aria-roledescription="xychart"] .xychart-values text[data-focus-state="focused"] {
+  fill: var(--color-node-focus-text);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--color-node-focus-fill);
+  stroke-linejoin: round;
+  stroke-width: 8px;
+}

@@ -564,6 +564,7 @@ describe("@diagram-tour/parser tour collection", () => {
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
+      "xychart/support-response",
       "zenuml/checkout-zenuml"
     ]);
   });

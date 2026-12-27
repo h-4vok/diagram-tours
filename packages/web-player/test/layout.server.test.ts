@@ -48,6 +48,7 @@ describe("+layout.server", () => {
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
+      "xychart/support-response",
       "zenuml/checkout-zenuml"
     ]);
     expect(result.collection.skipped).toHaveLength(0);
@@ -81,6 +82,7 @@ describe("+layout.server", () => {
       "Interview Offers Pipeline",
       "Order Sequence",
       "Review Lifecycle",
+      "How support got its response time back",
       "Checkout with inventory reservation"
     ]);
     expect(result.collection.skipped).toEqual([]);

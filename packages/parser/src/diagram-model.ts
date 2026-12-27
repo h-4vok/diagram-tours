@@ -20,6 +20,7 @@ import { createSankeyDiagramModel } from "./sankey-diagram-model.js";
 import { createSequenceDiagramModel } from "./sequence-diagram-model.js";
 import { createStateDiagramModel } from "./state-diagram-model.js";
 import { createZenUmlDiagramModel } from "./zenuml-diagram-model.js";
+import { createXyChartModel } from "./xy-chart-model.js";
 import {
   createStepFieldMessage,
   invariant,
@@ -41,6 +42,7 @@ const C4_DIAGRAM_PATTERN = /^[ \t]*C4(?:Context|Container|Component|Dynamic|Depl
 const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
 const PIE_DIAGRAM_PATTERN = /^[ \t]*pie\b/u;
 const QUADRANT_DIAGRAM_PATTERN = /^[ \t]*quadrantChart\b/u;
+const XY_CHART_PATTERN = /^[ \t]*xychart(?:-beta)?\b/u;
 const MINDMAP_FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const MINDMAP_DIRECTIVE_PATTERN = /%%\{[\s\S]*?\}%%/gu;
 const DIAGRAM_MODEL_FACTORIES = {
@@ -56,6 +58,7 @@ const DIAGRAM_MODEL_FACTORIES = {
   sankey: createSankeyDiagramModelAdapter,
   sequence: createSequenceDiagramModel,
   stateDiagram: createStateDiagramModel,
+  xychart: createXyChartModelAdapter,
   zenuml: createZenUmlDiagramModel
 } satisfies Record<DiagramType, (source: string, context: TourContext) => DiagramModel>;
 const DIAGRAM_TYPE_PATTERNS = [
@@ -71,7 +74,8 @@ const DIAGRAM_TYPE_PATTERNS = [
   [ENTITY_RELATIONSHIP_DIAGRAM_PATTERN, "erDiagram"],
   [REQUIREMENT_DIAGRAM_PATTERN, "requirementDiagram"],
   [PIE_DIAGRAM_PATTERN, "pie"],
-  [QUADRANT_DIAGRAM_PATTERN, "quadrantChart"]
+  [QUADRANT_DIAGRAM_PATTERN, "quadrantChart"],
+  [XY_CHART_PATTERN, "xychart"]
 ] as const;
 
 type ElementIndex = Map<string, DiagramElement>;
@@ -222,6 +226,10 @@ function createQuadrantDiagramModelAdapter(source: string): DiagramModel {
   return createQuadrantDiagramModel(source);
 }
 
+function createXyChartModelAdapter(source: string): DiagramModel {
+  return createXyChartModel(source);
+}
+
 function resolveLoadedTourSteps(
   steps: TourStep[],
   input: {
@@ -324,6 +332,7 @@ function readUnknownElementTarget(diagramType: DiagramType): string {
     requirementDiagram: "requirement ID or relationship key",
     stateDiagram: "state or transition key",
     sankey: "node label",
+    xychart: "XY chart series-<name> or point-<series>-<x value> key",
     zenuml: "ZenUML actor, interaction, or block key"
   };
 

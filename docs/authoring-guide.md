@@ -125,6 +125,23 @@ Use the point label for a point and `quadrant-1` to `quadrant-4` for a labeled r
 
 The second point with the same label is `<label>-2`. Focusing a quadrant does not focus its points, so list the ones you mean. Axes and unlabeled quadrants are not targets.
 
+### XY Chart
+
+Name every series, because the name is both the key and the legend entry:
+
+```mermaid
+xychart-beta
+  x-axis [Apr, May]
+  bar "Average reply" [11.4, 13.2]
+  line "Contract limit" [8, 8]
+```
+
+- `series-average-reply` focuses all bars of that series
+- `point-average-reply-may` focuses one bar and shows its value, `13.2`
+- `point-contract-limit-may` focuses one value on the line
+
+`{{point-average-reply-may}}` reads "Average reply May". Quote categories that contain spaces, since Mermaid removes the spaces from unquoted ones. Mermaid draws two bar series on top of each other, not side by side, so use one bar series and lines for the rest. Axes and ticks are not targets.
+
 ## Keep Tour Text Label-Friendly
 
 Step text can interpolate Mermaid labels with `{{diagram_element_id}}`.
@@ -217,6 +234,9 @@ examples/
   quadrant/
     platform-backlog.mmd
     platform-backlog.tour.yaml
+  xychart/
+    support-response.mmd
+    support-response.tour.yaml
   sankey/
     sankey-ops-review.mmd
     sankey-ops-review.tour.yaml

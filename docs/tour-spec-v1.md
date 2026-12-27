@@ -263,7 +263,7 @@ When a workspace contains invalid authored tours, the player may still load vali
 
 ## Mermaid Requirements
 
-Version 1 supports Mermaid flowcharts, sequence diagrams, state diagrams, Entity Relationship diagrams, ZenUML diagrams, class diagrams, common Sankey diagrams, pie charts, and quadrant charts.
+Version 1 supports Mermaid flowcharts, sequence diagrams, state diagrams, Entity Relationship diagrams, ZenUML diagrams, class diagrams, common Sankey diagrams, pie charts, quadrant charts, and XY charts.
 
 Flowchart node IDs must match `[A-Za-z][A-Za-z0-9_]*`.
 
@@ -336,6 +336,10 @@ Pie charts use Mermaid `pie` syntax and preserve their complete source. Every sl
 
 Quadrant charts use Mermaid `quadrantChart` syntax and preserve their complete source. Every plotted point is a focus target whose key is its label without quotes, such as `ERP migration`; repeated labels take `-2`, `-3`, and so on in source order. A `:::class` suffix and `radius`, `color`, `stroke-width`, or `stroke-color` styles are not part of the key. Each resolved point keeps its `x`, `y`, and quadrant number. A quadrant is a group target under its Mermaid key, `quadrant-1` (top right), `quadrant-2` (top left), `quadrant-3` (bottom left), or `quadrant-4` (bottom right), and only when the source gives it a label. Focusing a quadrant highlights its region and label; the points inside stay separate targets. The title, axes, axis labels, and grid lines render as context, as do quadrants without a label. Mermaid quadrant charts have no native tooltips. See [`examples/quadrant/platform-backlog.tour.yaml`](../examples/quadrant/platform-backlog.tour.yaml).
 
+XY charts use Mermaid `xychart-beta` or `xychart` syntax, vertical or horizontal, and preserve their complete source. Each `bar` and `line` series is a group target, `series-<name>`, and each value is a target of its own, `point-<series>-<x value>`. Names and x values are lower-case kebab case without accents, so `bar "Average reply"` with the category `May` gives `series-average-reply` and `point-average-reply-may`. An unnamed series is called by its type and its position among all series, such as `series-bars-1` or `series-line-2`. On a numeric axis the x value is the one Mermaid computes by spreading the values evenly over the range, rounded to four decimals: `x-axis 2020 --> 2022` with three values gives `2020`, `2021`, and `2022`. Decimal points become hyphens and a leading minus sign becomes `minus-`. Without an x-axis the positions start at 1. Repeated keys take `-2`, `-3`, and so on in source order. Each resolved point keeps its series, x value, and y value. Values beyond the last category are not drawn and have no key.
+
+Focusing a series highlights all its marks and its legend entry; focusing a point highlights its mark and shows its value. Mermaid 11.13.0 draws a line as one path and never prints series names, so the player adds a marker per line value and a legend of the named series. The chart title, axes, axis titles, ticks, and category labels render as context, not targets. Mermaid XY charts have no native tooltips. See [`examples/xychart/support-response.tour.yaml`](../examples/xychart/support-response.tour.yaml).
+
 ## Focus Semantics
 
 ### C4 diagrams
@@ -379,6 +383,7 @@ Supported:
 - Common Mermaid Sankey diagrams with addressable node labels
 - Mermaid pie charts with category-label focus keys
 - Mermaid quadrant charts with point-label and `quadrant-<1-4>` focus keys
+- Mermaid XY charts with series and data-point focus keys
 - Mermaid Requirement diagrams with focusable requirement and element blocks plus typed traceability relations
 - YAML tour files
 - sequential tours
@@ -401,6 +406,7 @@ Not supported:
 - Stable authored Sankey link references
 - Independent focus keys for pie titles and percentages
 - Independent focus keys for quadrant chart titles, axes, grid lines, and unlabeled quadrants
+- Independent focus keys for XY chart titles, axes, and ticks
 - Independent focus keys for Requirement properties, accessibility metadata, classes/styles, comments, or Mermaid-generated SVG identifiers; requirement diagrams have no native click-tooltip syntax
 - Independent focus keys for ER entity titles, row separators, comments, and styles; Mermaid 11.13 ER syntax has no native click-tooltip directive
 

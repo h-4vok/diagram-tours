@@ -2,7 +2,7 @@ import type { ResolvedDiagram } from "@diagram-tour/core";
 
 
 const MERMAID_FONT_STACK = "Geist, Inter, Segoe UI, system-ui, sans-serif";
-type MermaidThemeVariables = Record<string, string>;
+type MermaidThemeVariables = Record<string, string | Record<string, string>>;
 
 const MERMAID_THEME_DEFAULTS = {
   background: "#0e1116",
@@ -62,10 +62,16 @@ const ARCHITECTURE_THEME_VARIABLES = {
   archGroupBorderWidth: "1.4px"
 } satisfies MermaidThemeVariables;
 
+const CHART_PALETTE = Array.from({ length: 8 }, (_, index) => `var(--chart-${index + 1})`);
+
+const XY_CHART_THEME_VARIABLES: MermaidThemeVariables = {
+  xyChart: { backgroundColor: "transparent", plotColorPalette: CHART_PALETTE.join(",") }
+};
+
 // shortcut: pies past eight slices repeat the palette, extend --chart-* when a tour needs more.
 const PIE_THEME_VARIABLES: MermaidThemeVariables = {
   ...Object.fromEntries(
-    Array.from({ length: 12 }, (_, index) => [`pie${index + 1}`, `var(--chart-${(index % 8) + 1})`])
+    [...CHART_PALETTE, ...CHART_PALETTE.slice(0, 4)].map((color, index) => [`pie${index + 1}`, color])
   ),
   pieLegendTextColor: "var(--color-node-base-text)",
   pieOpacity: "1",
@@ -80,7 +86,8 @@ const DIAGRAM_THEME_VARIABLES: Partial<Record<ResolvedDiagram["type"], MermaidTh
   pie: PIE_THEME_VARIABLES,
   quadrantChart: { quadrantPointFill: "var(--chart-1)" },
   sequence: SEQUENCE_THEME_VARIABLES,
-  stateDiagram: STATE_DIAGRAM_THEME_VARIABLES
+  stateDiagram: STATE_DIAGRAM_THEME_VARIABLES,
+  xychart: XY_CHART_THEME_VARIABLES
 };
 
 const ZENUML_THEME_RULES = [

@@ -32,6 +32,7 @@ import { annotateSankeyElements } from "./mermaid/sankey";
 import { annotateSequenceElements } from "./mermaid/sequence";
 import { annotateStateDiagramElements } from "./mermaid/state";
 import { applyZenUmlTheme, readMermaidThemeVariables } from "./mermaid/theme-variables";
+import { annotateXyChartElements } from "./mermaid/xychart";
 import { annotateZenUmlElements } from "./mermaid/zenuml";
 
 const MERMAID_ERROR_MESSAGE = "Failed to render Mermaid diagram.";
@@ -50,6 +51,7 @@ const DIAGRAM_ANNOTATORS = {
   sankey: annotateSankeyElements,
   sequence: annotateSequenceElements,
   stateDiagram: annotateStateDiagramElements,
+  xychart: annotateXyChartElements,
   zenuml: annotateZenUmlElements
 } satisfies Record<
   ResolvedDiagram["type"],
@@ -69,7 +71,8 @@ const DIAGRAM_CONFIGS: Partial<Record<ResolvedDiagram["type"], Record<string, un
     }
   },
   requirementDiagram: { fontSize: 14 },
-  sankey: { sankey: { height: 860, useMaxWidth: false, width: 1560 } }
+  sankey: { sankey: { height: 860, useMaxWidth: false, width: 1560 } },
+  xychart: { xyChart: { height: 440, width: 960 } }
 };
 
 let mermaidModulePromise: Promise<MermaidModule> | undefined;
