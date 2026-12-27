@@ -2,7 +2,7 @@
 
 `diagram-tours` lets you open supported Mermaid diagrams from any local repository and view them in a browser, with optional `*.tour.yaml` files to enrich the walkthrough.
 
-It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey diagrams, pie charts, quadrant charts, XY charts, Gantt charts, timelines, and user journeys. You can load them from:
+It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey diagrams, pie charts, quadrant charts, XY charts, Gantt charts, timelines, user journeys, block diagrams, packet diagrams, and git graphs, plus use case and data flow diagrams authored as flowcharts. You can load them from:
 
 - [Flowchart examples](examples/flowchart/) with `.mmd` or `.tour.yaml` pairs
 - [Sequence examples](examples/sequence/)
@@ -14,6 +14,11 @@ It currently supports Mermaid flowcharts, sequence diagrams, Mindmaps, Sankey di
 - [Gantt examples](examples/gantt/)
 - [Timeline examples](examples/timeline/)
 - [User journey examples](examples/journey/)
+- [Block examples](examples/block/)
+- [Packet examples](examples/packet/)
+- [Git graph examples](examples/git-graph/)
+- [Use case examples](examples/use-case/)
+- [Data flow examples](examples/data-flow/)
 - Markdown files with fenced `mermaid` blocks, including AI-generated docs
 - optional matching `*.tour.yaml` files for authored enrichment
 
