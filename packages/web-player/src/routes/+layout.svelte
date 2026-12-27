@@ -65,7 +65,10 @@
   let activeInteractionContext: ActiveInteractionContext = "diagram";
 
   afterNavigate((navigation) => {
-    currentPathname = navigation.to?.url.pathname ?? window.location.pathname;
+    // A static build keeps the tour in the hash, and its pathname never names one.
+    currentPathname = isStaticRuntime()
+      ? readCurrentPathname()
+      : navigation.to?.url.pathname ?? window.location.pathname;
   });
 
   $: {

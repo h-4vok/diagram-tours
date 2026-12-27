@@ -17,7 +17,7 @@ async function expectFocusedTargets(page: Page, ids: string[]): Promise<void> {
   await expect
     .poll(() =>
       page
-        .locator('[data-testid="diagram-container"] [data-focus-state="focused"]')
+        .locator('[data-testid="diagram-container"] [data-focus-state="focused"]:not([data-diagram-element-auxiliary])')
         .evaluateAll((elements) => [...new Set(elements.map((element) => element.getAttribute("data-node-id")))].sort())
     )
     .toEqual([...ids].sort());
