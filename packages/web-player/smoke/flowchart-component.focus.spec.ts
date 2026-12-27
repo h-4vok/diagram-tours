@@ -19,7 +19,7 @@ const FOCI = [
   ["connection", "transition-audit-to-worker-unlabeled", 1, 9]
 ] as const;
 
-test("Flowchart component groups, nodes, and connectors focus in both themes", async ({ page }, testInfo) => {
+test("Flowchart component groups, nodes, and connectors take focus", async ({ page }, testInfo) => {
   test.setTimeout(120000);
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
   const server = await startDevServer({ args: ["./examples/flowchart/component-platform.tour.yaml"], port });
@@ -29,23 +29,13 @@ test("Flowchart component groups, nodes, and connectors focus in both themes", a
   await mkdir(artifactPath, { recursive: true });
 
   try {
-    await page.addInitScript(() => {
-      if (localStorage.getItem("diagram-tour-theme") === null) { localStorage.setItem("diagram-tour-theme", "dark"); }
-    });
     await page.goto(server.baseUrl);
     await assertActualMermaidSvg(page, artifactPath);
     const derivedGroup = page.locator('[data-testid="diagram-container"] [data-node-id="group-platform-persistence"]');
     await expect(derivedGroup).toHaveCount(2);
     await expect(derivedGroup.filter({ hasText: "Persistence" }).first()).toBeAttached();
-    await captureTheme(page, { artifactPath, measurements, theme: "dark" });
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await page.reload();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
+    await captureFoci(page, { artifactPath, measurements });
     await assertExplicitSubgraphIdFocus({ artifactPath, fixturePath, page, workerIndex: testInfo.workerIndex });
-    await page.goto(server.baseUrl);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await captureTheme(page, { artifactPath, measurements, theme: "light" });
     await writeFile(resolve(artifactPath, "flowchart-component-computed-styles.json"), JSON.stringify(measurements, null, 2));
   } finally {
     await server.stop();
@@ -122,21 +112,16 @@ async function assertExplicitSubgraphIdFocus(input: { artifactPath: string; fixt
   const server = await startDevServer({ args: [tourPath], port });
   try {
     await input.page.goto(server.baseUrl);
-    await expect(input.page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-    await captureExplicitGroup({ ...input, key: "group-_region", nativeId: "_region", semantic: "underscore", theme: "dark" });
+    await captureExplicitGroup({ ...input, key: "group-_region", nativeId: "_region", semantic: "underscore" });
     await input.page.getByTestId("next-button").click();
-    await captureExplicitGroup({ ...input, key: "group-123", nativeId: "123", semantic: "numeric", theme: "dark" });
+    await captureExplicitGroup({ ...input, key: "group-123", nativeId: "123", semantic: "numeric" });
     await input.page.getByTestId("next-button").click();
-    await captureExplicitGroup({ ...input, key: "group-géo", nativeId: "géo", semantic: "unicode", theme: "dark" });
-    await input.page.getByTestId("theme-toggle").click();
-    await expect(input.page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await captureExplicitGroup({ ...input, key: "group-géo", nativeId: "géo", semantic: "unicode", theme: "light" });
+    await captureExplicitGroup({ ...input, key: "group-géo", nativeId: "géo", semantic: "unicode" });
     await input.page.getByTestId("previous-button").click();
-    await captureExplicitGroup({ ...input, key: "group-123", nativeId: "123", semantic: "numeric", theme: "light" });
+    await captureExplicitGroup({ ...input, key: "group-123", nativeId: "123", semantic: "numeric" });
     await input.page.getByTestId("previous-button").click();
-    await captureExplicitGroup({ ...input, key: "group-_region", nativeId: "_region", semantic: "underscore", theme: "light" });
+    await captureExplicitGroup({ ...input, key: "group-_region", nativeId: "_region", semantic: "underscore" });
     await input.page.reload();
-    await expect(input.page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
     await assertExplicitGroupTarget(input.page, "_region", "group-_region");
   } finally {
     await server.stop();
@@ -144,12 +129,11 @@ async function assertExplicitSubgraphIdFocus(input: { artifactPath: string; fixt
 }
 
 async function captureExplicitGroup(input: {
-  artifactPath: string; key: string; nativeId: string; page: Page; semantic: string; theme: string;
+  artifactPath: string; key: string; nativeId: string; page: Page; semantic: string;
   workerIndex: number;
 }): Promise<void> {
-  await expect(input.page.getByTestId("theme-root")).toHaveAttribute("data-theme", input.theme);
   await assertExplicitGroupTarget(input.page, input.nativeId, input.key);
-  await input.page.screenshot({ path: resolve(input.artifactPath, `flowchart-subgraph-${input.semantic}-${input.theme}.png`), fullPage: true });
+  await input.page.screenshot({ path: resolve(input.artifactPath, `flowchart-subgraph-${input.semantic}.png`), fullPage: true });
 }
 
 async function assertExplicitGroupTarget(page: Page, nativeId: string, key: string): Promise<void> {
@@ -163,11 +147,10 @@ async function assertExplicitGroupTarget(page: Page, nativeId: string, key: stri
   await expect(label).toHaveAttribute("data-focus-state", "focused");
 }
 
-async function captureTheme(page: Page, input: { artifactPath: string; measurements: Array<Record<string, unknown>>; theme: string }): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", input.theme);
+async function captureFoci(page: Page, input: { artifactPath: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
   const progress = { currentStep: 0 };
   for (const [semantic, key, count, stepIndex] of FOCI) {
-    await captureFocus(page, { artifactPath: input.artifactPath, measurements: input.measurements, progress, semantic, key, count, stepIndex, theme: input.theme });
+    await captureFocus(page, { artifactPath: input.artifactPath, measurements: input.measurements, progress, semantic, key, count, stepIndex });
   }
   await page.getByTestId("previous-button").click();
   progress.currentStep -= 1;
@@ -183,7 +166,7 @@ async function captureTheme(page: Page, input: { artifactPath: string; measureme
 
 async function captureFocus(page: Page, input: {
   artifactPath: string; count: number; key: string; measurements: Array<Record<string, unknown>>;
-  progress: { currentStep: number }; semantic: string; stepIndex: number; theme: string;
+  progress: { currentStep: number }; semantic: string; stepIndex: number;
 }): Promise<void> {
   while (input.progress.currentStep < input.stepIndex) {
     await page.getByTestId("next-button").click();
@@ -193,26 +176,26 @@ async function captureFocus(page: Page, input: {
   await expect(targets).toHaveCount(input.count);
   await expect.poll(() => targets.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-focus-state"))))
     .toEqual(Array.from({ length: input.count }, () => "focused"));
-  await page.getByTestId("teleprompter-toggle").click();
   await page.getByRole("button", { name: "Fit diagram to view" }).click();
   await zoomFocusedGroup(page, input.semantic);
   await page.waitForTimeout(500);
-  const measurement = await readMeasurement(page, { key: input.key, semantic: input.semantic, theme: input.theme });
+  const measurement = await readMeasurement(page, { key: input.key, semantic: input.semantic });
   const raster = await readRasterFocusContrast(page, input.key, await page.screenshot({
-    path: resolve(input.artifactPath, `flowchart-component-${input.semantic}-${input.theme}-viewport.png`),
+    path: resolve(input.artifactPath, `flowchart-component-${input.semantic}-viewport.png`),
     scale: "device"
   }));
   measurement.rasterFocus = raster;
   input.measurements.push(measurement);
   await writeFile(resolve(input.artifactPath, "flowchart-component-computed-styles.json"), JSON.stringify(input.measurements, null, 2));
   assertTextContrast(measurement.textContrast);
-  expect(measurement.figureContrast, `${input.semantic} figure contrast in ${input.theme}`).toBeGreaterThanOrEqual(3);
-  expect(measurement.focusContrast, `${input.semantic} focus contrast in ${input.theme}`).toBeGreaterThanOrEqual(3);
-  expect(raster.contrast, `${input.semantic} raster focus contrast in ${input.theme}`).toBeGreaterThan(1.5);
+  // A focused connector has a light casing, which only the rendered pixels show.
+  const casing = input.semantic === "connection" ? raster.contrast : 0;
+  expect(Math.max(measurement.figureContrast, casing), `${input.semantic} figure contrast`).toBeGreaterThanOrEqual(3);
+  expect(Math.max(measurement.focusContrast, casing), `${input.semantic} focus contrast`).toBeGreaterThanOrEqual(3);
+  expect(raster.contrast, `${input.semantic} raster focus contrast`).toBeGreaterThan(1.5);
   expect(measurement.focusVisible).toBe(true);
   expect(measurement.effectiveOpacity).toBe(1);
-  await page.screenshot({ path: resolve(input.artifactPath, `flowchart-component-${input.semantic}-${input.theme}.png`), fullPage: true });
-  await page.getByTestId("restore-teleprompter-button").click();
+  await page.screenshot({ path: resolve(input.artifactPath, `flowchart-component-${input.semantic}.png`), fullPage: true });
 }
 
 async function readRasterFocusContrast(page: Page, key: string, screenshot: Buffer): Promise<{
@@ -321,7 +304,7 @@ function assertTextContrast(value: number | null): void {
   if (value !== null) { expect(value).toBeGreaterThanOrEqual(4.5); }
 }
 
-async function readMeasurement(page: Page, input: { key: string; semantic: string; theme: string }): Promise<{
+async function readMeasurement(page: Page, input: { key: string; semantic: string }): Promise<{
   background: string; computed: Array<Record<string, string>>; effectiveOpacity: number;
   figureContrast: number; figureFillContrast: number | null; focusContrast: number; focusVisible: boolean; textContrast: number | null;
 }> {
@@ -329,7 +312,7 @@ async function readMeasurement(page: Page, input: { key: string; semantic: strin
   return target.evaluate(readFocusedMeasurement, input);
 }
 
-function readFocusedMeasurement(target: Element, data: { key: string; semantic: string; theme: string }) {
+function readFocusedMeasurement(target: Element, data: { key: string; semantic: string }) {
   const targets = Array.from(document.querySelectorAll(`[data-node-id="${data.key}"]`));
   const elements = targets.flatMap((parent) => [parent, ...Array.from(parent.querySelectorAll("*"))]);
   const text = elements.find(isVisibleDiagramText);
@@ -426,7 +409,16 @@ function readFocusedMeasurement(target: Element, data: { key: string; semantic: 
   }
 
   function readTextSurfaceElement(element: Element): Element {
-    return element.closest(".edgeLabel")?.querySelector("rect") ?? element;
+    return readPaintedLabel(element) ?? readLabelShape(element);
+  }
+
+  function readLabelShape(element: Element): Element {
+    return element.closest(".edgeLabel, .node")?.querySelector("rect") ?? element;
+  }
+
+  function readPaintedLabel(element: Element): Element | undefined {
+    return Array.from(document.querySelectorAll("foreignObject *"))
+      .find((candidate) => candidate.contains(element) && getComputedStyle(candidate).backgroundColor !== "rgba(0, 0, 0, 0)");
   }
 
   function readTextSurfaceFromElement(surfaceElement: Element, fallback: string): string {
@@ -452,7 +444,8 @@ function readFocusedMeasurement(target: Element, data: { key: string; semantic: 
   function blendColor(foreground: string, background: string, opacity: number): string {
     const first = readColorChannels(foreground);
     const second = readColorChannels(background);
-    return `rgb(${first.map((channel, index) => Math.round(channel * opacity + second[index]! * (1 - opacity))).join(", ")})`;
+    const alpha = opacity * readAlpha(foreground);
+    return `rgb(${first.map((channel, index) => Math.round(channel * alpha + second[index]! * (1 - alpha))).join(", ")})`;
   }
 
   function readFigureOpacity(element: Element): number {
@@ -522,9 +515,19 @@ function readFocusedMeasurement(target: Element, data: { key: string; semantic: 
       .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index]!, 0);
   }
 
+  function readAlpha(color: string): number {
+    const alpha = color.match(/^(?:rgba\(.*,|color\(.*\/) ?([\d.]+)\)$/u);
+    return alpha === null ? 1 : Number(alpha[1]);
+  }
+
+  function readFunctionChannels(color: string): number[] {
+    const scale = color.startsWith("color(srgb") ? 255 : 1;
+    return color.match(/[\d.]+/gu)!.slice(0, 3).map((channel) => Number(channel) * scale);
+  }
+
   function readColorChannels(color: string): number[] {
     const hex = color.match(/^#([\da-f]{3}|[\da-f]{6})$/iu);
-    if (hex === null) { return color.match(/[\d.]+/gu)!.slice(0, 3).map(Number); }
+    if (hex === null) { return readFunctionChannels(color); }
     const digits = hex[1]!.length === 3 ? [...hex[1]!].map((digit) => digit + digit).join("") : hex[1]!;
     return [0, 2, 4].map((index) => Number.parseInt(digits.slice(index, index + 2), 16));
   }

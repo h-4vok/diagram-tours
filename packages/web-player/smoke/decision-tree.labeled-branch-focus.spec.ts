@@ -7,26 +7,12 @@ import { resolveSmokeServerPort } from "./smoke-port";
 test.setTimeout(60_000);
 
 test("authored decision tree focuses labeled yes and no branches", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    if (window.localStorage.getItem("diagram-tour-theme") === null) {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-    }
-  });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
   const server = await startDevServer({ args: ["./examples/decision-tree/eligibility-flowchart.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);
     await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-    const darkColors = await readFlowchartColors(page);
-    await page.getByTestId("theme-toggle").click();
-    await page.reload();
-    await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    const lightColors = await readFlowchartColors(page);
-    expect(lightColors.fill).not.toBe(darkColors.fill);
-    expect(lightColors.label).not.toBe(darkColors.label);
     await page.locator('[data-testid="diagram-container"] [data-node-id="eligibility"]').hover();
     await expect(page.locator(".mermaidTooltip")).toContainText("Eligibility rules");
     await page.getByTestId("next-button").click();
@@ -34,6 +20,7 @@ test("authored decision tree focuses labeled yes and no branches", async ({ page
     await expectFocusedTransition(page, "transition-eligibility-to-approved-yes", "Yes");
     await page.getByTestId("previous-button").click();
     await expect(page).toHaveURL(/\/eligibility-flowchart\?step=2$/);
+    await expect.poll(() => readFlowchartColors(page)).toEqual({ fill: "rgb(255, 201, 23)", label: "rgb(17, 17, 17)" });
     await expect(page.locator('[data-testid="diagram-container"] [data-node-id="eligibility"]')).toHaveAttribute(
       "data-focus-state",
       "focused"

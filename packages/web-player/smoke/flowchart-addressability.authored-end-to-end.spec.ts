@@ -4,10 +4,6 @@ import { expectDiagramVisible, expectFocusedNodeToStayAwayFromCanvasOrigin } fro
 import { startDevServer } from "./dev-server";
 
 test("authored flowchart addressability stays usable end to end", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.localStorage.setItem("diagram-tour-theme", "dark");
-  });
-
   const server = await startDevServer({
     args: ["./examples/flowchart/flowchart-addressability.tour.yaml"],
     port: 4195
@@ -38,11 +34,6 @@ test("authored flowchart addressability stays usable end to end", async ({ page 
     await expect(page.locator('[data-testid="diagram-container"] [data-focus-state="focused"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="diagram-container"] [data-focus-state="dimmed"]')).toHaveCount(0);
     await expectStepTargets(page, ["intake", "decision", "archive", "manual_review", "queue", "worker", "done"]);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await expect(page.getByTestId("step-text-container")).toBeVisible();
   } finally {
     await server.stop();
   }

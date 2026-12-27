@@ -4,7 +4,10 @@ export const DEFAULT_ZOOM_SCALE = 1;
 export const MIN_ZOOM_SCALE = 0.5;
 export const MAX_ZOOM_SCALE = 2;
 export const ZOOM_SCALE_STEP = 0.25;
+/* Fitting may go below the smallest manual step, so a whole large diagram is visible at once. */
+const MIN_FIT_SCALE = 0.1;
 const FIT_VIEW_PADDING = 32;
+const MIN_READABLE_SCALE = 0.75;
 
 export interface DiagramZoomContentBounds {
   left: number;
@@ -29,13 +32,15 @@ export function createNextZoomScale(
     return DEFAULT_ZOOM_SCALE;
   }
 
-  const delta = direction === "in" ? ZOOM_SCALE_STEP : -ZOOM_SCALE_STEP;
+  // A fitted 74.5% counts as 75%, so the next click always makes a visible change.
+  const steps = Math.round((scale / ZOOM_SCALE_STEP) * 10) / 10;
+  const nextSteps = direction === "in" ? Math.floor(steps) + 1 : Math.ceil(steps) - 1;
 
-  return clampZoomScale(scale + delta);
+  return clampScale(nextSteps * ZOOM_SCALE_STEP, MIN_ZOOM_SCALE);
 }
 
 export function formatZoomPercentage(scale: number): string {
-  return `${Math.round(clampZoomScale(scale) * 100)}%`;
+  return `${Math.round(scale * 100)}%`;
 }
 
 export function createContentZoomToFitScale(input: {
@@ -51,11 +56,12 @@ export function createContentZoomToFitScale(input: {
     return null;
   }
 
-  return clampZoomScale(
+  return clampScale(
     Math.min(
       readAvailableViewport(input.viewportWidth) / normalizedBounds.width,
       readAvailableViewport(input.viewportHeight) / normalizedBounds.height,
     ),
+    MIN_FIT_SCALE,
   );
 }
 
@@ -112,21 +118,23 @@ export function createPreservedZoomScrollPosition(input: {
   };
 }
 
-export function createZoomToFitScale(input: {
-  currentScale: number;
-  metrics: DiagramMinimapMetrics;
-}): number | null {
-  if (!hasStableMetrics(input.metrics)) {
-    return null;
-  }
+/* A diagram that is only a little too large opens fitted, so its steps need no panning. */
+export function createInitialZoomScale(fitScale: number | null): number {
+  return fitScale !== null && fitScale >= MIN_READABLE_SCALE
+    ? Math.min(DEFAULT_ZOOM_SCALE, fitScale)
+    : DEFAULT_ZOOM_SCALE;
+}
 
-  return clampZoomScale(
-    input.currentScale *
-      Math.min(
-        input.metrics.viewportWidth / input.metrics.contentWidth,
-        input.metrics.viewportHeight / input.metrics.contentHeight,
-      ),
-  );
+/* A step may shrink the diagram so its focus fits, but never enlarges it past the reader's own zoom. */
+export function createStepZoomScale(input: {
+  fitScale: number | null;
+  isOverview: boolean;
+  preferredScale: number;
+}): number {
+  const fitScale = input.fitScale ?? input.preferredScale;
+  const readableScale = input.isOverview ? fitScale : Math.max(MIN_ZOOM_SCALE, fitScale);
+
+  return Math.min(input.preferredScale, readableScale);
 }
 
 export function applySvgZoom(svg: SVGSVGElement, scale: number): boolean {
@@ -136,7 +144,7 @@ export function applySvgZoom(svg: SVGSVGElement, scale: number): boolean {
     return false;
   }
 
-  const normalizedScale = clampZoomScale(scale);
+  const normalizedScale = clampScale(scale, MIN_FIT_SCALE);
 
   svg.setAttribute(
     "width",
@@ -151,20 +159,8 @@ export function applySvgZoom(svg: SVGSVGElement, scale: number): boolean {
   return true;
 }
 
-function clampZoomScale(scale: number): number {
-  if (scale < MIN_ZOOM_SCALE) {
-    return MIN_ZOOM_SCALE;
-  }
-
-  if (scale > MAX_ZOOM_SCALE) {
-    return MAX_ZOOM_SCALE;
-  }
-
-  return roundToQuarterStep(scale);
-}
-
-function roundToQuarterStep(scale: number): number {
-  return Math.round(scale / ZOOM_SCALE_STEP) * ZOOM_SCALE_STEP;
+function clampScale(scale: number, minScale: number): number {
+  return Math.max(minScale, Math.min(scale, MAX_ZOOM_SCALE));
 }
 
 function normalizeBoundsToSvg(

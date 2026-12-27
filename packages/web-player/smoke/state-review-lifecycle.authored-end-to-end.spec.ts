@@ -5,28 +5,19 @@ import { startDevServer } from "./dev-server";
 import { resolveSmokeServerPort } from "./smoke-port";
 
 test("authored state diagrams focus states and transitions through the tour", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    window.localStorage.setItem("diagram-tour-theme", "dark");
-  });
-
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
   const server = await startDevServer({ args: ["./examples/state/review-lifecycle.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);
     await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
     await expectFocusedElement(page, "state-draft");
     await expect(page.locator('[data-testid="diagram-container"] svg a[title="Draft details"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="diagram-container"] .statediagram-note')).toContainText(
       "Reviewer notes stay visible context"
     );
 
-    const darkStateFill = await readStateFill(page);
-    await page.getByTestId("theme-toggle").click();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await expectDiagramVisible(page);
-    await expect.poll(() => readStateFill(page)).not.toBe(darkStateFill);
+    await expect.poll(() => readStateFill(page)).toBe("rgb(255, 255, 255)");
 
     await page.getByTestId("next-button").click();
     await expect(page).toHaveURL(/\/review-lifecycle\?step=2$/);

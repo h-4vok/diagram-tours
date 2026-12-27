@@ -1,0 +1,40 @@
+/* Transit signage: black structure, white panels, yellow only for "you are here". */
+.theme-root {
+  --ink: #111;
+  --sign: #ffc917;
+  --sign-hover: #ffd95c;
+  --paper: #eef0ef;
+  --rule: #c0c6c3;
+  --rule-strong: #8d9592;
+  --on-ink-muted: #c7cccb;
+  --topbar-height: 3.5rem;
+  --column-width: 25rem;
+  --column-width-collapsed: 4rem;
+
+  /* Tokens shared with the diagram styles. */
+  --bg-base: var(--paper);
+  --bg-surface: #fff;
+  --text-primary: var(--ink);
+  --text-secondary: #515755;
+  --text-error: #a3231a;
+  --border-subtle: var(--rule);
+  --accent-primary: var(--ink);
+  --node-warning-fill: #fff;
+  --node-warning-text: #a3231a;
+  --color-edge-label-bg: var(--paper);
+  --color-edge-label-border: transparent;
+  --color-edge-label-text: var(--text-secondary);
+  --color-node-base-fill: #fff;
+  --color-node-base-stroke: #7f8884;
+  --color-node-base-text: var(--ink);
+  --color-node-dim-stroke: #a9b0ad;
+  --color-node-dim-text: var(--text-secondary);
+  --color-node-focus-fill: var(--sign);
+  --color-node-focus-stroke: var(--ink);
+  --color-node-focus-text: var(--ink);
+  --color-node-hover-fill: #fff3c4;
+  --color-node-hover-stroke: var(--ink);
+  --color-node-hover-text: var(--ink);
+  --focus-stroke-width: 4px;
+  --focus-connector-width: 5px;
+}

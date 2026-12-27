@@ -3,7 +3,7 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { toast } from "svelte-sonner";
 
   import {
@@ -17,27 +17,30 @@
     canZoomOut,
     createCenteredContentScrollPosition,
     createContentZoomToFitScale,
+    createInitialZoomScale,
     createNextZoomScale,
     createPreservedZoomScrollPosition,
+    createStepZoomScale,
     DEFAULT_ZOOM_SCALE,
     formatZoomPercentage,
     type DiagramZoomContentBounds
   } from "$lib/diagram-zoom";
   import {
     createDiagramMinimapGeometry,
-    createMinimapCenterScrollPosition,
-    createMinimapViewportScrollPosition,
+    MINIMAP_CONNECTOR_SELECTOR,
+    MINIMAP_CONTAINER_SELECTOR,
     readDiagramMinimapConnectors,
     readDiagramMinimapMetrics,
     readDiagramMinimapNodeRects,
     type DiagramMinimapGeometry,
-    type DiagramMinimapRect,
     type DiagramMinimapMetrics
   } from "$lib/diagram-minimap";
   import { focusDiagramViewport } from "$lib/diagram-viewport";
   import { createFocusGroup, type FocusGroup } from "$lib/focus-group";
   import { readActiveInteractionContextFromDocument } from "$lib/interaction-context";
   import { createTourPlayer } from "$lib/player-state";
+  import TourColumn from "$lib/tour-column.svelte";
+  import TourMinimap from "$lib/tour-minimap.svelte";
   import {
     createNodeStepChoices,
     createDiagramElementStepIndex,
@@ -47,14 +50,16 @@
   } from "$lib/tour-step-links";
   import type { ResolvedDiagramTour } from "@diagram-tour/core";
 
-  const MINIMAP_BREAKPOINT = 720;
-  const MINIMAP_STORAGE_KEY = "diagram-tour:minimap-collapsed";
-  const TELEPROMPTER_STORAGE_KEY = "diagram-tour:teleprompter-hidden";
+  const COMPACT_BREAKPOINT = 720;
+  const COLUMN_STORAGE_KEY = "diagram-tour:column-collapsed";
+  const STEP_OFFSETS = { next: 1, previous: -1 };
+  /* Rendered bounds are rounded, so a diagram that was just fitted can measure a hair too large. */
+  const FIT_TOLERANCE = 0.02;
   const MINIMAP_SIZE = {
-    maxHeight: 160,
-    maxWidth: 220
+    maxHeight: 122,
+    maxWidth: 380
   } as const;
-  const NODE_CHOOSER_WIDTH = 240;
+  const NODE_CHOOSER_WIDTH = 320;
 
   type NodeStepChooser = {
     label: string;
@@ -64,36 +69,19 @@
     top: number;
   };
 
-  type ViewportDragState = {
-    didDrag: boolean;
-    offsetX: number;
-    offsetY: number;
-    pointerId: number;
-    rectHeight: number;
-    rectWidth: number;
-  };
-
-  type ViewportOrigin = {
-    x: number;
-    y: number;
-  };
-
   type DiagramNodeElement = HTMLElement | SVGElement;
   const INTERACTIVE_DIAGRAM_ELEMENT_SELECTOR = [
     '[data-diagram-element-id]:not([data-diagram-element-auxiliary="true"])',
     '[data-node-id]:not([data-diagram-element-auxiliary="true"])'
   ].join(", ");
+  /* The last entry brings in what no step can focus but still belongs to the picture: titles, axes, notes. */
   const DIAGRAM_FIT_ELEMENT_SELECTOR = [
     "[data-diagram-element-id]",
     "[data-node-id]",
-    "[data-connector-role]"
+    "[data-connector-role]",
+    "svg[data-intrinsic-width] > :is(g, text, rect, path, line)"
   ].join(", ");
-
-  type ViewportDragInput = {
-    dragState: ViewportDragState;
-    metrics: DiagramMinimapMetrics;
-    viewportOrigin: ViewportOrigin;
-  };
+  const FOCUSED_ELEMENT_SELECTOR = '[data-focus-state="focused"]:not([data-diagram-element-auxiliary="true"])';
 
   export let initialStepIndex: number;
   export let selectedSlug: string;
@@ -104,39 +92,16 @@
   let diagramShell: HTMLDivElement;
   let diagramContainer: HTMLDivElement;
   let diagramContent: HTMLDivElement;
-  let minimapSurface: HTMLDivElement;
   let diagramError = "";
   let hasRenderedDiagram = false;
   let isCompactViewport = false;
-  let isMinimapCollapsed = false;
-  let isTeleprompterHidden = false;
+  let isColumnCollapsed = false;
   let minimapGeometry: DiagramMinimapGeometry | null = null;
   let nodeStepChooser: NodeStepChooser | null = null;
   let nodeStepIndex = createDiagramElementStepIndex(tour);
-  let optimisticViewportRect: DiagramMinimapRect | null = null;
   let previousInitialStepIndex = initialStepIndex;
-  let renderedViewportRect: DiagramMinimapRect | null = null;
-  let viewportDragState: ViewportDragState | null = null;
   let zoomScale = DEFAULT_ZOOM_SCALE;
-  $: isDesktopFloatingUi = !isCompactViewport;
-  $: isMinimapVisible = isDesktopFloatingUi && !isMinimapCollapsed;
-  $: isTeleprompterVisible = !isTeleprompterHidden;
-  $: teleprompterStyle = isDesktopFloatingUi
-    ? `right: ${isMinimapVisible ? "calc(24px + 15.5rem + 24px)" : "24px"};`
-    : "";
-  $: floatingPanelDockStyle = readFloatingPanelDockStyle({
-    isDesktopFloatingUi,
-    isMinimapVisible,
-    isTeleprompterVisible
-  });
-
-  async function goPrevious(): Promise<void> {
-    await goToStepIndex(state.stepIndex - 1);
-  }
-
-  async function goNext(): Promise<void> {
-    await goToStepIndex(state.stepIndex + 1);
-  }
+  let preferredZoomScale = DEFAULT_ZOOM_SCALE;
 
   function handleWindowKeyDown(event: KeyboardEvent): void {
     if (shouldIgnoreKeyboardNavigation(event)) {
@@ -150,7 +115,7 @@
     }
 
     event.preventDefault();
-    void runKeyboardNavigation(navigationDirection);
+    void goToStepIndex(state.stepIndex + STEP_OFFSETS[navigationDirection]);
   }
 
   async function zoomIn(): Promise<void> {
@@ -162,32 +127,25 @@
   }
 
   async function resetZoom(): Promise<void> {
-    const zoomContext = readZoomContext();
-
-    if (zoomContext === null) {
-      return;
-    }
-
-    if (!applyZoomScaleToSvg(zoomContext.svg, DEFAULT_ZOOM_SCALE)) {
-      return;
-    }
-
-    zoomScale = DEFAULT_ZOOM_SCALE;
-    await waitForDiagramLayout();
-    centerZoomViewportOnDiagram(zoomContext.context);
+    await showDiagramAtScale(DEFAULT_ZOOM_SCALE);
   }
 
   async function fitZoomToView(): Promise<void> {
+    const fitScale = readDiagramFitScale();
+
+    if (fitScale !== null) {
+      await showDiagramAtScale(fitScale);
+    }
+  }
+
+  async function showDiagramAtScale(scale: number): Promise<void> {
     const zoomContext = readZoomContext();
 
-    if (zoomContext === null) {
+    if (zoomContext === null || !applyZoomScaleToSvg(zoomContext.svg, scale)) {
       return;
     }
 
-    if (!applyContentFitZoomScale(zoomContext)) {
-      return;
-    }
-
+    setPreferredZoomScale(scale);
     await waitForDiagramLayout();
     centerZoomViewportOnDiagram(zoomContext.context);
   }
@@ -199,17 +157,69 @@
       return;
     }
 
-    applyFocusState({
-      container: focusContext.container,
-      focusGroup: focusContext.focusGroup
-    });
-    focusDiagramViewport({
-      behavior,
-      container: focusContext.container,
-      content: focusContext.content,
-      focusGroup: focusContext.focusGroup
-    });
+    applyFocusState(focusContext);
+    showStepInViewport(focusContext, await settleStepZoom(focusContext.focusGroup, behavior));
     updateMinimapGeometry();
+  }
+
+  /* After a zoom change the old scroll position means nothing, so the step appears without a smooth pan. */
+  async function settleStepZoom(focusGroup: FocusGroup, behavior: ScrollBehavior): Promise<ScrollBehavior> {
+    if (!applyStepZoomScale(focusGroup)) {
+      return behavior;
+    }
+
+    await waitForDiagramLayout();
+
+    return "auto";
+  }
+
+  function showStepInViewport(
+    focusContext: { container: HTMLDivElement; content: HTMLDivElement; focusGroup: FocusGroup },
+    behavior: ScrollBehavior
+  ): void {
+    if (focusContext.focusGroup.mode === "empty" || isWholeDiagramVisible()) {
+      centerZoomViewportOnDiagram(focusContext, behavior);
+      return;
+    }
+
+    focusDiagramViewport({ behavior, ...focusContext });
+  }
+
+  function readDiagramFitScale(): number | null {
+    const zoomContext = readZoomContext();
+
+    return zoomContext === null ? null : createFitZoomScale(zoomContext, DIAGRAM_FIT_ELEMENT_SELECTOR);
+  }
+
+  function isWholeDiagramVisible(): boolean {
+    const fitScale = readDiagramFitScale();
+
+    return fitScale !== null && fitScale >= zoomScale - FIT_TOLERANCE;
+  }
+
+  function applyStepZoomScale(focusGroup: FocusGroup): boolean {
+    const zoomContext = readZoomContext();
+
+    if (zoomContext === null) {
+      return false;
+    }
+
+    const nextZoomScale = createStepZoomScale({
+      fitScale: createFitZoomScale(zoomContext, readStepFitSelector(focusGroup)),
+      isOverview: focusGroup.mode === "empty",
+      preferredScale: preferredZoomScale
+    });
+
+    return nextZoomScale !== zoomScale && applyNextZoomScale(zoomContext.svg, nextZoomScale);
+  }
+
+  function readStepFitSelector(focusGroup: FocusGroup): string {
+    return focusGroup.mode === "empty" ? DIAGRAM_FIT_ELEMENT_SELECTOR : FOCUSED_ELEMENT_SELECTOR;
+  }
+
+  function setPreferredZoomScale(scale: number): void {
+    zoomScale = scale;
+    preferredZoomScale = scale;
   }
 
   async function readReadyFocusContext(): Promise<
@@ -248,7 +258,7 @@
 
   onMount(() => {
     hydrateViewportMode();
-    hydrateMinimapState();
+    hydrateColumnState();
 
     const cleanupWindow = attachWindowListeners();
     const cleanupScroll = attachDiagramScrollListener();
@@ -260,7 +270,6 @@
       cleanupWindow();
       cleanupScroll();
       cleanupResizeObserver();
-      detachViewportDrag();
     };
   });
 
@@ -272,7 +281,6 @@
   }
 
   $: nodeStepIndex = createDiagramElementStepIndex(tour);
-  $: renderedViewportRect = optimisticViewportRect ?? minimapGeometry?.viewportRect ?? null;
 
   async function goToStepIndex(stepIndex: number): Promise<void> {
     closeNodeStepChooser();
@@ -331,30 +339,11 @@
     closeNodeStepChooser();
   }
 
-  function toggleMinimap(): void {
-    isMinimapCollapsed = !isMinimapCollapsed;
-    persistMinimapState();
-  }
-
-  function toggleTeleprompter(): void {
-    isTeleprompterHidden = !isTeleprompterHidden;
-    persistTeleprompterState();
-  }
-
-  function readFloatingPanelDockStyle(input: {
-    isDesktopFloatingUi: boolean;
-    isMinimapVisible: boolean;
-    isTeleprompterVisible: boolean;
-  }): string {
-    if (!input.isDesktopFloatingUi) {
-      return "";
-    }
-
-    if (input.isMinimapVisible !== input.isTeleprompterVisible) {
-      return "bottom: calc(24px + var(--floating-panel-height) + 12px); right: 24px;";
-    }
-
-    return "bottom: 24px; right: 24px;";
+  async function toggleColumn(): Promise<void> {
+    isColumnCollapsed = !isColumnCollapsed;
+    window.localStorage.setItem(COLUMN_STORAGE_KEY, String(isColumnCollapsed));
+    await tick();
+    await syncFocusState("auto");
   }
 
   async function renderInitialDiagram(): Promise<void> {
@@ -366,6 +355,7 @@
       hasRenderedDiagram = true;
       syncRenderedSvgZoom();
       refreshNavigableNodeState();
+      preferredZoomScale = createInitialZoomScale(readDiagramFitScale());
       await syncFocusState("auto");
       await waitForDiagramLayout();
       await syncFocusState("auto");
@@ -376,39 +366,14 @@
   }
 
   function hydrateViewportMode(): void {
-    isCompactViewport = typeof window !== "undefined" && window.innerWidth < MINIMAP_BREAKPOINT;
+    isCompactViewport = window.innerWidth < COMPACT_BREAKPOINT;
   }
 
-  function hydrateMinimapState(): void {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    isMinimapCollapsed = window.localStorage.getItem(MINIMAP_STORAGE_KEY) === "true";
-    isTeleprompterHidden = window.localStorage.getItem(TELEPROMPTER_STORAGE_KEY) === "true";
-  }
-
-  function persistMinimapState(): void {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    window.localStorage.setItem(MINIMAP_STORAGE_KEY, String(isMinimapCollapsed));
-  }
-
-  function persistTeleprompterState(): void {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    window.localStorage.setItem(TELEPROMPTER_STORAGE_KEY, String(isTeleprompterHidden));
+  function hydrateColumnState(): void {
+    isColumnCollapsed = window.localStorage.getItem(COLUMN_STORAGE_KEY) === "true";
   }
 
   function attachWindowListeners(): () => void {
-    if (typeof window === "undefined") {
-      return () => undefined;
-    }
-
     const handleResize = (): void => {
       hydrateViewportMode();
       updateMinimapGeometry();
@@ -479,7 +444,7 @@
       return;
     }
 
-    zoomScale = nextZoomScale;
+    setPreferredZoomScale(nextZoomScale);
     await waitForDiagramLayout();
     preserveZoomViewport(zoomContext.context, previousMetrics);
   }
@@ -503,11 +468,14 @@
     return applySvgZoom(svg, nextZoomScale);
   }
 
-  function createContentFitZoomScale(zoomContext: {
-    context: { container: HTMLDivElement; content: HTMLDivElement };
-    svg: SVGSVGElement;
-  }): number | null {
-    const contentBounds = readIntrinsicDiagramBounds(zoomContext);
+  function createFitZoomScale(
+    zoomContext: {
+      context: { container: HTMLDivElement; content: HTMLDivElement };
+      svg: SVGSVGElement;
+    },
+    elementSelector: string
+  ): number | null {
+    const contentBounds = readIntrinsicDiagramBounds(zoomContext, elementSelector);
     const svgSize = readZoomSvgSize(zoomContext.svg);
 
     return contentBounds === null || svgSize === null
@@ -521,17 +489,11 @@
         });
   }
 
-  function applyContentFitZoomScale(zoomContext: {
-    context: { container: HTMLDivElement; content: HTMLDivElement };
-    svg: SVGSVGElement;
-  }): boolean {
-    return applyNextZoomScale(zoomContext.svg, createContentFitZoomScale(zoomContext));
-  }
-
   function centerZoomViewportOnDiagram(
-    context: { container: HTMLDivElement; content: HTMLDivElement }
+    context: { container: HTMLDivElement; content: HTMLDivElement },
+    behavior: ScrollBehavior = "auto"
   ): void {
-    const contentBounds = readRenderedDiagramBounds(context.content);
+    const contentBounds = readRenderedDiagramBounds(context.content, DIAGRAM_FIT_ELEMENT_SELECTOR);
 
     if (contentBounds === null) {
       return;
@@ -542,12 +504,12 @@
         bounds: contentBounds,
         metrics: readCurrentMetrics(context)
       }),
-      "auto"
+      behavior
     );
   }
 
-  function applyNextZoomScale(svg: SVGSVGElement, nextZoomScale: number | null): boolean {
-    if (nextZoomScale === null || !applyZoomScaleToSvg(svg, nextZoomScale)) {
+  function applyNextZoomScale(svg: SVGSVGElement, nextZoomScale: number): boolean {
+    if (!applyZoomScaleToSvg(svg, nextZoomScale)) {
       return false;
     }
 
@@ -575,11 +537,14 @@
     return readDiagramMinimapMetrics(context);
   }
 
-  function readIntrinsicDiagramBounds(zoomContext: {
-    context: { container: HTMLDivElement; content: HTMLDivElement };
-    svg: SVGSVGElement;
-  }): DiagramZoomContentBounds | null {
-    const renderedBounds = readRenderedDiagramBounds(zoomContext.context.content);
+  function readIntrinsicDiagramBounds(
+    zoomContext: {
+      context: { container: HTMLDivElement; content: HTMLDivElement };
+      svg: SVGSVGElement;
+    },
+    elementSelector: string
+  ): DiagramZoomContentBounds | null {
+    const renderedBounds = readRenderedDiagramBounds(zoomContext.context.content, elementSelector);
     const svgOrigin = readRenderedSvgOrigin(zoomContext.context.content, zoomContext.svg);
     const currentZoomScale = readZoomScaleFromSvg(zoomContext.svg);
 
@@ -587,26 +552,19 @@
       return null;
     }
 
-    const intrinsicBoundsInput = {
-      currentZoomScale,
-      renderedBounds,
-      svgOrigin
-    } as {
+    return createIntrinsicDiagramBounds({ currentZoomScale, renderedBounds, svgOrigin } as {
       currentZoomScale: number;
       renderedBounds: DiagramZoomContentBounds;
       svgOrigin: { left: number; top: number };
-    };
-
-    return createIntrinsicDiagramBounds({
-      currentZoomScale: intrinsicBoundsInput.currentZoomScale,
-      renderedBounds: intrinsicBoundsInput.renderedBounds,
-      svgOrigin: intrinsicBoundsInput.svgOrigin
     });
   }
 
-  function readRenderedDiagramBounds(content: HTMLDivElement): DiagramZoomContentBounds | null {
+  function readRenderedDiagramBounds(
+    content: HTMLDivElement,
+    elementSelector: string
+  ): DiagramZoomContentBounds | null {
     return mergeDiagramBounds(
-      Array.from(content.querySelectorAll<Element>(DIAGRAM_FIT_ELEMENT_SELECTOR))
+      Array.from(content.querySelectorAll<Element>(elementSelector))
         .map((element) => toRenderedDiagramBounds(content, element))
         .filter((bounds): bounds is DiagramZoomContentBounds => bounds !== null)
     );
@@ -692,7 +650,7 @@
   }
 
   function hasUsableDiagramRect(rect: DOMRect): boolean {
-    return [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite) && rect.width > 0 && rect.height > 0;
+    return rect.width + rect.height > 0;
   }
 
   function hasMissingIntrinsicBoundsInput(
@@ -753,72 +711,6 @@
     refreshNavigableNodeState();
   }
 
-  function handleMinimapSurfacePointerDown(event: PointerEvent): void {
-    const metrics = readCurrentMinimapMetrics();
-    const minimapPoint = readMinimapPoint(event);
-
-    if (metrics === null || minimapPoint === null) {
-      return;
-    }
-
-    const nextPosition = createMinimapCenterScrollPosition({
-      metrics,
-      minimapPoint,
-      minimapSize: MINIMAP_SIZE
-    });
-
-    writeDiagramScrollPosition(nextPosition);
-  }
-
-  function handleViewportPointerDown(event: PointerEvent): void {
-    const nextDragState = readViewportDragState(event);
-
-    if (nextDragState === null) {
-      return;
-    }
-
-    viewportDragState = nextDragState;
-    captureViewportPointer(event);
-    window.addEventListener("pointermove", handleViewportPointerMove);
-    window.addEventListener("pointerup", handleViewportPointerUp);
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  function handleViewportPointerMove(event: PointerEvent): void {
-    const dragInput = readViewportDragInput(event);
-
-    if (dragInput === null) {
-      return;
-    }
-
-    viewportDragState = markViewportDragStateAsDragged(dragInput.dragState);
-    optimisticViewportRect = createOptimisticViewportRect(dragInput);
-
-    const nextPosition = createMinimapViewportScrollPosition({
-      metrics: dragInput.metrics,
-      minimapSize: MINIMAP_SIZE,
-      viewportOrigin: dragInput.viewportOrigin
-    });
-
-    writeDiagramScrollPosition(nextPosition);
-  }
-
-  function handleViewportPointerUp(event: PointerEvent): void {
-    if (viewportDragState?.pointerId !== event.pointerId) {
-      return;
-    }
-
-    detachViewportDrag();
-  }
-
-  function detachViewportDrag(): void {
-    optimisticViewportRect = null;
-    viewportDragState = null;
-    window.removeEventListener("pointermove", handleViewportPointerMove);
-    window.removeEventListener("pointerup", handleViewportPointerUp);
-  }
-
   function readCurrentMinimapMetrics(): DiagramMinimapMetrics | null {
     const currentContext = readDiagramContext();
 
@@ -828,33 +720,6 @@
           container: currentContext.container,
           content: currentContext.content
         });
-  }
-
-  function readMinimapPoint(event: MouseEvent | PointerEvent): { x: number; y: number } | null {
-    const surface = readBoundElement(minimapSurface);
-
-    if (surface === null) {
-      return null;
-    }
-
-    const rect = surface.getBoundingClientRect();
-
-    return {
-      x: clampMinimapCoordinate(event.clientX - rect.left, rect.width),
-      y: clampMinimapCoordinate(event.clientY - rect.top, rect.height)
-    };
-  }
-
-  function clampMinimapCoordinate(value: number, maxValue: number): number {
-    if (value < 0) {
-      return 0;
-    }
-
-    if (value > maxValue) {
-      return maxValue;
-    }
-
-    return value;
   }
 
   function writeDiagramScrollPosition(position: {
@@ -879,36 +744,6 @@
     return container === null || position === null ? null : { container, position };
   }
 
-  function formatMinimapRectStyle(rect: {
-    height: number;
-    left: number;
-    top: number;
-    width: number;
-  }): string {
-    return `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;`;
-  }
-
-  function formatMinimapBoundsStyle(bounds: {
-    height: number;
-    width: number;
-  }): string {
-    return `width:${bounds.width}px;height:${bounds.height}px;`;
-  }
-
-  function formatMinimapConnectorSegmentStyle(segment: {
-    x1: number;
-    x2: number;
-    y1: number;
-    y2: number;
-  }): string {
-    const deltaX = segment.x2 - segment.x1;
-    const deltaY = segment.y2 - segment.y1;
-    const length = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-    const angle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
-
-    return `left:${segment.x1}px;top:${segment.y1}px;width:${length}px;transform:rotate(${angle}deg);`;
-  }
-
   function shouldHideMinimapGeometry(): boolean {
     return isCompactViewport || !hasRenderedDiagram || readDiagramContext() === null;
   }
@@ -924,10 +759,12 @@
           }),
           nodeRects: readDiagramMinimapNodeRects({
             content: currentContext.content,
+            excludedSelector: MINIMAP_CONTAINER_SELECTOR,
             focusedElementIds: tour.diagram.elements.map((element) => element.id)
           }),
           focusedNodeRects: readDiagramMinimapNodeRects({
             content: currentContext.content,
+            excludedSelector: MINIMAP_CONNECTOR_SELECTOR,
             focusedElementIds: state.focusedElementIds
           }),
           metrics: readDiagramMinimapMetrics({
@@ -978,109 +815,6 @@
     }
 
     element.removeAttribute("data-step-target-active");
-  }
-
-  function readViewportDragState(event: PointerEvent): ViewportDragState | null {
-    const viewportRect = event.currentTarget;
-
-    if (minimapGeometry === null || !(viewportRect instanceof HTMLElement)) {
-      return null;
-    }
-
-    return {
-      didDrag: false,
-      offsetX: event.clientX - viewportRect.getBoundingClientRect().left,
-      offsetY: event.clientY - viewportRect.getBoundingClientRect().top,
-      pointerId: event.pointerId,
-      rectHeight: minimapGeometry.viewportRect.height,
-      rectWidth: minimapGeometry.viewportRect.width
-    };
-  }
-
-  function captureViewportPointer(event: PointerEvent): void {
-    const viewportRect = event.currentTarget;
-
-    if (viewportRect instanceof HTMLElement && typeof viewportRect.setPointerCapture === "function") {
-      viewportRect.setPointerCapture(event.pointerId);
-    }
-  }
-
-  function matchesViewportDragPointer(event: PointerEvent): boolean {
-    return viewportDragState !== null && event.pointerId === viewportDragState.pointerId;
-  }
-
-  function readCurrentViewportDragState(event: PointerEvent): ViewportDragState | null {
-    return matchesViewportDragPointer(event) ? viewportDragState : null;
-  }
-
-  function markViewportDragStateAsDragged(input: ViewportDragState): ViewportDragState {
-    return {
-      ...input,
-      didDrag: true
-    };
-  }
-
-  function createOptimisticViewportRect(input: ViewportDragInput): DiagramMinimapRect | null {
-    if (minimapGeometry === null) {
-      return null;
-    }
-
-    return clampViewportRectToBounds({
-      bounds: minimapGeometry.bounds,
-      height: input.dragState.rectHeight,
-      left: input.viewportOrigin.x,
-      top: input.viewportOrigin.y,
-      width: input.dragState.rectWidth
-    });
-  }
-
-  function readViewportDragInput(event: PointerEvent): ViewportDragInput | null {
-    const dragState = readCurrentViewportDragState(event);
-    const metrics = readCurrentMinimapMetrics();
-    const viewportOrigin = readDraggedViewportOrigin(event);
-
-    if (hasMissingViewportDragInput(dragState, metrics, viewportOrigin)) {
-      return null;
-    }
-
-    return createViewportDragInputPayload({
-      dragState,
-      metrics,
-      viewportOrigin
-    });
-  }
-
-  function hasMissingViewportDragInput(
-    dragState: ViewportDragState | null,
-    metrics: DiagramMinimapMetrics | null,
-    viewportOrigin: ViewportOrigin | null
-  ): boolean {
-    return [dragState, metrics, viewportOrigin].some((value) => value === null);
-  }
-
-  function createViewportDragInputPayload(input: {
-    dragState: ViewportDragState | null;
-    metrics: DiagramMinimapMetrics | null;
-    viewportOrigin: ViewportOrigin | null;
-  }): ViewportDragInput {
-    return {
-      dragState: input.dragState as ViewportDragState,
-      metrics: input.metrics as DiagramMinimapMetrics,
-      viewportOrigin: input.viewportOrigin as ViewportOrigin
-    };
-  }
-
-  function readDraggedViewportOrigin(event: PointerEvent): ViewportOrigin | null {
-    const minimapPoint = readMinimapPoint(event);
-
-    if (minimapPoint === null || viewportDragState === null) {
-      return null;
-    }
-
-    return {
-      x: minimapPoint.x - viewportDragState.offsetX,
-      y: minimapPoint.y - viewportDragState.offsetY
-    };
   }
 
   function readClickedNodeElement(event: MouseEvent): DiagramNodeElement | null {
@@ -1153,7 +887,7 @@
       return value;
     }
 
-    return clampMinimapCoordinate(value, shell.clientWidth - NODE_CHOOSER_WIDTH - 12);
+    return Math.max(12, Math.min(value, shell.clientWidth - NODE_CHOOSER_WIDTH - 12));
   }
 
   function closeNodeStepChooser(): void {
@@ -1218,21 +952,6 @@
     matchingSteps: number[]
   ): { matchingSteps: number[]; nodeElement: DiagramNodeElement } | null {
     return matchingSteps.length === 0 ? null : { matchingSteps, nodeElement };
-  }
-
-  function clampViewportRectToBounds(input: {
-    bounds: DiagramMinimapRect;
-    height: number;
-    left: number;
-    top: number;
-    width: number;
-  }): DiagramMinimapRect {
-    return {
-      height: input.height,
-      left: clampMinimapCoordinate(input.left, input.bounds.width - input.width),
-      top: clampMinimapCoordinate(input.top, input.bounds.height - input.height),
-      width: input.width
-    };
   }
 
   function applyDiagramScrollPosition(
@@ -1307,30 +1026,10 @@
     );
   }
 
-  async function runKeyboardNavigation(direction: "next" | "previous"): Promise<void> {
-    if (direction === "previous") {
-      await goPrevious();
-      return;
-    }
-
-    await goNext();
-  }
-
   function readRenderedZoomSvg(
     context: { container: HTMLDivElement; content: HTMLDivElement } | null
   ): SVGSVGElement | null {
     return context === null ? null : readRenderedSvg(context.content);
-  }
-
-  function createStepTextSegments(text: string): Array<{ content: string; isCode: boolean }> {
-    return text.split(/(`[^`]+`)/g).filter(Boolean).map((segment) => {
-      const isCode = segment.startsWith("`") && segment.endsWith("`");
-
-      return {
-        content: isCode ? segment.slice(1, -1) : segment,
-        isCode
-      };
-    });
   }
 
   function createZoomContext(context: {
@@ -1344,18 +1043,78 @@
 
     return svg === null ? null : { context, svg };
   }
-
-  function normalizeStepText(text: string): string {
-    return text.replace(/<br\s*\/?>/giu, "\n");
-  }
 </script>
 
 <svelte:window on:keydown={handleWindowKeyDown} on:pointerdown={handleWindowPointerDown} />
 
 <section class="player-canvas" data-testid="player-canvas">
+  <TourColumn
+    isCollapsed={isColumnCollapsed}
+    onStep={(stepIndex) => void goToStepIndex(stepIndex)}
+    onToggle={() => void toggleColumn()}
+    {state}
+    {tour}
+  >
+    {#if !isCompactViewport}
+      <div class="camera-control-panel" data-testid="camera-control-panel">
+        <TourMinimap
+          geometry={minimapGeometry}
+          size={MINIMAP_SIZE}
+          readMetrics={readCurrentMinimapMetrics}
+          onScroll={writeDiagramScrollPosition}
+        />
+
+        <div class="viewport-toolbar" data-testid="viewport-toolbar">
+          <p class="viewport-toolbar__value" data-testid="zoom-value">{formatZoomPercentage(zoomScale)}</p>
+          <div class="viewport-toolbar__actions" data-testid="zoom-primary-controls">
+            <button
+              type="button"
+              class="viewport-toolbar__button"
+              data-testid="zoom-out-button"
+              aria-label="Zoom out"
+              disabled={!canZoomOut(zoomScale)}
+              on:click={() => void zoomOut()}
+            >
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"></path></svg>
+            </button>
+            <button
+              type="button"
+              class="viewport-toolbar__button"
+              data-testid="zoom-in-button"
+              aria-label="Zoom in"
+              disabled={!canZoomIn(zoomScale)}
+              on:click={() => void zoomIn()}
+            >
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"></path></svg>
+            </button>
+            <button
+              type="button"
+              class="viewport-toolbar__button"
+              data-testid="zoom-fit-button"
+              aria-label="Fit diagram to view"
+              on:click={() => void fitZoomToView()}
+            >
+              Fit
+            </button>
+          </div>
+          <button
+            type="button"
+            class="viewport-toolbar__button"
+            data-testid="zoom-one-hundred-button"
+            aria-label="Reset zoom to 100%"
+            disabled={zoomScale === DEFAULT_ZOOM_SCALE}
+            on:click={() => void resetZoom()}
+          >
+            100%
+          </button>
+        </div>
+      </div>
+    {/if}
+  </TourColumn>
+
   <div
     bind:this={diagramShell}
-    class="diagram-shell diagram-shell--canvas"
+    class="diagram-shell"
     data-testid="diagram-shell"
   >
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
@@ -1395,244 +1154,8 @@
       </div>
     {/if}
 
-    {#if isTeleprompterVisible}
-    <aside
-      class="teleprompter"
-      data-testid="teleprompter"
-      style={teleprompterStyle}
-    >
-      <div class="teleprompter__progress" style={`width: ${((state.stepIndex + 1) / tour.steps.length) * 100}%`}></div>
-      
-      <div class="teleprompter__content" data-testid="step-overlay">
-        <div class="teleprompter__main">
-          <div class="teleprompter__actions">
-            <button
-              type="button"
-              class="teleprompter__paneltoggle"
-              data-testid="teleprompter-toggle"
-              aria-label="Hide teleprompter"
-              title="Hide teleprompter"
-              on:click={toggleTeleprompter}
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-
-          <div class="step-timeline" data-testid="step-timeline">
-            {#each tour.steps as step, stepIndex (step.index)}
-              <button
-                type="button"
-                class:step-timeline__pill--current={stepIndex === state.stepIndex}
-                class:step-timeline__pill--complete={stepIndex < state.stepIndex}
-                class="step-timeline__pill"
-                data-testid="timeline-step-button"
-                aria-current={stepIndex === state.stepIndex ? "step" : undefined}
-                on:click={() => void goToStepIndex(stepIndex)}
-              >
-                {step.index}
-              </button>
-            {/each}
-          </div>
-
-          <div class="teleprompter__reader">
-            <button
-              type="button"
-              class="teleprompter__btn teleprompter__btn--cta"
-              on:click={goPrevious}
-              disabled={!state.canGoPrevious}
-              data-testid="previous-button"
-              aria-label="Previous step"
-            >
-              <span class="teleprompter__btnicon">&larr;</span>
-            </button>
-
-            <div class="teleprompter__textarea" data-testid="step-text-container">
-              <p class="teleprompter__stepinfo">Step {state.stepIndex + 1} of {tour.steps.length}</p>
-              <p data-testid="step-text" class="teleprompter__text">
-                {#each createStepTextSegments(normalizeStepText(state.step.text)) as segment, segmentIndex (`${state.stepIndex}-${segmentIndex}`)}
-                  {#if segment.isCode}
-                    <code class="teleprompter__code">{segment.content}</code>
-                  {:else}
-                    {#each segment.content.split("\n") as line, lineIndex (`${state.stepIndex}-${segmentIndex}-${lineIndex}`)}
-                      {line}
-                      {#if lineIndex < segment.content.split("\n").length - 1}<br />{/if}
-                    {/each}
-                  {/if}
-                {/each}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              class="teleprompter__btn teleprompter__btn--cta"
-              on:click={goNext}
-              disabled={!state.canGoNext}
-              data-testid="next-button"
-              aria-label="Next step"
-            >
-              <span class="teleprompter__btnicon">&rarr;</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </aside>
-    {/if}
-
-    {#if isMinimapVisible}
-      <div class="camera-control-cluster" data-testid="camera-control-cluster">
-        <div class="camera-control-panel" data-testid="camera-control-panel">
-          <aside
-            class="minimap-shell"
-            data-testid="minimap-shell"
-          >
-            <div class="minimap-shell__actions">
-              <button
-                type="button"
-                class="minimap-shell__toggle"
-                data-testid="minimap-toggle"
-                aria-expanded="true"
-                aria-label="Hide minimap panel"
-                on:click={toggleMinimap}
-              >
-                _
-              </button>
-            </div>
-
-            {#if minimapGeometry !== null}
-              <div
-                bind:this={minimapSurface}
-                class="minimap-surface"
-                role="group"
-                aria-label="Navigation minimap"
-              data-testid="minimap-surface"
-              style={formatMinimapBoundsStyle(minimapGeometry.bounds)}
-              on:pointerdown={handleMinimapSurfacePointerDown}
-            >
-              {#each minimapGeometry.connectors as connector, connectorIndex (`connector-${connectorIndex}`)}
-                {#each connector.segments as segment, segmentIndex (`segment-${connectorIndex}-${segmentIndex}`)}
-                  <div
-                    class="minimap-edge-marker"
-                    data-testid="minimap-edge-marker"
-                    style={formatMinimapConnectorSegmentStyle(segment)}
-                  ></div>
-                {/each}
-
-              {/each}
-
-              {#each minimapGeometry.nodeRects as rect, index (`node-${index}`)}
-                <div
-                  class="minimap-node-marker"
-                    data-testid="minimap-node-marker"
-                    style={formatMinimapRectStyle(rect)}
-                  ></div>
-                {/each}
-
-                {#each minimapGeometry.focusRects as rect, index (index)}
-                  <div
-                    class="minimap-focus-marker"
-                    data-testid="minimap-focus-marker"
-                    style={formatMinimapRectStyle(rect)}
-                  ></div>
-                {/each}
-
-                {#if renderedViewportRect !== null}
-                  <button
-                    type="button"
-                    class="minimap-viewport-rect"
-                    data-testid="minimap-viewport-rect"
-                    aria-label="Drag viewport"
-                    style={formatMinimapRectStyle(renderedViewportRect)}
-                    on:pointerdown={handleViewportPointerDown}
-                  ></button>
-                {/if}
-              </div>
-            {/if}
-          </aside>
-
-          <aside class="viewport-toolbar" data-testid="viewport-toolbar">
-            <div class="viewport-toolbar__actions" data-testid="zoom-primary-controls">
-              <button
-                type="button"
-                class="viewport-toolbar__button viewport-toolbar__button--soft"
-                data-testid="zoom-out-button"
-                aria-label="Zoom out"
-                disabled={!canZoomOut(zoomScale)}
-                on:click={() => void zoomOut()}
-              >
-                -
-              </button>
-              <button
-                type="button"
-                class="viewport-toolbar__button viewport-toolbar__button--accent"
-                data-testid="zoom-fit-button"
-                aria-label="Fit diagram to view"
-                on:click={() => void fitZoomToView()}
-              >
-                Fit
-              </button>
-              <button
-                type="button"
-                class="viewport-toolbar__button viewport-toolbar__button--soft"
-                data-testid="zoom-in-button"
-                aria-label="Zoom in"
-                disabled={!canZoomIn(zoomScale)}
-                on:click={() => void zoomIn()}
-              >
-                +
-              </button>
-            </div>
-            <p class="viewport-toolbar__value" data-testid="zoom-value">{formatZoomPercentage(zoomScale)}</p>
-            <button
-              type="button"
-              class="viewport-toolbar__button viewport-toolbar__button--accent"
-              data-testid="zoom-one-hundred-button"
-              aria-label="Reset zoom to 100%"
-              disabled={zoomScale === DEFAULT_ZOOM_SCALE}
-              on:click={() => void resetZoom()}
-            >
-              100%
-            </button>
-          </aside>
-        </div>
-      </div>
-    {/if}
-
-    {#if isMinimapCollapsed || isTeleprompterHidden}
-      <aside
-        class="floating-panel-dock"
-        data-testid="floating-panel-dock"
-        style={floatingPanelDockStyle}
-      >
-        {#if isTeleprompterHidden}
-          <button
-            type="button"
-            class="floating-panel-dock__button"
-            data-testid="restore-teleprompter-button"
-            aria-label="Show teleprompter"
-            title="Show teleprompter"
-            on:click={toggleTeleprompter}
-          >
-            <span aria-hidden="true">≣</span>
-          </button>
-        {/if}
-
-        {#if isMinimapCollapsed}
-          <button
-            type="button"
-            class="floating-panel-dock__button"
-            data-testid="restore-minimap-button"
-            aria-label="Show minimap panel"
-            title="Show minimap panel"
-            on:click={toggleMinimap}
-          >
-            <span aria-hidden="true">⌖</span>
-          </button>
-        {/if}
-      </aside>
-    {/if}
-
     {#if diagramError.length > 0}
-      <p data-testid="diagram-error" class="diagram-error diagram-error--overlay">{diagramError}</p>
+      <p data-testid="diagram-error" class="diagram-error" role="alert">{diagramError}</p>
     {/if}
   </div>
 </section>

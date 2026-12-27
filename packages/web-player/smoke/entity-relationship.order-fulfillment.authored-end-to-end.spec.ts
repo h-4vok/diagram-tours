@@ -8,12 +8,7 @@ import { resolveSmokeServerPort } from "./smoke-port";
 
 test.setTimeout(60_000);
 
-test("authored ER tours focus entity rows and relationships across themes", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    if (window.localStorage.getItem("diagram-tour-theme") === null) {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-    }
-  });
+test("authored ER tours focus entity rows and relationships", async ({ page }, testInfo) => {
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
   const server = await startDevServer({ args: ["./examples/entity-relationship/order-fulfillment.tour.yaml"], port });
   const evidence: object[] = [];
@@ -23,7 +18,6 @@ test("authored ER tours focus entity rows and relationships across themes", asyn
   try {
     await page.goto(server.baseUrl);
     await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
     await expectFocused(page, "CUSTOMER");
     evidence.push(await captureFocusScreenshot({
       artifactDirectory,
@@ -33,10 +27,9 @@ test("authored ER tours focus entity rows and relationships across themes", asyn
       textSelector: '[data-node-id="CUSTOMER"] .name',
       relatedTextSelector: '[data-node-id="attribute-customer-customer-id"].attribute-name',
       shapeSelector: '[data-node-id="CUSTOMER"]',
-      theme: "dark",
       backgroundSelector: '[data-node-id="CUSTOMER"] path[stroke="none"]'
     }));
-    const darkEntityFill = await readEntityFill(page, "CUSTOMER");
+    expect(await readEntityFill(page, "CUSTOMER")).toBe("rgb(255, 201, 23)");
 
     await page.getByTestId("next-button").click();
     await expect(page).toHaveURL(/\/order-fulfillment\?step=2$/);
@@ -49,41 +42,21 @@ test("authored ER tours focus entity rows and relationships across themes", asyn
       page,
       textSelector: '[data-node-id="attribute-customer-customer-id"].attribute-name foreignObject .nodeLabel p',
       shapeSelector: '[data-node-id="attribute-customer-customer-id"].row-rect-even, [data-node-id="attribute-customer-customer-id"].row-rect-odd',
-      theme: "dark",
       backgroundSelector: '[data-node-id="attribute-customer-customer-id"].row-rect-even, [data-node-id="attribute-customer-customer-id"].row-rect-odd'
     }));
     const focusedRow = page.locator('[data-node-id="attribute-customer-customer-id"].row-rect-even, [data-node-id="attribute-customer-customer-id"].row-rect-odd');
     const neighborRow = page.locator('[data-node-id="attribute-customer-full-name"].row-rect-even, [data-node-id="attribute-customer-full-name"].row-rect-odd');
-    const focusedOpacity = await focusedRow.evaluate(readOpacityEvidence);
-    const neighborOpacity = await neighborRow.evaluate(readOpacityEvidence);
-    expect(focusedOpacity.effective).toBeGreaterThan(
-      neighborOpacity.effective,
-      JSON.stringify({ focusedOpacity, neighborOpacity })
-    );
-    const focusedNameText = page.locator('[data-node-id="attribute-customer-customer-id"].attribute-name foreignObject .nodeLabel p');
-    const neighborNameText = page.locator('[data-node-id="attribute-sales-order-customer-id"].attribute-name foreignObject .nodeLabel p');
-    const focusedNameForeignObject = page.locator('[data-node-id="attribute-customer-customer-id"].attribute-name foreignObject');
-    const neighborNameForeignObject = page.locator('[data-node-id="attribute-sales-order-customer-id"].attribute-name foreignObject');
-    await expect.poll(async () => Math.min(
-      (await focusedNameText.evaluate(readOpacityEvidence)).effective,
-      (await focusedNameForeignObject.evaluate(readOpacityEvidence)).effective
-    )).toBeGreaterThan(0.99);
-    await expect.poll(async () => Math.max(
-      (await neighborNameText.evaluate(readOpacityEvidence)).effective,
-      (await neighborNameForeignObject.evaluate(readOpacityEvidence)).effective
-    )).toBeLessThan(0.99);
-    const focusedKey = page.locator('[data-node-id="attribute-customer-customer-id"].attribute-keys foreignObject .nodeLabel p');
-    const neighborKey = page.locator('[data-node-id="attribute-sales-order-customer-id"].attribute-keys foreignObject .nodeLabel p');
-    const focusedKeyForeignObject = page.locator('[data-node-id="attribute-customer-customer-id"].attribute-keys foreignObject');
-    const neighborKeyForeignObject = page.locator('[data-node-id="attribute-sales-order-customer-id"].attribute-keys foreignObject');
-    await expect.poll(async () => Math.min(
-      (await focusedKey.evaluate(readOpacityEvidence)).effective,
-      (await focusedKeyForeignObject.evaluate(readOpacityEvidence)).effective
-    )).toBeGreaterThan(0.99);
-    await expect.poll(async () => Math.max(
-      (await neighborKey.evaluate(readOpacityEvidence)).effective,
-      (await neighborKeyForeignObject.evaluate(readOpacityEvidence)).effective
-    )).toBeLessThan(0.99);
+    await expect(focusedRow.locator("path").first()).toHaveCSS("fill", "rgb(255, 201, 23)");
+    await expect(neighborRow.locator("path").first()).not.toHaveCSS("fill", "rgb(255, 201, 23)");
+    for (const cell of ["attribute-name", "attribute-keys"]) {
+      const focusedText = page.locator(`[data-node-id="attribute-customer-customer-id"].${cell} foreignObject .nodeLabel p`);
+      const neighborText = page.locator(`[data-node-id="attribute-sales-order-customer-id"].${cell} foreignObject .nodeLabel p`);
+      await expect(focusedText).toHaveCSS("color", "rgb(17, 17, 17)");
+      await expect(focusedText).toHaveCSS("font-weight", "800");
+      await expect(neighborText).toHaveCSS("color", "rgb(81, 87, 85)");
+      await expect(neighborText).toHaveCSS("font-weight", "600");
+      expect(await neighborText.evaluate(readEffectiveOpacity)).toBe(1);
+    }
 
     await page.getByTestId("next-button").click();
     await expectFocused(page, "SALES_ORDER");
@@ -125,50 +98,7 @@ test("authored ER tours focus entity rows and relationships across themes", asyn
       page,
       textSelector: '.edgeLabels .label[data-node-id="relationship-sales-order-to-order-line-contains-one-identifying-one-or-more"]',
       shapeSelector: '[data-testid="diagram-container"] .relationshipLine[data-node-id="relationship-sales-order-to-order-line-contains-one-identifying-one-or-more"]',
-      theme: "dark",
       backgroundSelector: ".theme-root"
-    }));
-
-    await page.getByTestId("theme-toggle").click();
-    await page.reload();
-    await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await expectFocused(page, "relationship-sales-order-to-order-line-contains-one-identifying-one-or-more");
-    evidence.push(await captureFocusScreenshot({
-      artifactDirectory,
-      focusId: "relationship-sales-order-to-order-line-contains-one-identifying-one-or-more",
-      kind: "relationship",
-      page,
-      textSelector: '.edgeLabels .label[data-node-id="relationship-sales-order-to-order-line-contains-one-identifying-one-or-more"]',
-      shapeSelector: '[data-testid="diagram-container"] .relationshipLine[data-node-id="relationship-sales-order-to-order-line-contains-one-identifying-one-or-more"]',
-      theme: "light",
-      backgroundSelector: ".theme-root"
-    }));
-    expect(await readEntityFill(page, "CUSTOMER")).not.toBe(darkEntityFill);
-    await page.goto(`${server.baseUrl}/order-fulfillment?step=1`);
-    await expectDiagramVisible(page);
-    evidence.push(await captureFocusScreenshot({
-      artifactDirectory,
-      focusId: "CUSTOMER",
-      kind: "entity",
-      page,
-      textSelector: '[data-node-id="CUSTOMER"] .name',
-      relatedTextSelector: '[data-node-id="attribute-customer-customer-id"].attribute-name',
-      shapeSelector: '[data-node-id="CUSTOMER"]',
-      theme: "light",
-      backgroundSelector: '[data-node-id="CUSTOMER"] path[stroke="none"]'
-    }));
-    await page.goto(`${server.baseUrl}/order-fulfillment?step=2`);
-    await expectDiagramVisible(page);
-    evidence.push(await captureFocusScreenshot({
-      artifactDirectory,
-      focusId: "attribute-customer-customer-id",
-      kind: "attribute",
-      page,
-      textSelector: '[data-node-id="attribute-customer-customer-id"].attribute-name foreignObject .nodeLabel p',
-      shapeSelector: '[data-node-id="attribute-customer-customer-id"].row-rect-even, [data-node-id="attribute-customer-customer-id"].row-rect-odd',
-      theme: "light",
-      backgroundSelector: '[data-node-id="attribute-customer-customer-id"].row-rect-even, [data-node-id="attribute-customer-customer-id"].row-rect-odd'
     }));
     writeFileSync(resolve(artifactDirectory, "measurements.json"), `${JSON.stringify(evidence, null, 2)}\n`);
   } finally {
@@ -224,10 +154,8 @@ async function captureFocusScreenshot(input: {
   relatedTextSelector?: string;
   shapeSelector: string;
   textSelector: string;
-  theme: "dark" | "light";
 }): Promise<object> {
-  const { artifactDirectory, backgroundSelector, focusId, kind, page, relatedTextSelector, shapeSelector, textSelector, theme } = input;
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", theme);
+  const { artifactDirectory, backgroundSelector, focusId, kind, page, relatedTextSelector, shapeSelector, textSelector } = input;
   await expectFocused(page, focusId);
   await page.waitForTimeout(500);
   const colors = await readFocusColors(page, {
@@ -237,7 +165,7 @@ async function captureFocusScreenshot(input: {
     shapeSelector,
     textSelector
   });
-  const screenshot = resolve(artifactDirectory, `${theme}-${kind}.png`);
+  const screenshot = resolve(artifactDirectory, `${kind}.png`);
   await page.screenshot({ path: screenshot, fullPage: true });
   const visibleTextPixels = await countPixelsNearColor(page, textSelector, colors.visibleTextColor);
   expect(visibleTextPixels, JSON.stringify({ focusId, visibleTextPixels, visibleTextColor: colors.visibleTextColor })).toBeGreaterThan(0);
@@ -246,7 +174,7 @@ async function captureFocusScreenshot(input: {
   expect(colors.focusOpacity).toBeGreaterThan(0);
   expect(colors.textContrast, JSON.stringify(colors)).toBeGreaterThanOrEqual(4.5);
   expect(colors.focusContrast, JSON.stringify(colors)).toBeGreaterThanOrEqual(3);
-  return { focusId, kind, screenshot, theme, visibleTextPixels, relatedTextPixels, ...colors };
+  return { focusId, kind, screenshot, visibleTextPixels, relatedTextPixels, ...colors };
 }
 
 async function countRelatedTextPixels(page: Page, selector: string | undefined, color: number[]): Promise<number | null> {
@@ -318,7 +246,7 @@ function readFocusStylesInBrowser(input: FocusSelectors): FocusStyleEvidence {
     backgroundColor: readPaint(background),
     focusColor: getComputedStyle(shape).stroke,
     focusOpacity: effectiveOpacity(shape),
-    relationshipBackground: readThemeColor(root, "--color-edge-label-bg"),
+    relationshipBackground: readLabelBackground(text),
     rootBackground,
     relatedTextAncestors: readOptionalAncestorStyles(relatedText),
     relatedTextOpacity: readOptionalOpacity(relatedText),
@@ -353,7 +281,7 @@ function readFocusStylesInBrowser(input: FocusSelectors): FocusStyleEvidence {
   }
   function readPaint(element: Element): string {
     const styles = getComputedStyle(element);
-    return styles.fill !== "none" && styles.fill !== "rgba(0, 0, 0, 0)" ? styles.fill : styles.color;
+    return element instanceof SVGElement && styles.fill !== "none" ? styles.fill : styles.color;
   }
   function effectiveOpacity(element: Element): number {
     let result = 1;
@@ -361,6 +289,11 @@ function readFocusStylesInBrowser(input: FocusSelectors): FocusStyleEvidence {
       result *= Number.parseFloat(getComputedStyle(current).opacity);
     }
     return result;
+  }
+  function readLabelBackground(element: Element): string {
+    const plate = Array.from(document.querySelectorAll("foreignObject *"))
+      .find((candidate) => candidate.contains(element) && getComputedStyle(candidate).backgroundColor !== "rgba(0, 0, 0, 0)");
+    return plate === undefined ? readThemeColor(root, "--color-edge-label-bg") : getComputedStyle(plate).backgroundColor;
   }
   function readThemeColor(rootElement: Element, name: string): string {
     return getComputedStyle(rootElement).getPropertyValue(name).trim();
@@ -480,16 +413,12 @@ async function readEntityFill(page: Page, id: string): Promise<string> {
     .evaluate((element) => getComputedStyle(element.querySelector("rect, path") ?? element).fill);
 }
 
-function readOpacityEvidence(element: Element): { effective: number; ancestors: string[] } {
-  const selfOpacity = Number.parseFloat(getComputedStyle(element).opacity);
-  const focusTarget = element.closest("[data-focus-state]")!;
-  const entity = element.closest(".node")!;
-  const targetOpacity = Number.parseFloat(getComputedStyle(focusTarget).opacity);
-  const entityOpacity = Number.parseFloat(getComputedStyle(entity).opacity);
-  return {
-    effective: selfOpacity * targetOpacity * entityOpacity,
-    ancestors: []
-  };
+function readEffectiveOpacity(element: Element): number {
+  let opacity = 1;
+  for (let current: Element | null = element; current !== null; current = current.parentElement) {
+    opacity *= Number.parseFloat(getComputedStyle(current).opacity);
+  }
+  return opacity;
 }
 
 function readNativePathIdentity(path: Element): { edge: string | null; expectedPrefix: string } {

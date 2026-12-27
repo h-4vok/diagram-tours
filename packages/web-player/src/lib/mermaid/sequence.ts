@@ -1,4 +1,5 @@
 import type { DiagramElement } from "@diagram-tour/core";
+import type { FocusGroup } from "$lib/focus-group";
 
 import {
   MESSAGE_MARKER_ATTRIBUTES,
@@ -19,6 +20,29 @@ export function annotateSequenceElements(container: HTMLElement, elements: Diagr
 
   annotateSequenceParticipants(container, participants);
   annotateSequenceMessages(container, messages);
+}
+
+export function setSequenceEndpointContext(container: HTMLElement, focusGroup: FocusGroup): void {
+  const participants = container.querySelectorAll<SVGElement>('[data-diagram-element-kind="participant"]');
+  const lifelines = Array.from(container.querySelectorAll<SVGElement>(".actor-line"));
+  const endpointNames = Array.from(container.querySelectorAll<SVGElement>("line[data-diagram-element-kind='message']"))
+    .filter((line) => focusGroup.elementIds.includes(line.dataset.diagramElementId as string))
+    .flatMap((line) => [readNearestLifeline(lifelines, line, "x1"), readNearestLifeline(lifelines, line, "x2")]);
+
+  participants.forEach((participant) => {
+    participant.toggleAttribute("data-focus-endpoint", endpointNames.includes(participant.dataset.diagramElementId));
+  });
+}
+
+function readNearestLifeline(
+  lifelines: SVGElement[],
+  line: SVGElement,
+  end: "x1" | "x2"
+): string | null | undefined {
+  const readDistance = (lifeline: SVGElement) =>
+    Math.abs(Number(lifeline.getAttribute("x1")) - Number(line.getAttribute(end)));
+
+  return [...lifelines].sort((left, right) => readDistance(left) - readDistance(right)).at(0)?.getAttribute("name");
 }
 
 function annotateSequenceParticipants(container: HTMLElement, participants: DiagramElement[]): void {

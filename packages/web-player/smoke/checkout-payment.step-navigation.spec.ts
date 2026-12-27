@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectDiagramVisible } from "./smoke-test-helpers";
 
-test("teleprompter navigation advances between steps", async ({ page }) => {
+test("step navigation moves between steps", async ({ page }) => {
   await page.goto("/flowchart/checkout-payment-flow");
   await expectDiagramVisible(page);
 
@@ -18,4 +18,8 @@ test("teleprompter navigation advances between steps", async ({ page }) => {
         .count();
     })
     .toBeGreaterThan(0);
+
+  await page.getByTestId("timeline-step-button").first().click();
+  await expect(page).toHaveURL(/\/flowchart\/checkout-payment-flow\?step=1$/);
+  await expect(page.getByTestId("previous-button")).toBeDisabled();
 });

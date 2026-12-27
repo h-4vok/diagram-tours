@@ -20,6 +20,7 @@ import { setFocusContext } from "./mermaid/focus-context";
 import { annotateGanttElements } from "./mermaid/gantt";
 import { annotateGitGraphElements } from "./mermaid/git-graph";
 import { annotateJourneyElements } from "./mermaid/journey";
+import { addLabelPlates } from "./mermaid/label-plates";
 import { annotateMindmapElements } from "./mermaid/mindmap";
 import { annotatePacketElements } from "./mermaid/packet";
 import { annotatePieElements } from "./mermaid/pie";
@@ -29,20 +30,29 @@ import {
   createNodeClass,
   readDiagramElementId
 } from "./mermaid/rendered-element";
-import { injectNodeGradients, normalizeRenderedSvg } from "./mermaid/rendered-svg";
+import { normalizeRenderedSvg } from "./mermaid/rendered-svg";
 import {
   annotateRequirementElements,
   normalizeRequirementEdgeIds,
   setRequirementRelationshipContext
 } from "./mermaid/requirement";
 import { annotateSankeyElements } from "./mermaid/sankey";
-import { annotateSequenceElements } from "./mermaid/sequence";
+import { annotateSequenceElements, setSequenceEndpointContext } from "./mermaid/sequence";
 import { annotateStateDiagramElements } from "./mermaid/state";
 import { annotateTimelineElements } from "./mermaid/timeline";
-import { applyZenUmlTheme, readMermaidThemeVariables } from "./mermaid/theme-variables";
+import { MERMAID_FONT_FAMILY, applyZenUmlTheme, readMermaidThemeVariables } from "./mermaid/theme-variables";
 import { annotateXyChartElements } from "./mermaid/xychart";
 import { annotateZenUmlElements } from "./mermaid/zenuml";
 
+/* Mermaid sizes boxes for the bold label, so a focused label never outgrows its box. */
+const FOCUS_FONT_WEIGHT = 800;
+const COMMON_DIAGRAM_CONFIG = {
+  c4: { c4ShapeMargin: 120, c4ShapePadding: 26 },
+  sequence: { actorFontWeight: FOCUS_FONT_WEIGHT, messageFontWeight: FOCUS_FONT_WEIGHT },
+  startOnLoad: false,
+  theme: "base",
+  themeCSS: `.nodeLabel, .label text, foreignObject { font-weight: ${FOCUS_FONT_WEIGHT}; }`
+} as const;
 const MERMAID_ERROR_MESSAGE = "Failed to render Mermaid diagram.";
 type MermaidModule = { default: typeof Mermaid };
 
@@ -89,7 +99,7 @@ const DIAGRAM_CONFIGS: Partial<Record<ResolvedDiagram["type"], Record<string, un
     }
   },
   requirementDiagram: { fontSize: 14 },
-  sankey: { sankey: { height: 860, useMaxWidth: false, width: 1560 } },
+  sankey: { sankey: { height: 860, useMaxWidth: false, width: 1900 } },
   xychart: { xyChart: { height: 440, width: 960 } }
 };
 
@@ -99,12 +109,11 @@ export async function renderMermaidDiagram(input: {
   container: HTMLElement;
   diagram: ResolvedDiagram;
 }): Promise<void> {
-  const mermaid = await loadMermaid();
+  const [mermaid] = await Promise.all([loadMermaid(), loadDiagramFont(input.diagram)]);
 
   mermaid.default.initialize({
+    ...COMMON_DIAGRAM_CONFIG,
     ...DIAGRAM_CONFIGS[input.diagram.type],
-    startOnLoad: false,
-    theme: "base",
     themeVariables: readMermaidThemeVariables(input.container, input.diagram)
   });
 
@@ -118,10 +127,10 @@ export async function renderMermaidDiagram(input: {
   renderResult.bindFunctions?.(input.container);
   applyZenUmlTheme(input.container);
   normalizeRenderedSvg(input.container);
-  injectNodeGradients(input.container);
   annotateRenderedElements(input.container, input.diagram);
   annotateFlowchartConnectors(input.container, input.diagram);
   annotateConnectorLabels(input.container);
+  addLabelPlates(input.container);
 }
 
 export function applyFocusState(input: {
@@ -146,6 +155,7 @@ export function applyFocusState(input: {
   });
   setFocusContext(input.container, input.focusGroup);
   setRequirementRelationshipContext(input.container, input.focusGroup);
+  setSequenceEndpointContext(input.container, input.focusGroup);
 }
 
 export function createRenderableDiagramSource(diagram: ResolvedDiagram): string {
@@ -162,6 +172,13 @@ export function createRenderableDiagramSource(diagram: ResolvedDiagram): string 
 
 export function getMermaidErrorMessage(): string {
   return MERMAID_ERROR_MESSAGE;
+}
+
+/* Mermaid measures labels while it renders: with a fallback font the boxes would clip the real one. */
+async function loadDiagramFont(diagram: ResolvedDiagram): Promise<void> {
+  if ("fonts" in document) {
+    await document.fonts.load(`${FOCUS_FONT_WEIGHT} 16px "${MERMAID_FONT_FAMILY}"`, diagram.source);
+  }
 }
 
 async function loadMermaid(): Promise<MermaidModule> {

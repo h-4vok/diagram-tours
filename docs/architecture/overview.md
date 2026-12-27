@@ -92,7 +92,7 @@ The web player owns:
 - docs-shell navigation between tours
 - step navigation and deep links
 - interpretation of semantic focus into viewport and highlight behavior
-- theme selection and persistence
+- the single visual theme and the docked tour column
 - guided recovery for missing routes
 
 The player consumes resolved models. It does not parse raw Mermaid or YAML files directly.

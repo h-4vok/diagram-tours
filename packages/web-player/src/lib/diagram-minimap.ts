@@ -41,6 +41,7 @@ export interface DiagramMinimapArrowhead {
 
 export interface DiagramMinimapConnector {
   arrowhead: DiagramMinimapArrowhead | null;
+  isFocused: boolean;
   segments: DiagramMinimapConnectorSegment[];
 }
 
@@ -51,6 +52,33 @@ export interface DiagramMinimapGeometry {
   focusRects: DiagramMinimapRect[];
   viewportRect: DiagramMinimapRect;
 }
+
+/* Connectors are drawn as lines: their bounding boxes would cover the map. */
+const CONNECTOR_LINE_SELECTOR = [
+  ".flowchart-link",
+  ".edgePaths path",
+  ".messageLine0",
+  ".messageLine1",
+  ".messageLine",
+  ".message-line",
+  ".architecture-edges .edge",
+  'line[data-diagram-element-kind="relationship"]',
+  'path[data-diagram-element-kind="relationship"]'
+].join(", ");
+
+export const MINIMAP_CONNECTOR_SELECTOR = [
+  CONNECTOR_LINE_SELECTOR,
+  ".architecture-edges g",
+  "g.message",
+  "g.return"
+].join(", ");
+
+/* At rest the map also leaves out the areas that only group other elements. */
+export const MINIMAP_CONTAINER_SELECTOR = [
+  MINIMAP_CONNECTOR_SELECTOR,
+  ".statediagram-cluster",
+  '[data-diagram-element-kind="group"]'
+].join(", ");
 
 export function createDiagramMinimapGeometry(input: {
   connectors?: DiagramMinimapConnector[];
@@ -138,6 +166,7 @@ export function readDiagramMinimapMetrics(input: {
 
 export function readDiagramMinimapNodeRects(input: {
   content: HTMLElement;
+  excludedSelector?: string;
   focusedElementIds?: string[];
   focusedNodeIds?: string[];
 }): DiagramMinimapNodeRect[] {
@@ -145,8 +174,14 @@ export function readDiagramMinimapNodeRects(input: {
   const focusedElementIds = input.focusedElementIds ?? input.focusedNodeIds ?? [];
 
   return focusedElementIds.flatMap((elementId) =>
-    readMatchingDiagramElements(input.content, elementId).map((element) => toNodeRect(contentRect, element))
+    readMatchingDiagramElements(input.content, elementId)
+      .filter((element) => !matchesSelector(element, input.excludedSelector))
+      .map((element) => toNodeRect(contentRect, element))
   );
+}
+
+function matchesSelector(element: HTMLElement, selector: string | undefined): boolean {
+  return selector !== undefined && element.matches(selector);
 }
 
 export function readDiagramMinimapConnectors(input: {
@@ -248,6 +283,7 @@ function scaleConnector(
 
   return {
     arrowhead: scaleArrowhead(connector.arrowhead, scale, bounds),
+    isFocused: connector.isFocused,
     segments
   };
 }
@@ -345,18 +381,8 @@ function isValidNodeRect(rect: DiagramMinimapNodeRect): boolean {
 }
 
 function readConnectorElements(content: HTMLElement): SVGElement[] {
-  const selectors = [
-    ".flowchart-link",
-    ".messageLine0",
-    ".messageLine1",
-    ".messageLine"
-  ];
-
-  return selectors.flatMap((selector) =>
-    Array.from(content.querySelectorAll<SVGElement>(selector)).filter(
-      (element, index, collection) =>
-        element.dataset.diagramElementAuxiliary !== "true" && collection.indexOf(element) === index
-    )
+  return Array.from(content.querySelectorAll<SVGElement>(CONNECTOR_LINE_SELECTOR)).filter(
+    (element) => element.dataset.diagramElementAuxiliary !== "true"
   );
 }
 
@@ -369,8 +395,13 @@ function toConnector(contentRect: DOMRect, element: SVGElement): DiagramMinimapC
 
   return {
     arrowhead: createArrowhead(segments[segments.length - 1]),
+    isFocused: isFocusedConnector(element),
     segments
   };
+}
+
+function isFocusedConnector(element: SVGElement): boolean {
+  return element.dataset.connectorState === "active" || element.closest('[data-focus-state="focused"]') !== null;
 }
 
 function readConnectorSegments(
@@ -484,55 +515,20 @@ function readScaledCoordinate(value: number, scale: number): number {
   return sanitizeFiniteValue(value) * scale;
 }
 
+/* The screen matrix covers the viewBox, the zoom and every group transform around the connector. */
 function readSvgProjection(
   contentRect: DOMRect,
   element: SVGElement
 ): { scaleX: number; scaleY: number; x: number; y: number } {
-  const svg = readProjectionSvg(element);
+  const matrix = readScreenMatrix(element);
 
-  if (svg === null) {
-    return createDefaultSvgProjection();
-  }
-
-  const svgRect = svg.getBoundingClientRect();
-  const svgDataset = readSvgDataset(svg);
-
-  return {
-    scaleX: readSvgAxisScale(svgDataset.intrinsicWidth, svgRect.width),
-    scaleY: readSvgAxisScale(svgDataset.intrinsicHeight, svgRect.height),
-    x: svgRect.left - contentRect.left,
-    y: svgRect.top - contentRect.top
-  };
+  return matrix === null
+    ? { scaleX: 1, scaleY: 1, x: 0, y: 0 }
+    : { scaleX: matrix.a, scaleY: matrix.d, x: matrix.e - contentRect.left, y: matrix.f - contentRect.top };
 }
 
-function createDefaultSvgProjection(): { scaleX: number; scaleY: number; x: number; y: number } {
-  return { scaleX: 1, scaleY: 1, x: 0, y: 0 };
-}
-
-function readProjectionSvg(element: SVGElement): SVGSVGElement | null {
-  const svg = element.ownerSVGElement ?? null;
-
-  return hasProjectionSvgRect(svg) ? svg : null;
-}
-
-function hasProjectionSvgRect(svg: SVGSVGElement | null): svg is SVGSVGElement {
-  return svg !== null && typeof svg.getBoundingClientRect === "function";
-}
-
-function readSvgDataset(svg: SVGSVGElement): DOMStringMap {
-  return "dataset" in svg ? svg.dataset : {};
-}
-
-function readSvgAxisScale(intrinsicSize: string | undefined, renderedSize: number): number {
-  const intrinsicValue = sanitizeFiniteValue(Number(intrinsicSize));
-
-  if (intrinsicValue <= 0) {
-    return 1;
-  }
-
-  const renderedValue = sanitizeFiniteValue(renderedSize);
-
-  return renderedValue <= 0 ? 1 : renderedValue / intrinsicValue;
+function readScreenMatrix(element: SVGElement): DOMMatrix | null {
+  return "getScreenCTM" in element ? (element as SVGGraphicsElement).getScreenCTM() : null;
 }
 
 function toConnectorSegmentsFromPoints(points: Array<{ x: number; y: number }>): DiagramMinimapConnectorSegment[] {

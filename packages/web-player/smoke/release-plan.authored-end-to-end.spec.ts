@@ -7,18 +7,13 @@ import { resolveSmokeServerPort } from "./smoke-port";
 test.setTimeout(60_000);
 
 test("authored mindmaps focus root and nested topics without hiding the tree", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    if (window.localStorage.getItem("diagram-tour-theme") === null) {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-    }
-  });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
   const server = await startDevServer({ args: ["./examples/mindmap/release-plan.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);
     await verifyMindmapLoaded(page);
-    await verifyThemeRendering(page);
+    await verifyFocusSign(page);
     await verifyMindmapNavigation(page);
   } finally {
     await server.stop();
@@ -45,16 +40,8 @@ async function verifyMindmapLoaded(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="diagram-container"] .edge[data-focus-state]')).toHaveCount(0);
 }
 
-async function verifyThemeRendering(page: Page): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-  const darkColors = await readTopicColors(page);
-  await page.getByTestId("theme-toggle").click();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-  await page.reload();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-  const lightColors = await readTopicColors(page);
-  expect(lightColors.fill).not.toBe(darkColors.fill);
-  expect(lightColors.label).not.toBe(darkColors.label);
+async function verifyFocusSign(page: Page): Promise<void> {
+  await expect.poll(() => readTopicColors(page)).toEqual({ fill: "rgb(255, 201, 23)", label: "rgb(17, 17, 17)" });
 }
 
 async function verifyMindmapNavigation(page: Page): Promise<void> {

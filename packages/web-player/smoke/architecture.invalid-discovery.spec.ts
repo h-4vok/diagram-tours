@@ -13,12 +13,6 @@ test("skips colliding Architecture sources and serves the valid route", async ({
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-64");
   const fixturePath = await mkdtemp(resolve(tmpdir(), "diagram-tours-architecture-invalid-discovery-"));
   await createDiscoveryFixture(fixturePath);
-  await page.addInitScript(() => {
-    if (window.sessionStorage.getItem("architecture-discovery-theme-seeded") !== "true") {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-      window.sessionStorage.setItem("architecture-discovery-theme-seeded", "true");
-    }
-  });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
   const server = await startDevServer({ args: [fixturePath], port });
 
@@ -28,11 +22,8 @@ test("skips colliding Architecture sources and serves the valid route", async ({
     await assertSkippedDiagnostic(page, artifactPath);
     await assertEmptyGroupRenders(page, server.baseUrl, artifactPath);
     await page.goto(`${server.baseUrl}/a-valid`);
-    await captureHyphenatedGroup(page, artifactPath, "dark");
-    await page.getByTestId("theme-toggle").click();
-    await captureHyphenatedGroup(page, artifactPath, "light");
+    await captureHyphenatedGroup(page, artifactPath);
     await page.reload();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
     await assertRenderedArchitecture(page);
     await assertSingleMarkdownPreview({ page, fixturePath, artifactPath, workerIndex: testInfo.workerIndex });
   } finally {
@@ -75,8 +66,7 @@ async function assertSingleMarkdownPreview(input: { page: Page; fixturePath: str
     expect(response?.status()).toBe(200);
     await expect(input.page).toHaveURL(`${server.baseUrl}/mixed/flowchart`);
     await assertSingleMarkdownSvg(input.page, input.artifactPath);
-    await captureSingleMarkdownTheme(input.page, input.artifactPath, "dark");
-    await captureSingleMarkdownTheme(input.page, input.artifactPath, "light");
+    await captureSingleMarkdown(input.page, input.artifactPath);
   } finally {
     await server.stop();
   }
@@ -91,19 +81,15 @@ async function assertSingleMarkdownSvg(page: Page, artifactPath: string): Promis
   await writeFile(resolve(artifactPath, "single-mixed-rendered-dom.html"), await svg.evaluate((element) => element.outerHTML));
 }
 
-async function captureSingleMarkdownTheme(page: Page, artifactPath: string, theme: "dark" | "light"): Promise<void> {
-  const currentTheme = await page.getByTestId("theme-root").getAttribute("data-theme");
-  if (currentTheme !== theme) { await page.getByTestId("theme-toggle").click(); }
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", theme);
+async function captureSingleMarkdown(page: Page, artifactPath: string): Promise<void> {
   await focusSingleMarkdownStart(page);
-  await page.screenshot({ path: resolve(artifactPath, `single-mixed-focus-${theme}.png`), fullPage: true });
+  await page.screenshot({ path: resolve(artifactPath, `single-mixed-focus.png`), fullPage: true });
   await page.getByTestId("diagnostics-trigger").click();
   await expect(page.getByTestId("diagnostics-count")).toHaveText("1");
   await expect(page.getByTestId("diagnostics-panel")).toContainText("mixed.md#architecture");
-  await page.screenshot({ path: resolve(artifactPath, `single-mixed-diagnostic-${theme}.png`), fullPage: true });
+  await page.screenshot({ path: resolve(artifactPath, `single-mixed-diagnostic.png`), fullPage: true });
   await page.keyboard.press("Escape");
   await page.reload();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", theme);
 }
 
 async function focusSingleMarkdownStart(page: Page): Promise<void> {
@@ -140,15 +126,9 @@ async function assertSkippedDiagnostic(page: Page, artifactPath: string): Promis
   await expect(page.getByTestId("diagnostics-panel")).toContainText("z-invalid-junction.mmd");
   await expect(page.getByTestId("diagnostics-panel")).toContainText("junction");
   await expect(page.getByTestId("diagnostics-panel")).toContainText("mixed.md#architecture");
-  await captureSkippedDiagnosticTheme(page, artifactPath, "dark");
+  await page.screenshot({ path: resolve(artifactPath, "architecture-junction-collision-diagnostic.png"), fullPage: true });
   await page.keyboard.press("Escape");
-  await page.getByTestId("theme-toggle").click();
-  await page.getByTestId("diagnostics-trigger").click();
-  await expect(page.getByTestId("diagnostics-panel")).toBeVisible();
-  await captureSkippedDiagnosticTheme(page, artifactPath, "light");
-  await page.keyboard.press("Escape");
-  await page.getByTestId("theme-toggle").click();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId("diagnostics-panel")).toHaveCount(0);
 }
 
 async function assertMixedMarkdownRoutes(page: Page, baseUrl: string, artifactPath: string): Promise<void> {
@@ -169,12 +149,8 @@ async function assertMixedFlowchartRoute(page: Page, baseUrl: string, artifactPa
   await expect(start.locator("rect:not(.label-container)")).toBeAttached();
   await expect(svg.locator("path.flowchart-link")).toHaveCount(1);
   await writeFile(resolve(artifactPath, "mixed-flowchart-rendered-dom.html"), await svg.evaluate((element) => element.outerHTML));
-  await page.screenshot({ path: resolve(artifactPath, "mixed-flowchart-dark.png"), fullPage: true });
-  await page.getByTestId("theme-toggle").click();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-  await page.screenshot({ path: resolve(artifactPath, "mixed-flowchart-light.png"), fullPage: true });
+  await page.screenshot({ path: resolve(artifactPath, "mixed-flowchart.png"), fullPage: true });
   await page.reload();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
   await expect(page.getByTestId("diagram-container").locator("svg g.node").filter({ hasText: "Start" })).toHaveAttribute("data-focus-state", "focused");
 }
 
@@ -186,18 +162,9 @@ async function assertRawArchitectureRoute(page: Page, baseUrl: string, artifactP
   await page.getByTestId("next-button").click();
   await expect(svg.locator('[data-node-id="service-ok"][data-focus-state="focused"]')).toHaveCount(1);
   await writeFile(resolve(artifactPath, "ok-architecture-rendered-dom.html"), await svg.evaluate((element) => element.outerHTML));
-  await page.screenshot({ path: resolve(artifactPath, "ok-architecture-light.png"), fullPage: true });
-  await page.getByTestId("theme-toggle").click();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-  await page.screenshot({ path: resolve(artifactPath, "ok-architecture-dark.png"), fullPage: true });
+  await page.screenshot({ path: resolve(artifactPath, "ok-architecture.png"), fullPage: true });
   await page.reload();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByTestId("diagram-container").locator('svg [data-node-id="service-ok"][data-focus-state="focused"]')).toHaveCount(1);
-}
-
-async function captureSkippedDiagnosticTheme(page: Page, artifactPath: string, theme: string): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", theme);
-  await page.screenshot({ path: resolve(artifactPath, `architecture-junction-collision-diagnostic-${theme}.png`), fullPage: true });
 }
 
 async function assertEmptyGroupRenders(page: Page, baseUrl: string, artifactPath: string): Promise<void> {
@@ -212,9 +179,8 @@ async function assertEmptyGroupRenders(page: Page, baseUrl: string, artifactPath
   await page.screenshot({ path: resolve(artifactPath, "architecture-empty-group-focused.png"), fullPage: true });
 }
 
-async function captureHyphenatedGroup(page: Page, artifactPath: string, theme: string): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", theme);
+async function captureHyphenatedGroup(page: Page, artifactPath: string): Promise<void> {
   const target = page.locator('[data-node-id="group-aa-bb"][data-focus-state="focused"]').first();
   await expect(target).toBeVisible();
-  await page.screenshot({ path: resolve(artifactPath, `architecture-hyphenated-group-${theme}.png`), fullPage: true });
+  await page.screenshot({ path: resolve(artifactPath, `architecture-hyphenated-group.png`), fullPage: true });
 }

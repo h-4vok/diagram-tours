@@ -16,6 +16,16 @@ export function annotateC4Elements(container: HTMLElement, elements: DiagramElem
     shapes: Array.from(container.querySelectorAll<RenderedDiagramElement>(".person-man"))
   };
   elements.forEach((element) => annotateC4Element(element, context));
+  centerC4KindLabels(container);
+}
+
+/* Mermaid squeezes "<<person>>" into a width it knows only for its own font. */
+function centerC4KindLabels(container: HTMLElement): void {
+  container.querySelectorAll("text[textLength]").forEach((label) => {
+    label.setAttribute("x", String(Number(label.getAttribute("x")) + Number(label.getAttribute("textLength")) / 2));
+    label.setAttribute("text-anchor", "middle");
+    label.removeAttribute("textLength");
+  });
 }
 
 function annotateC4Element(element: DiagramElement, context: {

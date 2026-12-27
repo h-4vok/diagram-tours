@@ -16,6 +16,8 @@ Object.defineProperty(window, "matchMedia", {
   })
 });
 
+Element.prototype.scrollIntoView = () => {};
+
 afterEach(() => {
   cleanup();
 });

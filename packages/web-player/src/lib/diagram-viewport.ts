@@ -2,7 +2,7 @@ import type { FocusGroup } from "$lib/focus-group";
 
 const MIN_SCROLL_DELTA = 8;
 const VIEWPORT_FOCUS_X_RATIO = 0.5;
-const VIEWPORT_FOCUS_Y_RATIO = 0.38;
+const VIEWPORT_FOCUS_Y_RATIO = 0.5;
 
 export interface DiagramNodeRect {
   left: number;
@@ -339,8 +339,9 @@ function hasFiniteOrigin(rect: DiagramNodeRect): boolean {
   return Number.isFinite(rect.left) && Number.isFinite(rect.top);
 }
 
+/* A straight connector has no height or no width, but it still has a place. */
 function hasFiniteSize(rect: DiagramNodeRect): boolean {
-  return isFinitePositive(rect.width) && isFinitePositive(rect.height);
+  return isFinitePositive(rect.width + rect.height);
 }
 
 function sanitizeFiniteValue(value: number): number {

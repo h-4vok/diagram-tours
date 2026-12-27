@@ -17,7 +17,7 @@ describe("diagram viewport helpers", () => {
     ).toEqual({
       mode: "focus",
       scrollLeft: 160,
-      scrollTop: 118
+      scrollTop: 70
     });
   });
 
@@ -40,7 +40,7 @@ describe("diagram viewport helpers", () => {
     expect(forwardInstruction).toEqual({
       mode: "focus",
       scrollLeft: 10,
-      scrollTop: 93
+      scrollTop: 45
     });
     expect(reversedInstruction).toEqual(forwardInstruction);
   });
@@ -54,12 +54,21 @@ describe("diagram viewport helpers", () => {
 
     expect(
       createViewportInstruction({
-        focusedNodeRects: [createNodeRect({ height: 40, left: 200, top: 120, width: 0 })],
+        focusedNodeRects: [createNodeRect({ height: 0, left: 200, top: 120, width: 0 })],
         metrics: createMetrics()
       })
     ).toEqual({
       mode: "preserve"
     });
+  });
+
+  it("centers a straight connector, which has a length but no height", () => {
+    expect(
+      createViewportInstruction({
+        focusedNodeRects: [createNodeRect({ height: 0, left: 420, top: 270, width: 80 })],
+        metrics: createMetrics()
+      })
+    ).toEqual({ mode: "focus", scrollLeft: 160, scrollTop: 70 });
   });
 
   it("creates a centered overview scroll position for zoom-to-fit", () => {
@@ -131,7 +140,7 @@ describe("diagram viewport helpers", () => {
 
     expect(readScrollPosition(fixture.container)).toEqual({
       scrollLeft: 340,
-      scrollTop: 318
+      scrollTop: 270
     });
   });
 
@@ -154,7 +163,7 @@ describe("diagram viewport helpers", () => {
     setStageMarkup(fixture, '<svg></svg><div data-node-id="focus"></div>');
     mockStageRect(fixture, { height: 960, left: 0, top: 0, width: 1180 });
     mockElementRect(fixture, "svg", { height: 720, left: 130, top: 120, width: 920 });
-    mockNodeRect(fixture, "focus", { height: 0, left: 200, top: 200, width: 40 });
+    mockNodeRect(fixture, "focus", { height: 0, left: 200, top: 200, width: 0 });
 
     focusDiagramViewport({
       container: fixture.container,
@@ -190,7 +199,7 @@ describe("diagram viewport helpers", () => {
 
     expect(readScrollPosition(fixture.container)).toEqual({
       scrollLeft: 340,
-      scrollTop: 318
+      scrollTop: 270
     });
   });
 
@@ -268,7 +277,7 @@ describe("diagram viewport helpers", () => {
 
     expect(readScrollPosition(fixture.container)).toEqual({
       scrollLeft: 340,
-      scrollTop: 318
+      scrollTop: 270
     });
   });
 
@@ -346,7 +355,7 @@ describe("diagram viewport helpers", () => {
 
     expect(readScrollPosition(fixture.container)).toEqual({
       scrollLeft: 340,
-      scrollTop: 318
+      scrollTop: 270
     });
   });
 
@@ -404,7 +413,7 @@ describe("diagram viewport helpers", () => {
 
     expect(readScrollPosition(fixture.container)).toEqual({
       scrollLeft: 340,
-      scrollTop: 318
+      scrollTop: 270
     });
 
     assignScrollPosition(fixture.container, { scrollLeft: 21, scrollTop: 19 });

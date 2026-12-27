@@ -81,5 +81,10 @@
     />
   {/key}
 {:else}
-  <p>No tours found.</p>
+  <section class="message-page">
+    <h1>No tours found</h1>
+    <p class="message-page__detail">
+      Add a Mermaid file, a Markdown file with a Mermaid block, or a *.tour.yaml file, then build again.
+    </p>
+  </section>
 {/if}

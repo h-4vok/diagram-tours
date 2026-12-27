@@ -1,0 +1,403 @@
+/* stylelint-disable no-descending-specificity -- the sections target different diagram types, not the same elements. */
+
+/*
+ * Shared contract for every diagram type. At rest: white shapes, grey lines, black text.
+ * Dimmed elements recede by color, never by opacity, so their text keeps its contrast.
+ * Mermaid ships id-scoped rules inside each SVG, hence the !important declarations.
+ */
+.diagram {
+  --shape-fill: var(--color-node-base-fill);
+  --shape-stroke: var(--color-node-base-stroke);
+  --shape-stroke-width: 1.5px;
+  --shape-text: var(--color-node-base-text);
+  --group-fill: rgb(17 17 17 / 4%);
+}
+
+.diagram [data-diagram-element-id] {
+  transition: fill 160ms ease, stroke 160ms ease;
+}
+
+.diagram :is(foreignObject, [class~="nodeLabel"], [class~="edgeLabel"], [class~="nodeLabel"] p, text, tspan) {
+  font-weight: 600 !important;
+}
+
+.diagram foreignObject {
+  overflow: visible;
+}
+
+/* Focus state picks the colors; the rules after it only paint them. */
+.diagram [data-focus-state="dimmed"] {
+  --shape-fill: var(--color-node-base-fill);
+  --shape-stroke: var(--color-node-dim-stroke);
+  --shape-stroke-width: 1.5px;
+  --shape-text: var(--color-node-dim-text);
+}
+
+.diagram :is([data-requirement-context="true"], [data-focus-endpoint]) {
+  --shape-stroke: var(--color-node-focus-stroke);
+  --shape-text: var(--color-node-base-text);
+}
+
+.diagram [data-focus-state="focused"],
+.diagram [data-focus-state="focused"] [data-focus-state="dimmed"] {
+  --shape-fill: var(--color-node-focus-fill);
+  --shape-stroke: var(--color-node-focus-stroke);
+  --shape-stroke-width: var(--focus-stroke-width);
+  --shape-text: var(--color-node-focus-text);
+}
+
+.diagram :is([data-step-target="true"]:hover, [data-step-target-active="true"]) {
+  --shape-stroke: var(--color-node-hover-stroke);
+  --shape-text: var(--color-node-hover-text);
+
+  cursor: pointer;
+}
+
+.diagram :is([data-step-target="true"]:hover, [data-step-target-active="true"]):not([data-focus-state="focused"]) {
+  --shape-fill: var(--color-node-hover-fill);
+}
+
+/* Shapes: nodes, states, participants. */
+.diagram :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"], [data-diagram-element-kind="junction"]):is(rect, path, polygon, circle, ellipse):not([fill="none"]),
+.diagram :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"], [data-diagram-element-kind="junction"]) :is(rect, path, polygon, circle, ellipse):not([fill="none"], [fill="transparent"], .icon-shape svg *) {
+  fill: var(--shape-fill) !important;
+  stroke: var(--shape-stroke) !important;
+  stroke-width: var(--shape-stroke-width) !important;
+}
+
+.diagram :is([data-diagram-element-kind="node"], [data-diagram-element-kind="state"], [data-diagram-element-kind="participant"]) :is(path[fill="none"], line) {
+  fill: none !important;
+  stroke: var(--shape-stroke) !important;
+  stroke-width: var(--shape-stroke-width) !important;
+}
+
+.diagram [data-diagram-element-id]:is(text, tspan),
+.diagram [data-diagram-element-id] :is(text, tspan) {
+  fill: var(--shape-text) !important;
+  stroke: none !important;
+}
+
+.diagram [data-diagram-element-id]:is(foreignObject, div, span),
+.diagram [data-diagram-element-id] :is(foreignObject, div, span, p) {
+  color: var(--shape-text) !important;
+}
+
+.diagram [data-focus-state="focused"]:is(text, tspan),
+.diagram [data-focus-state="focused"] :is(foreignObject, [class~="nodeLabel"], [class~="edgeLabel"], [class~="nodeLabel"] p, text, tspan),
+.diagram [data-focus-state="focused"] ~ text.actor,
+.diagram [data-focus-state="focused"] ~ text.actor tspan {
+  font-weight: 800 !important;
+}
+
+/* An author's own class or style colors stay; focus wraps them in a yellow and black ring. */
+.diagram [data-focus-state="focused"] > :is(rect, path, polygon, circle, ellipse)[style*="!important"],
+.diagram [data-focus-state="focused"]:is(rect, path)[style*="!important"] {
+  filter:
+    drop-shadow(3px 0 0 var(--color-node-focus-fill))
+    drop-shadow(-3px 0 0 var(--color-node-focus-fill))
+    drop-shadow(0 3px 0 var(--color-node-focus-fill))
+    drop-shadow(0 -3px 0 var(--color-node-focus-fill))
+    drop-shadow(2.5px 0 0 var(--color-node-focus-stroke))
+    drop-shadow(-2.5px 0 0 var(--color-node-focus-stroke))
+    drop-shadow(0 2.5px 0 var(--color-node-focus-stroke))
+    drop-shadow(0 -2.5px 0 var(--color-node-focus-stroke));
+}
+
+/* Groups hold other elements, so focus marks their border and name and only tints the area. */
+.diagram [data-focus-state="focused"][data-diagram-element-kind="group"],
+.diagram .statediagram-cluster[data-focus-state="focused"] {
+  --group-fill: color-mix(in srgb, var(--color-node-focus-fill) 22%, transparent);
+}
+
+.diagram .cluster rect,
+.diagram .statediagram-cluster[data-diagram-element-kind] :is(.outer, .inner):is(rect),
+.diagram rect[data-diagram-element-kind="group"],
+.diagram [data-diagram-element-kind="group"] > rect {
+  fill: var(--group-fill) !important;
+  stroke: var(--shape-stroke) !important;
+  stroke-width: var(--shape-stroke-width) !important;
+}
+
+/* A plate keeps the name readable over whatever color the author gave the group. */
+.diagram .cluster-label div {
+  background: var(--color-edge-label-bg);
+  box-shadow: 0 0 0 0.2rem var(--color-edge-label-bg);
+}
+
+.diagram .cluster-label div:not(:has(p:not(:empty))) {
+  display: none !important;
+}
+
+.diagram [data-focus-state="focused"][data-diagram-element-kind="group"] div,
+.diagram .statediagram-cluster[data-focus-state="focused"] .cluster-label div {
+  background: var(--color-node-focus-fill);
+  box-shadow: 0 0 0 0.3rem var(--color-node-focus-fill);
+}
+
+/* Connectors. */
+.diagram :is(.flowchart-link, .transition, .relation, [class~="relationshipLine"], [class~="messageLine0"], [class~="messageLine1"]) {
+  fill: none !important;
+  stroke-width: 2px !important;
+}
+
+.diagram [data-connector-state="context"][data-connector-role="flow"],
+.diagram [data-focus-state="dimmed"]:is(line, path, polyline):not([data-diagram-element-auxiliary], [data-connector-state="active"]):is([data-diagram-element-kind="transition"], [data-diagram-element-kind="relationship"], [data-diagram-element-kind="message"]) {
+  stroke: var(--color-node-dim-stroke) !important;
+}
+
+/* These markers are shared between connectors, so they take the color of the line that uses them. */
+.diagram :is([class~="erDiagram"], [class~="requirementDiagram"], [class~="classDiagram"]) marker :is(path, circle, line) {
+  stroke: context-stroke !important;
+  stroke-width: 2px !important;
+}
+
+.diagram .statediagram marker path {
+  fill: context-stroke !important;
+  stroke: context-stroke !important;
+}
+
+.diagram marker:is([data-connector-state="context"], [data-focus-state="dimmed"]) :is(path, circle) {
+  fill: var(--color-node-dim-stroke) !important;
+  stroke: var(--color-node-dim-stroke) !important;
+}
+
+.diagram [data-connector-state="active"][data-connector-role="flow"],
+.diagram [data-focus-state="focused"]:is(path, line, polyline):not([data-diagram-element-auxiliary]):is([data-diagram-element-kind="transition"], [data-diagram-element-kind="relationship"], [data-diagram-element-kind="message"]) {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: var(--focus-connector-width) !important;
+}
+
+/* A light casing keeps the black line visible on author-coloured dark groups. */
+.diagram .flowchart-link[data-focus-state="focused"],
+.diagram .flowchart-link[data-connector-state="active"] {
+  filter:
+    drop-shadow(1.5px 0 0 var(--paper))
+    drop-shadow(-1.5px 0 0 var(--paper))
+    drop-shadow(0 1.5px 0 var(--paper))
+    drop-shadow(0 -1.5px 0 var(--paper));
+}
+
+.diagram .architecture-edges [data-focus-state="dimmed"] .edge {
+  stroke: var(--color-node-dim-stroke) !important;
+}
+
+.diagram .architecture-edges [data-focus-state="dimmed"] .arrow {
+  fill: var(--color-node-dim-stroke) !important;
+}
+
+.diagram .architecture-edges [data-focus-state="focused"] .edge,
+.diagram [aria-roledescription="zenuml"] [data-focus-state="focused"] :is(.message-line, .return-line) {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: var(--focus-connector-width) !important;
+}
+
+.diagram .architecture-edges [data-focus-state="focused"] .arrow {
+  fill: var(--color-node-focus-stroke) !important;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 6px !important;
+}
+
+.diagram marker:is([data-connector-state="active"], [data-focus-state="focused"]) {
+  overflow: visible;
+}
+
+.diagram marker:is([data-connector-state="active"], [data-focus-state="focused"]) :is(path, circle) {
+  fill: var(--color-node-focus-stroke) !important;
+  stroke: var(--color-node-focus-stroke) !important;
+  transform: scale(1.7);
+  transform-origin: 10px 5px;
+}
+
+/* Connector labels. */
+.diagram [class~="edgeLabel"] :is(div, p, span) {
+  background: transparent !important;
+}
+
+.diagram [class~="edgeLabel"] :is(foreignObject, div, span, p) {
+  color: var(--color-edge-label-text) !important;
+}
+
+.diagram [class~="edgeLabel"] div:has(p) {
+  background: var(--color-edge-label-bg) !important;
+}
+
+.diagram [class~="edgeLabel"]:is([data-connector-state="active"], [data-focus-state="focused"], :has([data-focus-state="focused"])) div:has(p) {
+  background: var(--color-node-focus-fill) !important;
+  box-shadow: 0 0 0 0.25rem var(--color-node-focus-fill), 0 0 0 calc(0.25rem + 2.5px) var(--color-node-focus-stroke);
+}
+
+.diagram [class~="edgeLabel"]:is([data-connector-state="active"], [data-focus-state="focused"], :has([data-focus-state="focused"])) :is(foreignObject, div, span, p) {
+  color: var(--color-node-focus-text) !important;
+  font-weight: 800 !important;
+}
+
+.diagram .label-plate {
+  display: none;
+}
+
+.diagram .node-labels .label-plate {
+  display: inline;
+  fill: #fff;
+}
+
+.diagram .label-plate[data-focus-state="focused"] {
+  display: inline;
+  fill: var(--color-node-focus-fill);
+  stroke: var(--color-node-focus-stroke);
+  stroke-width: 2.5px;
+}
+
+.diagram [aria-roledescription="c4"] .label-plate[data-focus-state="focused"] {
+  stroke: none;
+}
+
+/* Rows inside a class or entity can be focused on their own. */
+.diagram .node [data-focus-state="focused"] [class~="nodeLabel"] {
+  background: var(--color-node-focus-fill);
+  box-shadow: 0 0 0 0.2rem var(--color-node-focus-fill);
+}
+
+/* Braces have no area to fill and icons keep their name outside the shape, so the name itself is marked. */
+.diagram :is(.node, .icon-shape, .image-shape)[data-focus-state="focused"] :is(g.text + .label p, [class~="labelBkg"] p) {
+  background: var(--color-node-focus-fill) !important;
+  box-shadow: 0 0 0 0.2rem var(--color-node-focus-fill);
+}
+
+/* Shapes without a name are tiny: a full focus stroke would hide their fill. */
+.diagram .node[data-focus-state="focused"]:not(:has(.label)) {
+  --shape-stroke-width: 2.5px;
+}
+
+/* The warning class is part of the authoring contract. */
+.diagram .warning:not([data-focus-state="focused"]) {
+  --shape-fill: var(--node-warning-fill);
+  --shape-stroke: var(--node-warning-text);
+  --shape-text: var(--node-warning-text);
+}
+
+/* Sequence. */
+.diagram [data-focus-endpoint]:not([data-focus-state="focused"]) {
+  --shape-fill: var(--ink);
+}
+
+.diagram rect[data-focus-endpoint]:not([data-focus-state="focused"]) ~ text.actor,
+.diagram rect[data-focus-endpoint]:not([data-focus-state="focused"]) ~ text.actor tspan {
+  fill: #fff !important;
+}
+
+.diagram rect[data-focus-state="dimmed"]:not([data-focus-endpoint], [data-step-target]:hover) ~ text.actor,
+.diagram rect[data-focus-state="dimmed"]:not([data-focus-endpoint], [data-step-target]:hover) ~ text.actor tspan {
+  fill: var(--color-node-dim-text) !important;
+}
+
+/* Text that no step can focus must not stay louder than the dimmed messages around it. */
+.diagram svg:has([data-focus-state="focused"]) :is([class~="messageText"], [class~="loopText"], [class~="loopText"] tspan, [class~="noteText"], [class~="noteText"] tspan):not([data-diagram-element-id]) {
+  fill: var(--color-node-dim-text) !important;
+  font-weight: 600 !important;
+}
+
+.diagram .actor-line {
+  stroke: var(--rule-strong) !important;
+  stroke-width: 2px !important;
+}
+
+.diagram .note {
+  fill: #e1e4e2 !important;
+  stroke: var(--rule-strong) !important;
+}
+
+.diagram :is([class~="loopLine"], [class~="labelBox"]) {
+  stroke: var(--rule-strong) !important;
+  stroke-width: 1.5px !important;
+}
+
+.diagram #sequencenumber circle {
+  fill: var(--text-secondary) !important;
+}
+
+.diagram .statediagram-note :is(rect, path):not([fill="none"]) {
+  fill: #e1e4e2 !important;
+}
+
+.diagram .statediagram-note path[fill="none"] {
+  stroke: var(--rule-strong) !important;
+}
+
+/* C4: the kind is written in each box, so its fixed blues give way to the shared colors. */
+.diagram [aria-roledescription="c4"] text {
+  font-family: inherit !important;
+}
+
+.diagram [aria-roledescription="c4"] text[data-diagram-element-kind="relationship"]:not([data-focus-state="focused"]) {
+  paint-order: stroke;
+  stroke: var(--bg-base) !important;
+  stroke-width: 5px;
+}
+
+.diagram .person-man rect[fill="#999999"] {
+  fill: color-mix(in srgb, var(--shape-fill) 88%, var(--ink)) !important;
+}
+
+.diagram .person-man image {
+  filter: grayscale(1) contrast(2.2);
+}
+
+/* ZenUML draws the pieces of a condition side by side, so its text may not grow in focus. */
+.diagram [aria-roledescription="zenuml"] text {
+  font-family: "Overpass Variable", sans-serif;
+  opacity: 1;
+}
+
+.diagram [aria-roledescription="zenuml"] .fragment-condition {
+  font-weight: 600 !important;
+}
+
+.diagram .fragment:has(> [data-focus-state="focused"]) > .fragment-border {
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: var(--focus-stroke-width);
+}
+
+/* Architecture and C4 paint their groups over the elements inside, so those stay transparent. */
+.diagram :is(.architecture-groups, [aria-roledescription="c4"]),
+.diagram :is(.architecture-groups, [aria-roledescription="c4"]) [data-focus-state] {
+  --group-fill: transparent;
+}
+
+.diagram .architecture-junction rect:not([data-focus-state="focused"]) {
+  stroke: none !important;
+}
+
+/* Architecture icons read as pictograms: white on black, black on yellow when focused. */
+.diagram :is(.architecture-service, .architecture-groups) svg rect:first-child {
+  fill: var(--color-node-dim-text) !important;
+  stroke: none !important;
+}
+
+.diagram :is(.architecture-service, .architecture-groups [data-diagram-element-id])[data-focus-state="focused"] svg rect:first-child {
+  fill: var(--color-node-focus-fill) !important;
+  stroke: var(--color-node-focus-stroke) !important;
+  stroke-width: 8px !important;
+}
+
+.diagram [data-focus-state="focused"] svg [style*="stroke: #fff"] {
+  stroke: var(--color-node-focus-stroke) !important;
+}
+
+.diagram [data-focus-state="focused"] svg [style*="fill: #fff"] {
+  fill: var(--color-node-focus-stroke) !important;
+}
+
+/* Sankey: series colors come from the chart palette. */
+.diagram [aria-roledescription="sankey"] .node:not([data-focus-state="focused"]) rect {
+  fill: var(--series-color) !important;
+  stroke: none !important;
+}
+
+.diagram .links .link {
+  mix-blend-mode: normal !important;
+}
+
+/* Requirement boxes are measured at 700 whatever the theme asks for. */
+.diagram [class~="requirementDiagram"] [data-focus-state="focused"] :is([class~="nodeLabel"], [class~="nodeLabel"] p) {
+  font-weight: 700 !important;
+}
