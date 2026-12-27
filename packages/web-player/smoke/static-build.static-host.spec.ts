@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -36,10 +36,10 @@ test("build output works on a generic static host", async ({ page }) => {
     await expect(page.getByTestId("diagram-stage-inner").getByText("Traffic Router")).toBeVisible();
     await expect(page.getByText("Step 2 of 6")).toBeVisible();
     expect(requests.filter((url) => !isStaticRequest(url, server.baseUrl))).toEqual([]);
-    server.process.kill();
+    stopStaticServer(server.process);
     await assertFileUrlBehavior(page, output);
   } finally {
-    server.process.kill();
+    stopStaticServer(server.process);
     await rm(tempRoot, { recursive: true, force: true });
   }
 });
@@ -54,6 +54,16 @@ async function startStaticServer(directory: string): Promise<{ baseUrl: string; 
   return { baseUrl, process: child };
 }
 
+// On Windows, killing the shell leaves the `serve` process it started running, so stop the whole tree.
+function stopStaticServer(server: ChildProcess): void {
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"], { stdio: "ignore" });
+    return;
+  }
+
+  server.kill();
+}
+
 async function assertFileUrlBehavior(page: Page, output: string): Promise<void> {
   const errors: string[] = [];
   page.on("console", (message) => {
@@ -62,7 +72,7 @@ async function assertFileUrlBehavior(page: Page, output: string): Promise<void> 
     }
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(pathToFileURL(resolve(output, "index.html")).href);
+  await page.goto(`${pathToFileURL(resolve(output, "index.html")).href}#/docs/authoring-guide/example-fixtures`);
   await expect(page.getByText("Example Fixtures").first()).toBeVisible();
   try {
     await page.getByRole("button", { name: "Next step" }).click({ timeout: 5000 });
