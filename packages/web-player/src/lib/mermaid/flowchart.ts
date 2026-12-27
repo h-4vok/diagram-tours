@@ -27,7 +27,7 @@ export function annotateFlowchartElements(container: HTMLElement, elements: Diag
   });
 
   elements.filter((element) => element.kind === "node").forEach((element) => {
-    const renderedElement = container.querySelector<RenderedDiagramElement>(`.${createNodeClass(element.id)}`);
+    const renderedElement = readFlowchartNode(container, element.id);
 
     if (renderedElement === null) {
       return;
@@ -40,6 +40,13 @@ export function annotateFlowchartElements(container: HTMLElement, elements: Diag
   transitions.forEach((transition) => {
     annotateFlowchartTransition(container, transition, transitions);
   });
+}
+
+// Mermaid icon shapes ignore `class` statements, so they are matched by their DOM id.
+function readFlowchartNode(container: HTMLElement, id: string): RenderedDiagramElement | null {
+  return container.querySelector<RenderedDiagramElement>(
+    `.${createNodeClass(id)}, g.icon-shape[id*="flowchart-${id}-"]`
+  );
 }
 
 function readFlowchartCluster(

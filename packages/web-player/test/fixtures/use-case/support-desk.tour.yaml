@@ -1,0 +1,11 @@
+version: 1
+title: Support desk use cases
+diagram: ./support-desk.mmd
+
+steps:
+  - focus: [group-desk]
+    text: "{{customer}} and {{agent}} stay outside {{group-desk}}."
+  - focus: [customer, transition-customer-to-raise-unlabeled, raise]
+    text: "{{transition-customer-to-raise-unlabeled}}"
+  - focus: [agent, transition-resolve-to-raise-include, resolve]
+    text: "{{resolve}} includes {{raise}}."

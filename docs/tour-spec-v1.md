@@ -356,6 +356,8 @@ Each Mermaid fence in a Markdown diagram is an independent discovered source. A 
 
 Deployment and cloud tours reuse these keys or the existing Flowchart source-node, `group-<id>`, and `transition-<source>-to-<target>-<label|unlabeled>` keys. Provider names and colors, icons, `classDef`/`class`, `style`, and `linkStyle` remain styling metadata, not identity. Mermaid 11.13.0 `architecture-beta` supports registered icons only and has no native tooltips; its `<-->` edge group contains two sibling arrow polygons. In Flowcharts, `<-->` renders one link path with both `marker-start` and `marker-end`; each references rendered SVG marker geometry. See the [`architecture-beta cloud tour`](../examples/architecture/cloud-deployment.tour.yaml) and the [`styled Flowchart cloud tour`](../examples/flowchart/cloud-deployment.tour.yaml).
 
+Use case diagrams are Mermaid Flowcharts and use the `flowchart` type and keys: actors and use cases by node ID (including icon shapes such as `@{ icon: "fa:user" }`), the system boundary by `group-<id>`, and associations by `transition-<source>-to-<target>-<label|unlabeled>`. Actor icons are not separate targets. Displayed labels drop wrapping quotes, `<br/>`, and inline `fa:fa-*` icon tokens. Mermaid 11.13.0 cannot render the `(-Label-)` ellipse shape. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
+
 The `focus` field is semantic, not a strict UI instruction.
 
 The contract says which diagram elements matter for a step. The player decides how to render that meaning.

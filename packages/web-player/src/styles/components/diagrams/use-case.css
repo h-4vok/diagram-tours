@@ -1,0 +1,47 @@
+/* Icon-backed actors (Mermaid icon shapes): the outline path sits above the label, so it must never be filled. */
+.diagram g.icon-shape > g:nth-child(3) > path {
+  fill: none !important;
+  stroke: none !important;
+}
+
+.diagram g.icon-shape [class~="nodeLabel"],
+.diagram g.icon-shape [class~="nodeLabel"] p {
+  background: transparent !important;
+  color: var(--color-node-base-text) !important;
+}
+
+.diagram g.icon-shape svg :is(circle, path) {
+  fill: var(--color-node-base-text) !important;
+  stroke: none !important;
+}
+
+/* Mermaid's outline path is open on one side, so the focus border is drawn on the group instead. */
+.diagram g.icon-shape[data-focus-state="focused"] {
+  outline: 4px solid var(--color-node-focus-stroke);
+  outline-offset: 6px;
+}
+
+.diagram g.icon-shape[data-focus-state="focused"] > g:first-child > path {
+  fill: var(--color-node-focus-fill) !important;
+  stroke: none !important;
+}
+
+.diagram g.icon-shape[data-focus-state="focused"] svg :is(circle, path) {
+  fill: var(--color-node-focus-stroke) !important;
+  stroke: none !important;
+}
+
+.diagram g.icon-shape[data-focus-state="focused"] [class~="nodeLabel"] p {
+  background: var(--color-node-focus-fill) !important;
+  color: var(--color-node-focus-text) !important;
+  font-weight: 700;
+}
+
+.diagram g.icon-shape foreignObject {
+  overflow: visible;
+}
+
+/* The group is already faded when dimmed; fading its children again makes actors disappear. */
+.diagram g.icon-shape[data-focus-state="dimmed"] :is(circle, path, foreignObject) {
+  opacity: 1 !important;
+}

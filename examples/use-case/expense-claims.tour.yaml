@@ -1,0 +1,21 @@
+version: 1
+title: Expense claims use cases
+diagram: ./expense-claims.mmd
+
+steps:
+  - focus: []
+    text: Who can do what with an expense claim, from submission to money in the employee's account.
+  - focus: [group-expenses]
+    text: Everything inside the {{group-expenses}} boundary is ours to build. The people and the bank are outside it.
+  - focus: [employee, transition-employee-to-submit-unlabeled, submit]
+    text: A claim starts with the {{employee}}. Nothing enters the system unless someone chooses to {{submit}}.
+  - focus: [transition-submit-to-receipt-include, receipt]
+    text: Include means mandatory. A claim without a receipt is rejected before any person sees it.
+  - focus: [manager, approve]
+    text: The {{manager}} decides whether the spend was justified. This is the only business judgement in the flow.
+  - focus: [escalate, transition-escalate-to-approve-extend]
+    text: Extend means conditional. Only claims above the policy limit add this second sign-off step.
+  - focus: [finance, transition-approve-to-finance-unlabeled, transition-reimburse-to-finance-unlabeled]
+    text: The {{finance}} takes part twice, co-signing approvals and releasing payments, so watch for segregation of duties.
+  - focus: [reimburse, transition-reimburse-to-bank-unlabeled, bank]
+    text: Money leaves through an external provider. A failure here must be retried without paying the claim twice.

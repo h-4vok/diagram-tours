@@ -7,6 +7,7 @@ import { annotateC4Elements } from "./mermaid/c4";
 import { annotateClassElements } from "./mermaid/class";
 import { annotateEntityRelationshipElements } from "./mermaid/entity-relationship";
 import { annotateFlowchartElements } from "./mermaid/flowchart";
+import { ICON_PACKS } from "./mermaid/icon-packs";
 import {
   annotateConnectorLabels,
   annotateFlowchartConnectors,
@@ -154,6 +155,7 @@ async function loadMermaid(): Promise<MermaidModule> {
 async function loadMermaidWithZenUml(): Promise<MermaidModule> {
   const [mermaid, zenuml] = await Promise.all([import("mermaid"), import("@mermaid-js/mermaid-zenuml")]);
   await mermaid.default.registerExternalDiagrams([zenuml.default]);
+  mermaid.default.registerIconPacks(ICON_PACKS);
   return mermaid as MermaidModule;
 }
 

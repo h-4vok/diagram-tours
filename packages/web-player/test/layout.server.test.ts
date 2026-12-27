@@ -48,6 +48,7 @@ describe("+layout.server", () => {
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
+      "use-case/expense-claims",
       "xychart/support-response",
       "zenuml/checkout-zenuml"
     ]);
@@ -82,6 +83,7 @@ describe("+layout.server", () => {
       "Interview Offers Pipeline",
       "Order Sequence",
       "Review Lifecycle",
+      "Expense claims use cases",
       "How support got its response time back",
       "Checkout with inventory reservation"
     ]);

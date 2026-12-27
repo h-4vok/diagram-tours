@@ -432,6 +432,30 @@ Mermaid `architecture-beta` uses source-ID keys: `service-<id>`, `group-<id>`, a
 
 Each Mermaid fence in a Markdown file is discovered as an independent diagram source. If one Architecture fence has a renderer ID collision, that block is listed as a skipped diagnostic using its heading fragment; valid sibling fences and other diagram files remain in the collection.
 
+## Use Case Diagrams
+
+Mermaid has no use case keyword: author them as a `flowchart LR`. They reuse the Flowchart focus keys.
+
+```text
+flowchart LR
+  employee@{ icon: "fa:user", label: "Employee", pos: "b" }
+  subgraph expenses[Expense Management System]
+    submit([Submit claim])
+    receipt([Attach receipt])
+  end
+  employee --- submit
+  submit -.->|include| receipt
+```
+
+| Element | Author it as | Focus key |
+| --- | --- | --- |
+| Actor | `@{ icon: "fa:user", ... }` or `actor["fa:fa-user Name"]` | node ID, `employee` |
+| Use case | stadium `uc([Label])` | node ID, `submit` |
+| System boundary | `subgraph id[Title]` | `group-<id>`, `group-expenses` |
+| Association, include, extend | link, optionally labelled | `transition-<source>-to-<target>-<label or unlabeled>` |
+
+Only the `fa:user` actor icon is bundled; other icon names render as `?`. Icons and `<<include>>` styling are part of their node or link, not separate targets. Mermaid 11.13.0 cannot render the ellipse syntax `(-Label-)`, so use stadium nodes. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
+
 ## Deployment and Cloud Diagrams
 
 Deployment tours reuse the existing keys for `architecture-beta` or a styled Flowchart; cloud providers, regions, networks, subnets, compute, and data stores do not add another focus-key system. Use [`examples/architecture/cloud-deployment.tour.yaml`](../examples/architecture/cloud-deployment.tour.yaml) or [`examples/flowchart/cloud-deployment.tour.yaml`](../examples/flowchart/cloud-deployment.tour.yaml) as starting points. Both tours keep duplicate database labels distinct by source ID and show one-way and bidirectional routes.

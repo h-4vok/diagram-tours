@@ -333,7 +333,7 @@ function readFlowchartEndpointIds(group: string): string[] {
 
 function readFlowchartMatchLabel(match: RegExpMatchArray): string | null {
   const capture = match.slice(4, 7).find(Boolean);
-  const label = capture ? stripFlowchartTransitionQuotes(capture.trim()) : "";
+  const label = capture ? cleanFlowchartLabel(capture) : "";
   return label.length > 0 ? label : null;
 }
 
@@ -357,8 +357,14 @@ function createFlowchartRenderId(input: FlowchartLinkDraft, renderIndex: number)
   return `L_${input.sourceId}_${input.targetId}_${renderIndex}`;
 }
 
-function stripFlowchartTransitionQuotes(label: string): string {
-  return label.replace(/^(['"])(.*)\1$/u, "$2").trim();
+// Labels are shown as plain text, so drop wrapping quotes, line breaks and inline icon tokens.
+function cleanFlowchartLabel(label: string): string {
+  return label
+    .trim()
+    .replace(/^(['"])(.*)\1$/u, "$2")
+    .replace(/<br\s*\/?>|\bfa[bklrs]?:fa-[\w-]+/giu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
 }
 
 function createFlowchartTransition(
@@ -531,7 +537,7 @@ function registerFlowchartElement(
   elements.set(draft.id, {
     id: draft.id,
     kind: "node",
-    label: readElementLabel(existing, draft)
+    label: readElementLabel(existing, draft) || draft.id
   });
 }
 
@@ -539,7 +545,7 @@ function readElementLabel(
   existing: DiagramElement | undefined,
   draft: FlowchartElementDraft
 ): string {
-  return draft.explicit || existing === undefined ? draft.label.trim() : existing.label;
+  return draft.explicit || existing === undefined ? cleanFlowchartLabel(draft.label) : existing.label;
 }
 
 function readShapedNodeLabel(match: RegExpMatchArray): string {

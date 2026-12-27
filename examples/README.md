@@ -6,6 +6,7 @@ Visible public set:
 
 - `class-diagram/dom-injection-api.*` for a class diagram example that mixes extension injection, scraping, API transport, inheritance, composition, statics, and unsafe fields
 - `flowchart/checkout-payment-flow.*` for a small authored flowchart
+- `use-case/expense-claims.*` for a use case diagram with actors, use cases, and a system boundary
 - `flowchart/flowchart-addressability.*` for a flowchart example with common shapes, bare endpoints, and a tooltip annotation
 - `flowchart/payments-platform-overview.*` for a large authored interactive demo
 - `sequence/sequence-order-sequence.*` for a small authored sequence diagram
