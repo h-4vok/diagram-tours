@@ -155,9 +155,11 @@ export function readNodeLocation(
 export function createSourceLineCounter(source: string): LineCounter {
   const lineCounter = new LineCounter();
 
+  lineCounter.addNewLine(0);
+
   for (let index = 0; index < source.length; index += 1) {
     if (source[index] === "\n") {
-      lineCounter.addNewLine(index);
+      lineCounter.addNewLine(index + 1);
     }
   }
 

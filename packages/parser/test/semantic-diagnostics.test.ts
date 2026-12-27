@@ -32,7 +32,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 10, line: 6 },
+          location: { column: 9, line: 7 },
           message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "ghost"'
         },
         sourceId: normalizePath(invalidFilePath),
@@ -41,7 +41,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 12, line: 7 },
+          location: { column: 11, line: 8 },
           message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "ghost"'
         },
         sourceId: normalizePath(invalidFilePath),
@@ -62,7 +62,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 0, line: 0 },
+          location: { column: 1, line: 1 },
           message: "document must be an object"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -83,7 +83,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 4, line: 1 },
+          location: { column: 3, line: 2 },
           message: 'unsupported tour version "undefined"'
         },
         sourceId: normalizePath(invalidFilePath),
@@ -92,7 +92,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 1, line: 3 },
+          location: { column: 7, line: 3 },
           message: "title is required"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -101,7 +101,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 1, line: 4 },
+          location: { column: 9, line: 4 },
           message: "diagram path is required"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -110,7 +110,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 9, line: 4 },
+          location: { column: 8, line: 5 },
           message: "steps must be a non-empty array"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -140,7 +140,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 6, line: 5 },
+          location: { column: 5, line: 6 },
           message: "step 1 must be an object"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -149,7 +149,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 13, line: 6 },
+          location: { column: 12, line: 7 },
           message: "step 2 focus must be an array"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -158,7 +158,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 11, line: 7 },
+          location: { column: 10, line: 8 },
           message: "step 2 text is required"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -190,7 +190,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 10, line: 7 },
+          location: { column: 9, line: 8 },
           message: "step 1 focus must contain only non-empty diagram element ids"
         },
         sourceId: normalizePath(invalidFilePath),
@@ -221,7 +221,7 @@ describe("@diagram-tour/parser semantic diagnostics", () => {
       {
         diagnostic: {
           code: null,
-          location: { column: 12, line: 7 },
+          location: { column: 11, line: 8 },
           message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "ghost"'
         },
         sourceId: normalizePath(invalidFilePath),

@@ -293,12 +293,12 @@ describe("@diagram-tour/parser tour collection", () => {
       diagnostics: [
         {
           code: null,
-          location: { column: 10, line: 6 },
+          location: { column: 9, line: 7 },
           message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
         },
         {
           code: null,
-          location: { column: 12, line: 7 },
+          location: { column: 11, line: 8 },
           message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
         }
       ],

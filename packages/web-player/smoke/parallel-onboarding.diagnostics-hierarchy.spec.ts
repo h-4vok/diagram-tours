@@ -39,13 +39,13 @@ test("issues popover presents a readable diagnostics hierarchy", async ({ page }
       'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
     );
     await expect(invalidTourItems.nth(0)).toContainText(
-      "packages/parser/test/fixtures/discovery/invalid-tour/invalid.tour.yaml:6:10"
+      "packages/parser/test/fixtures/discovery/invalid-tour/invalid.tour.yaml:7:9"
     );
     await expect(invalidTourItems.nth(1)).toContainText(
       'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
     );
     await expect(invalidTourItems.nth(1)).toContainText(
-      "packages/parser/test/fixtures/discovery/invalid-tour/invalid.tour.yaml:7:12"
+      "packages/parser/test/fixtures/discovery/invalid-tour/invalid.tour.yaml:8:11"
     );
     await expect(brokenTourGroup).toHaveCount(1);
     await expect(brokenTourGroup.getByTestId("diagnostics-group-count")).toHaveText("2 issues");
@@ -54,13 +54,13 @@ test("issues popover presents a readable diagnostics hierarchy", async ({ page }
       'step 1 focus references unknown Mermaid node ID, group key, or transition key "ghost"'
     );
     await expect(brokenTourItems.nth(0)).toContainText(
-      "packages/parser/test/fixtures/invalid-only/broken.tour.yaml:6:10"
+      "packages/parser/test/fixtures/invalid-only/broken.tour.yaml:7:9"
     );
     await expect(brokenTourItems.nth(1)).toContainText(
       'step 1 text references unknown Mermaid node ID, group key, or transition key "ghost"'
     );
     await expect(brokenTourItems.nth(1)).toContainText(
-      "packages/parser/test/fixtures/invalid-only/broken.tour.yaml:7:12"
+      "packages/parser/test/fixtures/invalid-only/broken.tour.yaml:8:11"
     );
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowLeft");
