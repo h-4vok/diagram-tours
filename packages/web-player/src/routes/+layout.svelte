@@ -33,6 +33,7 @@
   import type { SourceTargetInfo } from "$lib/source-target";
   import { decodeHashPath } from "$lib/static-hash";
   import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
+  import type { NavigationTarget } from "@sveltejs/kit";
   import { onMount, tick } from "svelte";
   import { Toaster } from "svelte-sonner";
   import "../styles/index.css";
@@ -66,12 +67,7 @@
 
   afterNavigate((navigation) => {
     // A static build keeps the tour in the hash, and its pathname never names one.
-    if (isStaticRuntime()) {
-      handleHashChange();
-      return;
-    }
-
-    currentPathname = navigation.to?.url.pathname ?? window.location.pathname;
+    currentPathname = isStaticRuntime() ? readCurrentPathname() : readTargetPathname(navigation.to);
   });
 
   $: {
@@ -309,6 +305,10 @@
 
   function readStepCountLabel(stepCount: number): string {
     return `${stepCount} step${stepCount === 1 ? "" : "s"}`;
+  }
+
+  function readTargetPathname(target: NavigationTarget | null): string {
+    return target?.url.pathname ?? window.location.pathname;
   }
 
   function readCurrentPathname(): string {
