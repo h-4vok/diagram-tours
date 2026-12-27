@@ -950,6 +950,22 @@ describe("mermaid diagram helpers", () => {
     expect(mermaidRender).toHaveBeenCalledWith(expect.any(String), diagram.source);
   });
 
+  it("tags a ZenUML call that is drawn before an earlier return, and repeated labels in order", async () => {
+    mermaidRender.mockResolvedValueOnce({
+      svg: '<svg><g id="first"><text>ship()</text></g><g id="second"><text>ship()</text></g><g id="else"><text>release()</text></g><g id="return"><text>receipt</text></g></svg>'
+    });
+    const container = document.createElement("div");
+    await renderMermaidDiagram({ container, diagram: {
+      elements: [
+        { id: "ship", kind: "message", label: "ship()" }, { id: "receipt", kind: "message", label: "receipt" },
+        { id: "release", kind: "message", label: "release()" }, { id: "ship-2", kind: "message", label: "ship()" }
+      ], path: "./zenuml.mmd", source: "zenuml", type: "zenuml"
+    } });
+
+    expect(["#first", "#second", "#else", "#return"].map((selector) => readNodeId(container, selector)))
+      .toEqual(["ship", "ship-2", "release", "receipt"]);
+  });
+
   it("renders and tags class diagram nodes", async () => {
     mermaidRender.mockResolvedValueOnce({
       svg: [
