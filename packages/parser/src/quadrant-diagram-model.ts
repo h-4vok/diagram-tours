@@ -1,10 +1,10 @@
 import type { DiagramElement } from "@diagram-tour/core";
 
-import { createChartKey, readChartLabelKey, readChartStatements } from "./chart-source.js";
+import { createChartKey, readChartLabel, readChartLabelKey, readChartStatements } from "./chart-source.js";
 import type { DiagramModel } from "./parser-contracts.js";
 
-const QUADRANT_PATTERN = /^\s*(quadrant-[1-4])\s*(.+?)\s*$/iu;
-const POINT_PATTERN = /^\s*(.+?)\s*(?::::\w+\s*)?:\s*\[\s*([01](?:\.\d+)?)\s*,\s*([01](?:\.\d+)?)\s*\]/u;
+const QUADRANT_PATTERN = /^\s*(quadrant-[1-4])\s*(.+?)\s*$/isu;
+const POINT_PATTERN = /^\s*(.+?)\s*(?::::\w+\s*)?:\s*\[\s*([01](?:\.\d+)?)\s*,\s*([01](?:\.\d+)?)\s*\]/su;
 
 export function createQuadrantDiagramModel(source: string): DiagramModel {
   const statements = readChartStatements(source);
@@ -54,5 +54,5 @@ function readQuadrantNumber(x: number, y: number): number {
 }
 
 function readText(value: string): string {
-  return value.replace(/^"`?|`?"$/gu, "").trim();
+  return readChartLabel(value.replace(/^"`?|`?"$/gu, ""));
 }

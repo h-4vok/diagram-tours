@@ -36,7 +36,7 @@ describe("pie diagram", () => {
   it("drops a percentage that is wider than its slice", () => {
     const container = document.createElement("div");
     const slice = '<path class="pieCircle" fill="red"></path>';
-    container.innerHTML = `<svg>${slice.repeat(2)}<text class="slice">97%</text><text class="slice">3%</text></svg>`;
+    container.innerHTML = `<svg>${slice.repeat(2)}<text class="slice">97%</text><text class="slice">3%</text>${'<g class="legend"></g>'.repeat(2)}</svg>`;
 
     annotatePieElements(container, [
       { id: "Thin", kind: "node", label: "Thin", data: { value: 3 } },
@@ -48,7 +48,7 @@ describe("pie diagram", () => {
     expect(container.querySelectorAll("text")).toHaveLength(1);
   });
 
-  it("leaves the diagram usable when Mermaid renders no arcs", () => {
+  it("highlights nothing when the marks do not match the source", () => {
     const container = document.createElement("div");
 
     annotatePieElements(container, [{ id: "A", kind: "node", label: "A", data: { value: 99 } }, { id: "B", kind: "node", label: "B", data: { value: 1 } }]);

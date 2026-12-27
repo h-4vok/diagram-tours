@@ -1,11 +1,11 @@
 import type { DiagramElement } from "@diagram-tour/core";
 
-import { createChartKey, readChartStatements } from "./chart-source.js";
+import { createChartKey, readChartLabel, readChartStatements } from "./chart-source.js";
 import type { DiagramModel } from "./parser-contracts.js";
 
 const TITLE_SOURCE = String.raw`((?:"[^"]*"|[^"[])*)`;
 const NUMBER_SOURCE = String.raw`([+-]?(?:\d+(?:\.\d+)?|\.\d+))`;
-const BAND_AXIS_PATTERN = new RegExp(String.raw`^\s*x-axis\b${TITLE_SOURCE}\[(.*)\]`, "iu");
+const BAND_AXIS_PATTERN = new RegExp(String.raw`^\s*x-axis\b${TITLE_SOURCE}\[(.*)\]`, "isu");
 const RANGE_AXIS_PATTERN = new RegExp(String.raw`^\s*x-axis\b.*?${NUMBER_SOURCE}\s*-->\s*${NUMBER_SOURCE}`, "iu");
 const SERIES_PATTERN = new RegExp(String.raw`^\s*(bar|line)\b${TITLE_SOURCE}\[([^\]]*)\]`, "iu");
 
@@ -52,11 +52,15 @@ function readCategory(value: string): string {
   return value.startsWith('"') ? readText(value) : value.replace(/\s+/gu, "");
 }
 
-/** Mermaid spreads the values of a series evenly over a numeric axis. */
+/** Repeats Mermaid's loop, whose rounding drift can leave the last value undrawn. */
 function createRangeReader(min: number, max: number): XValueReader {
   return (count) => {
-    const step = count > 1 ? (max - min) / (count - 1) : 0;
-    return Array.from({ length: count }, (_, index) => String(Number((min + index * step).toFixed(4))));
+    const step = (max - min) / (count - 1);
+    const xValues: string[] = [];
+    for (let x = min; x <= max && xValues.length < count; x += step) {
+      xValues.push(String(Number(x.toFixed(4))));
+    }
+    return xValues;
   };
 }
 
@@ -100,7 +104,7 @@ function registerPoints(series: XySeries, xValues: string[], state: XyChartState
 }
 
 function readText(value: string): string {
-  return value.trim().replace(/^"`?|`?"$/gu, "").trim();
+  return readChartLabel(value.trim().replace(/^"`?|`?"$/gu, ""));
 }
 
 /** Letters and digits in lower kebab case. A leading minus sign stays distinct from a dash. */

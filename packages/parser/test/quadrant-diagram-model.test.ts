@@ -29,6 +29,15 @@ describe("quadrant diagram model", () => {
     expect(elements.map(({ id }) => id)).toEqual(["A"]);
   });
 
+  it("reads points that span lines and ignores titles that look like points", () => {
+    expect(readLabels("quadrantChart\ntitle T: [0.1, 0.2]\nAlpha:\n[0.3,\r\n 0.6\n]\n\"Be\nta\": [0.1,0.2]")).toEqual(["Alpha", "Be ta"]);
+  });
+
+  it("drops trailing comments but keeps %% inside quotes", () => {
+    expect(readLabels('quadrantChart\nquadrant-1 Plan %% owner: PMO; B: [0, 0]\nquadrant-2 "50%% off" %% note\n"5%% A": [0,0] %% x'))
+      .toEqual(["Plan", "50%% off", "5%% A"]);
+  });
+
   it("names the expected keys when a reference is unknown", () => {
     const message = createUnknownElementMessage({
       context: { sourcePath: "./quadrant.tour.yaml" } as never,
@@ -41,3 +50,7 @@ describe("quadrant diagram model", () => {
     expect(message).toContain('unknown Mermaid quadrant chart point label or quadrant-<1-4> key "x-axis"');
   });
 });
+
+function readLabels(source: string): string[] {
+  return createDiagramModel(source, {} as never).elements.map(({ label }) => label);
+}

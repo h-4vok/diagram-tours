@@ -29,7 +29,7 @@ describe("quadrant diagram", () => {
     expect(focus(0)).toEqual([]);
   });
 
-  it("ignores points Mermaid did not render", () => {
+  it("highlights no point when the marks do not match the source", () => {
     const container = document.createElement("div");
 
     annotateQuadrantElements(container, [{ id: "A", kind: "node", label: "A" }]);

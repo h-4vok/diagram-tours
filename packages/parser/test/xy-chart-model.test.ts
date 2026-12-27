@@ -57,6 +57,20 @@ describe("XY chart model", () => {
     ]);
   });
 
+  it("gives no key to a last value that Mermaid's rounding drift leaves undrawn", () => {
+    expect(readPointIds('xychart-beta\nx-axis 2020 --> 2025\nbar "s" [1,2,3,4]')).toEqual([
+      "point-s-2020", "point-s-2021-6667", "point-s-2023-3333"
+    ]);
+    expect(readPointIds('xychart-beta\nx-axis "Load %" 0 --> 100\nline [1,2,3,4,5,6,7,8,9,10]')).toHaveLength(9);
+    expect(readPointIds("xychart-beta\nx-axis 2020 --> 2025\nbar s [1,2,3,4,5,6]")).toHaveLength(6);
+  });
+
+  it("drops trailing comments but keeps %% inside quotes", () => {
+    expect(readPointIds('xychart\nx-axis [Q1, "5%% x"] %% was [H1, H2]\nbar a [1, 2] %% x [4]')).toEqual([
+      "point-a-q1", "point-a-5-x"
+    ]);
+  });
+
   it("numbers positions from the first series when there is no x-axis", () => {
     expect(readPointIds("xychart-beta bar [1, 2, 3]\nline [1, 2]\nx-axis []")).toEqual([
       "point-bars-1-1", "point-bars-1-2", "point-bars-1-3", "point-line-2-1", "point-line-2-3"

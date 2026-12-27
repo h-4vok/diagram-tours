@@ -21,7 +21,7 @@ describe("XY chart diagram", () => {
       "point-line-2-mon", "point-line-2-tue-late", "point-line-2-q12025"
     ]);
     expect(container.querySelector<SVGElement>(".line-plot-1 path")?.style.stroke).toBe("red");
-    expect(container.querySelector(".line-plot-1 circle:nth-of-type(2)")?.getAttribute("cy")).toBe("-20.5");
+    expect(container.querySelector(".line-plot-1 circle:nth-of-type(2)")?.getAttribute("cy")).toBe("120.5");
   });
 
   it("adds a legend for named series and a value for each point", async () => {
@@ -35,6 +35,20 @@ describe("XY chart diagram", () => {
     expect(svg.getAttribute("viewBox")).toBe("0 -28 960 468");
     expect(svg.getAttribute("height")).toBe("468");
     expect([value.textContent, value.getAttribute("x"), value.getAttribute("y")]).toEqual(["20.5", "20", "38"]);
+  });
+
+  it("makes room above the plot for the highest value", () => {
+    const { svg, legendY } = renderHighBar("");
+
+    expect(svg.getAttribute("viewBox")).toBe("0 -52 960 492");
+    expect(legendY).toBe("translate(60, -52)");
+  });
+
+  it("moves the title above the highest value", () => {
+    const { svg } = renderHighBar('<g class="chart-title"><text transform="translate(480, 20) rotate(0)" font-size="20"></text></g>');
+
+    expect(svg.querySelector(".chart-title")?.getAttribute("transform")).toBe("translate(0, -54)");
+    expect(svg.getAttribute("viewBox")).toBe("0 -82 960 522");
   });
 
   it("moves focus between one bar and a series with another point", async () => {
@@ -66,13 +80,25 @@ describe("XY chart diagram", () => {
   });
 });
 
+function renderHighBar(title: string) {
+  const container = document.createElement("div");
+  container.innerHTML = `<svg viewBox="0 0 960 440">${title}<g class="plot"><g class="bar-plot-0">
+    <rect x="0" y="8" width="20" fill="blue"></rect></g></g></svg>`;
+  annotateXyChartElements(container, [
+    { id: "series-a", kind: "group", label: "A", renderLabel: "A", renderOrder: 0 },
+    { id: "point-a-1", kind: "node", label: "A 1", renderOrder: 0, renderParentId: "series-a", data: { y: 9 } }
+  ]);
+  const legendY = container.querySelector(".xychart-legend")?.getAttribute("transform");
+  return { legendY, svg: container.querySelector("svg")! };
+}
+
 async function renderFixture() {
   const container = document.createElement("div");
   const tour = await loadResolvedTour(FIXTURE);
   container.innerHTML = `<svg viewBox="0 0 960 440"><g class="plot">
     <g class="bar-plot-0">${RECT.repeat(4)}</g>
-    <g class="line-plot-1"><path stroke="red" d="M1,2L3,-20.5L5,6L7,NaN"></path></g>
-    <g class="line-plot-2"><path stroke="green" d="M1,2L3,4L5,6L7,8"></path></g>
+    <g class="line-plot-1"><path stroke="red" d="M1,102L3,120.5L5,106L7,NaN"></path></g>
+    <g class="line-plot-2"><path stroke="green" d="M1,102L3,104L5,106L7,108"></path></g>
   </g></svg>`;
   annotateXyChartElements(container, tour.diagram.elements);
   return { container, tour };

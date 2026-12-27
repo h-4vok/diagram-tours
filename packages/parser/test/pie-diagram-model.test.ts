@@ -27,6 +27,10 @@ describe("pie diagram model", () => {
     expect(readIds('pie title "A" : 10\n"B" : 2')).toEqual(["B"]);
   });
 
+  it("disambiguates labels that differ only in quotes or line breaks", () => {
+    expect(readIds('pie\n"a\\"b" : 1\n"ab" : 2\n"Al\npha" : 3\r\n"Beta" : 4')).toEqual(["ab", "ab-2", "Al pha", "Beta"]);
+  });
+
   it("names the expected key when a reference is unknown", () => {
     const message = createUnknownElementMessage({
       context: CONTEXT,

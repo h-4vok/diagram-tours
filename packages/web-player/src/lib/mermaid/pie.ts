@@ -13,9 +13,13 @@ export function annotatePieElements(container: HTMLElement, elements: DiagramEle
   const drawnSlices = readDrawnSlices(elements);
   const labeledCount = drawnSlices.filter(({ share }) => share >= MIN_LABELED_SHARE).length;
 
+  // Order is the only link between source and marks, so a different count could focus the wrong slice.
+  if (legendEntries.length !== elements.length || arcs.length !== drawnSlices.length) {
+    return;
+  }
   elements.forEach((element, index) => annotateSankeyRenderedElement(legendEntries[index], element));
   drawnSlices.forEach(({ element }, index) => {
-    annotateChartMark(arcs[index], element);
+    annotateChartMark(arcs[index]!, element);
     annotateSankeyRenderedElement(percentages[index], element);
   });
   Array.from(percentages).slice(labeledCount).forEach((percentage) => percentage.remove());

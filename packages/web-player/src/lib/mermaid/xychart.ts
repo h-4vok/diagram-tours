@@ -8,6 +8,8 @@ const LEGEND_COLUMNS = 3;
 const LEGEND_INSET = 60;
 const LEGEND_ROW_HEIGHT = 28;
 const LEGEND_SWATCH_SIZE = 16;
+/** Height a value label takes above its baseline, with its highlight and a small gap. */
+const VALUE_HEIGHT = 20;
 
 type LegendEntry = { color: string; series: DiagramElement };
 
@@ -26,6 +28,7 @@ export function annotateXyChartElements(container: HTMLElement, elements: Diagra
       legend.push({ color: readSeriesColor(group), series });
     }
   });
+  reserveValueSpace(svg, values);
   appendLegend(svg, legend.filter(({ series }) => series.renderLabel !== undefined));
   normalizeRenderedSvg(container);
 }
@@ -66,16 +69,45 @@ function appendValue(values: SVGElement, mark: SVGElement, point: DiagramElement
   setAuxiliaryDiagramElementDataset(value);
 }
 
+/** Mermaid leaves no room above its highest mark, so the space above the plot grows to fit the value. */
+function reserveValueSpace(svg: SVGSVGElement, values: SVGElement): void {
+  const title = svg.querySelector<SVGElement>(".chart-title text");
+  const plotTop = title === null ? 0 : readTitleBottom(title);
+  const valueTops = Array.from(values.children, (value) => readNumber(value, "y") - VALUE_HEIGHT);
+  const missing = plotTop - Math.min(plotTop, ...valueTops);
+
+  svg.querySelector(".chart-title")?.setAttribute("transform", `translate(0, ${-missing})`);
+  extendTop(svg, missing);
+}
+
+/** Mermaid centers the title on the y of its translate transform. */
+function readTitleBottom(title: SVGElement): number {
+  const [, y] = (title.getAttribute("transform") as string).match(/[\d.]+/gu) as [string, string];
+
+  return Number(y) + readNumber(title, "font-size") / 2;
+}
+
+/** Grows the drawing upward and returns its new top edge. */
+function extendTop(svg: SVGSVGElement, size: number): number {
+  const [left, top, width, height] = readViewBox(svg);
+  svg.setAttribute("viewBox", `${left} ${top - size} ${width} ${height + size}`);
+
+  return top - size;
+}
+
+function readViewBox(svg: SVGSVGElement): [number, number, number, number] {
+  return (svg.getAttribute("viewBox") as string).split(" ").map(Number) as [number, number, number, number];
+}
+
 /** Mermaid parses series names but never draws them, so the player adds the legend. */
 function appendLegend(svg: SVGSVGElement, entries: LegendEntry[]): void {
-  const [left, top, width, height] = (svg.getAttribute("viewBox") as string).split(" ").map(Number) as [number, number, number, number];
   const rows = Math.ceil(entries.length / LEGEND_COLUMNS);
-  const columnWidth = (width - LEGEND_INSET) / LEGEND_COLUMNS;
-  svg.setAttribute("viewBox", `${left} ${top - rows * LEGEND_ROW_HEIGHT} ${width} ${height + rows * LEGEND_ROW_HEIGHT}`);
+  const columnWidth = (readViewBox(svg)[2] - LEGEND_INSET) / LEGEND_COLUMNS;
+  const top = extendTop(svg, rows * LEGEND_ROW_HEIGHT);
 
   entries.forEach((entry, index) => {
     const x = LEGEND_INSET + (index % LEGEND_COLUMNS) * columnWidth;
-    const y = top - (rows - Math.floor(index / LEGEND_COLUMNS)) * LEGEND_ROW_HEIGHT;
+    const y = top + Math.floor(index / LEGEND_COLUMNS) * LEGEND_ROW_HEIGHT;
     appendLegendEntry(svg, entry, `translate(${x}, ${y})`);
   });
 }
@@ -93,7 +125,7 @@ function readSeriesColor(group: SVGElement): string {
   return group.querySelector("rect, circle")?.getAttribute("fill") ?? "none";
 }
 
-function readNumber(element: SVGElement, attribute: string): number {
+function readNumber(element: Element, attribute: string): number {
   return Number(element.getAttribute(attribute));
 }
 
