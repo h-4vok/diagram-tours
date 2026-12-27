@@ -27,8 +27,8 @@
         "diagram-tours": "./dist/bin/diagram-tours.js",
       },
       "dependencies": {
-        "@diagram-tour/parser": "workspace:*",
-        "@diagram-tour/web-player": "workspace:*",
+        "@diagram-tour/parser": "0.1.0",
+        "@diagram-tour/web-player": "0.1.0",
       },
     },
     "packages/core": {
@@ -39,7 +39,7 @@
       "name": "@diagram-tour/parser",
       "version": "0.1.0",
       "dependencies": {
-        "@diagram-tour/core": "workspace:*",
+        "@diagram-tour/core": "0.1.0",
         "yaml": "^2.8.1",
       },
       "devDependencies": {
@@ -50,8 +50,8 @@
       "name": "@diagram-tour/web-player",
       "version": "0.1.0",
       "dependencies": {
-        "@diagram-tour/core": "workspace:*",
-        "@diagram-tour/parser": "workspace:*",
+        "@diagram-tour/core": "0.1.0",
+        "@diagram-tour/parser": "0.1.0",
         "@mermaid-js/mermaid-zenuml": "^1.0.1",
         "mermaid": "^11.12.0",
         "svelte-sonner": "^0.3.28",

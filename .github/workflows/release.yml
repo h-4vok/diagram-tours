@@ -1,0 +1,104 @@
+# Manual only. Nothing is versioned or published until a maintainer runs this and NPM_TOKEN exists.
+# Operator steps: docs/releasing.md
+name: Release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  HUSKY: "0"
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
+
+    steps:
+      - name: Check release preconditions
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases run from main only, not $GITHUB_REF."
+            exit 1
+          fi
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::error::The NPM_TOKEN repository secret is not set, so releases are disabled. See docs/releasing.md."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test with coverage
+        run: bun run test
+
+      - name: Install Playwright browser
+        run: bunx playwright install --with-deps chromium
+
+      - name: Smoke test
+        run: bun run smoke
+
+      - name: Build
+        run: bun run build
+
+      # Pending changesets: opens or updates the "Version Packages" pull request.
+      # No pending changesets: publishes unpublished versions, pushes tags, creates GitHub releases.
+      - name: Version or publish
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: bun run version:ci
+          publish: bun run release:publish
+          title: Version Packages
+          commit: Version Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # Separate job so "Re-run failed jobs" retries the hook without publishing again.
+  deploy-demo:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Trigger production demo deploy
+        env:
+          DEMO_DEPLOY_HOOK_URL: ${{ secrets.DEMO_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEMO_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::Published to npm, but DEMO_DEPLOY_HOOK_URL is not set: the production demo was not deployed."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 --request POST --data '{}' "$DEMO_DEPLOY_HOOK_URL"

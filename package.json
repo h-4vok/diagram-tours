@@ -22,6 +22,8 @@
     "dev:interactive": "bun run ./scripts/dev-web-player-interactive.ts",
     "install:cli": "bun run --cwd packages/cli build && npm install -g ./packages/cli",
     "changeset": "changeset",
+    "version:ci": "changeset version && bun install",
+    "release:publish": "changeset publish",
     "notify:done": "powershell -ExecutionPolicy Bypass -File ./scripts/notify-task-complete.ps1",
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "bun run --filter '*' lint",
