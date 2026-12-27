@@ -32,6 +32,7 @@ vi.mock("$app/state", () => ({
   page: pageState
 }));
 
+import { tick } from "svelte";
 import Layout from "../src/routes/+layout.svelte";
 import {
   FAVORITES_STORAGE_KEY
@@ -100,6 +101,20 @@ describe("+layout.svelte", () => {
     expect(screen.getByTestId("browse-recent-row")).toBeDefined();
     expect(screen.getByText("All Diagrams")).toBeDefined();
     expect(screen.queryByTestId("browse-folder-row")).toBeNull();
+  });
+
+  it("keeps the command palette open when a static build finishes a step navigation", async () => {
+    vi.stubGlobal("__DIAGRAM_TOUR_DATA__", {});
+    window.location.hash = "#/payment-flow?step=2";
+    render(Layout, { data: { collection: nestedTourCollection, sourceTarget: directorySourceTarget } });
+    await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+
+    setPageUrl("https://example.test/");
+    await tick();
+
+    expect(screen.queryByTestId("browse-panel")).not.toBeNull();
+    vi.unstubAllGlobals();
+    window.location.hash = "";
   });
 
   it("shows favorites and recents as separate sections above all diagrams", async () => {

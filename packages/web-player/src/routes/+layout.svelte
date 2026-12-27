@@ -66,9 +66,12 @@
 
   afterNavigate((navigation) => {
     // A static build keeps the tour in the hash, and its pathname never names one.
-    currentPathname = isStaticRuntime()
-      ? readCurrentPathname()
-      : navigation.to?.url.pathname ?? window.location.pathname;
+    if (isStaticRuntime()) {
+      handleHashChange();
+      return;
+    }
+
+    currentPathname = navigation.to?.url.pathname ?? window.location.pathname;
   });
 
   $: {
