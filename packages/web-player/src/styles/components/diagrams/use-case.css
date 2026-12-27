@@ -1,5 +1,5 @@
 /* Icon-backed actors (Mermaid icon shapes): the outline path sits above the label, so it must never be filled. */
-.diagram g.icon-shape > g:nth-child(3) > path {
+.diagram g.icon-shape > g > path[fill="transparent"] {
   fill: none !important;
   stroke: none !important;
 }
@@ -34,7 +34,7 @@
 .diagram g.icon-shape[data-focus-state="focused"] [class~="nodeLabel"] p {
   background: var(--color-node-focus-fill) !important;
   color: var(--color-node-focus-text) !important;
-  font-weight: 700;
+  -webkit-text-stroke: 0.6px var(--color-node-focus-text); /* fake bold: real bold widens past the box */
 }
 
 .diagram g.icon-shape foreignObject {

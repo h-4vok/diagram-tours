@@ -454,7 +454,7 @@ flowchart LR
 | System boundary | `subgraph id[Title]` | `group-<id>`, `group-expenses` |
 | Association, include, extend | link, optionally labelled | `transition-<source>-to-<target>-<label or unlabeled>` |
 
-Only the `fa:user` actor icon is bundled; other icon names render as `?`. Icons and `<<include>>` styling are part of their node or link, not separate targets. Mermaid 11.13.0 cannot render the ellipse syntax `(-Label-)`, so use stadium nodes. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
+Only the `fa:user` actor icon is bundled. Another icon name renders as `?` in `@{ icon: ... }` form and renders nothing when written inline (`a["fa:fa-truck Ship"]` shows only `Ship`). `click` tooltips do not work on `@{ icon: ... }` actors, because Mermaid binds them to ordinary nodes only; use the inline form if an actor needs one. Icons and `<<include>>` styling are part of their node or link, not separate targets. Mermaid 11.13.0 cannot render the ellipse syntax `(-Label-)`, so use stadium nodes. See [`examples/use-case/expense-claims.tour.yaml`](../examples/use-case/expense-claims.tour.yaml).
 
 ## Data Flow Diagrams
 

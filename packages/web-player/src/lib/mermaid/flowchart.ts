@@ -15,6 +15,9 @@ import {
   readFlowchartNodeBounds
 } from "./svg-geometry";
 
+const FLOWCHART_MEMBER_SELECTOR = "g.node, g.icon-shape";
+const FLOWCHART_DOM_ID_PATTERN = /(?:^|-)flowchart-([A-Za-z][A-Za-z0-9_]*)-\d+$/u;
+
 export function annotateFlowchartElements(container: HTMLElement, elements: DiagramElement[]): void {
   const clusters = container.querySelectorAll<RenderedDiagramElement>("g.cluster");
   const groups = elements.filter((element) => element.kind === "group");
@@ -103,12 +106,20 @@ function matchesFlowchartClusterMembers(cluster: Element, memberIds: string[]): 
 }
 
 function readContainedFlowchartMemberIds(cluster: Element): string[] {
-  return Array.from(cluster.querySelectorAll("g.node"), readFlowchartMemberId).filter(Boolean);
+  return Array.from(cluster.querySelectorAll(FLOWCHART_MEMBER_SELECTOR), readFlowchartMemberId).filter(Boolean);
 }
 
 function readFlowchartMemberId(node: Element): string {
   const sourceClass = Array.from(node.classList).find((name) => name.startsWith(APP_NODE_CLASS_PREFIX));
-  if (sourceClass !== undefined) { return sourceClass.slice(APP_NODE_CLASS_PREFIX.length); }
+  return sourceClass?.slice(APP_NODE_CLASS_PREFIX.length) ?? readUnclassedMemberId(node);
+}
+
+// Icon shapes carry no node class, so their Mermaid DOM id is the only link to the source id.
+function readUnclassedMemberId(node: Element): string {
+  return node.id.match(FLOWCHART_DOM_ID_PATTERN)?.[1] ?? readMemberTitle(node);
+}
+
+function readMemberTitle(node: Element): string {
   return normalizeTextContent(node.querySelector(":scope > title") ?? node);
 }
 
@@ -117,7 +128,7 @@ function matchesFlowchartClusterGeometry(cluster: Element, memberIds: string[]):
   const boundary = cluster.querySelector(":scope > rect");
   if (svg === null || boundary === null) { return false; }
   const bounds = boundary.getBoundingClientRect();
-  const renderedIds = Array.from(svg.querySelectorAll("g.node"))
+  const renderedIds = Array.from(svg.querySelectorAll(FLOWCHART_MEMBER_SELECTOR))
     .filter((node) => isNodeCenterInside(node.getBoundingClientRect(), bounds))
     .map(readFlowchartMemberId).filter(Boolean);
   return hasSameMemberIds(renderedIds, memberIds);
