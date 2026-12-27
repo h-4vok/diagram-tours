@@ -131,6 +131,8 @@ diagram-tours build ./examples --out dist --open
 npx serve dist
 ```
 
+The full hosting contract (output layout, deep links, subpaths) is in [Static Demo Build Contract](docs/static-demo-contract.md).
+
 `build` defaults to `dist`, refuses to replace an existing directory, and accepts `--overwrite`. It fails on invalid tours by default; use `--continue` to emit the valid collection anyway. Use `--quiet` for CI logs or `--verbose` for per-diagnostic output. The generated site includes `tours-data.json`, bundles its browser runtime inline so `--open` works directly from `file://`, and can be deployed to any static host.
 
 ## Key Flags

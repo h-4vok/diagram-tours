@@ -6,7 +6,7 @@ This document explains the runtime contract for the published `diagram-tours` CL
 
 The packaged web player reads diagrams and tours from `DIAGRAM_TOUR_SOURCE_TARGET`.
 
-`diagram-tours build [target]` resolves the same collection and emits a static player plus versioned `tours-data.json` into `dist` (or `--out <path>`). Static output has no Node server dependency. Its browser runtime is bundled inline, so `--open` opens the generated `index.html` directly from `file://` without module CORS failures. Use `npx serve dist` only when you want to verify or deploy through HTTP.
+`diagram-tours build [target]` resolves the same collection and emits a static player plus versioned `tours-data.json` into `dist` (or `--out <path>`). See [Static Demo Build Contract](./static-demo-contract.md) for the output layout, deep links, and hosting rules. Static output has no Node server dependency. Its browser runtime is bundled inline, so `--open` opens the generated `index.html` directly from `file://` without module CORS failures. Use `npx serve dist` only when you want to verify or deploy through HTTP.
 
 Builds fail when the resolved collection contains skipped invalid tours. Pass `--continue` (or `--continue-on-error`) to publish valid entries while keeping skipped diagnostics in the payload. `--quiet` suppresses validation warnings; `--verbose` prints each skipped diagnostic.
 

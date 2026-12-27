@@ -55,6 +55,31 @@ describe("runBuildCommand", () => {
     expect(opener.open).toHaveBeenCalledWith(expect.stringContaining("index.html"));
   });
 
+  it.each([
+    ["http:", "/demo/a/b/", "../../#/a/b?step=3"],
+    ["http:", "/demo/a/b/index.html", "../../#/a/b?step=3"],
+    ["http:", "/demo/a/b", "../#/a/b?step=3"],
+    ["file:", "/C:/site/a/b/index.html", "../../index.html#/a/b?step=3"]
+  ])("forwards %s %s to the root player", async (protocol, pathname, expected) => {
+    const { createRouteRedirect } = await import("../src/lib/build.js");
+
+    expect(runRedirect(createRouteRedirect("a/b"), { pathname, protocol })).toBe(expected);
+  });
+
+  it("forwards a single-segment route without a trailing slash", async () => {
+    const { createRouteRedirect } = await import("../src/lib/build.js");
+
+    expect(runRedirect(createRouteRedirect("a"), { pathname: "/demo/a", protocol: "http:" })).toBe("./#/a?step=3");
+  });
+
+  it("writes a redirect page for every tour route", async () => {
+    const { runBuildCommand } = await import("../src/lib/build.js");
+
+    await runBuildCommand({ browser: "never", continueOnError: false, logLevel: "normal", out: "site", overwrite: true, target: "." }, { open: vi.fn() });
+
+    expect(writeFileMock).toHaveBeenCalledWith(expect.stringMatching(/flow.index\.html$/u), expect.stringContaining('"#/flow"'), "utf8");
+  });
+
   it("refuses existing output without overwrite", async () => {
     existsSyncMock.mockReturnValue(true);
     const { runBuildCommand } = await import("../src/lib/build.js");
@@ -134,3 +159,11 @@ describe("runBuildCommand", () => {
     expect(cpMock).toHaveBeenCalled();
   });
 });
+
+function runRedirect(page: string, location: { pathname: string; protocol: string }): string {
+  let target = "";
+  const script = page.slice(page.indexOf("<script>") + 8, page.indexOf("</script>"));
+  new Function("location", script)({ ...location, search: "?step=3", replace: (url: string) => { target = url; } });
+
+  return target;
+}
