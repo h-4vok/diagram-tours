@@ -1,3 +1,5 @@
+import { decodeMermaidEntities, encodeMermaidEntities } from "./mermaid-entities.js";
+
 const FRONTMATTER_PATTERN = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const HEADER_PATTERN = /^\s*(?:quadrantChart|xychart(?:-beta)?)\b(?:\s+(?:vertical|horizontal)\b)?/u;
 const CONTEXT_PATTERN = /%%\{[\s\S]*?\}%%|^[ \t]*%%.*(?:\r?\n|$)|^[ \t]*accDescr\s*\{[^}]*\}/gmu;
@@ -7,11 +9,6 @@ const IGNORED_PATTERNS = {
   xychart: /("[^"]*")|(?<=^|;)[ \t]*(?:accTitle\s*:|accDescr\s*:).*$|%%.*/gmu
 };
 const STATEMENT_PATTERN = /(?:"[^"]*"|\[[^\]"]*(?:"[^"]*"[^\]"]*)*\]|[^";\r\n])+/gu;
-// shortcut: only common named entities are decoded, add the full HTML list when a label needs another one.
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: "&", apos: "'", copy: "\u00A9", euro: "\u20AC", gt: ">", hellip: "\u2026", lt: "<",
-  mdash: "\u2014", nbsp: " ", ndash: "\u2013", pound: "\u00A3", quot: "\"", reg: "\u00AE", trade: "\u2122"
-};
 
 /** Chart source without frontmatter, directives, whole-line comments, or accessibility blocks. */
 export function readChartSource(source: string): string {
@@ -20,11 +17,7 @@ export function readChartSource(source: string): string {
 
 /** The label Mermaid draws, on one line: entities such as `#amp;` and `#35;` are decoded. */
 export function readChartLabel(label: string): string {
-  return label
-    .replace(/#(\d{1,6});/gu, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/#(\w+);/gu, (entity, name: string) => NAMED_ENTITIES[name] ?? entity)
-    .replace(/\s+/gu, " ")
-    .trim();
+  return decodeMermaidEntities(encodeMermaidEntities(label)).replace(/\s+/gu, " ").trim();
 }
 
 /** The visible label is the key. Quotes and backslashes would break the player's attribute selectors. */
