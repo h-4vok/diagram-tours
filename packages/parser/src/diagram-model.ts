@@ -15,6 +15,7 @@ import { createEntityRelationshipDiagramModel } from "./entity-relationship-diag
 import { createRequirementDiagramModel } from "./requirement-diagram-model.js";
 import { createMindmapDiagramModel } from "./mindmap-diagram-model.js";
 import { createPieDiagramModel } from "./pie-diagram-model.js";
+import { createQuadrantDiagramModel } from "./quadrant-diagram-model.js";
 import { createSankeyDiagramModel } from "./sankey-diagram-model.js";
 import { createSequenceDiagramModel } from "./sequence-diagram-model.js";
 import { createStateDiagramModel } from "./state-diagram-model.js";
@@ -39,6 +40,7 @@ const FLOWCHART_DIAGRAM_PATTERN = /^[ \t]*(?:flowchart|graph)\b/u;
 const C4_DIAGRAM_PATTERN = /^[ \t]*C4(?:Context|Container|Component|Dynamic|Deployment)\b/u;
 const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
 const PIE_DIAGRAM_PATTERN = /^[ \t]*pie\b/u;
+const QUADRANT_DIAGRAM_PATTERN = /^[ \t]*quadrantChart\b/u;
 const MINDMAP_FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const MINDMAP_DIRECTIVE_PATTERN = /%%\{[\s\S]*?\}%%/gu;
 const DIAGRAM_MODEL_FACTORIES = {
@@ -50,6 +52,7 @@ const DIAGRAM_MODEL_FACTORIES = {
   flowchart: createFlowchartDiagramModelAdapter,
   mindmap: createMindmapDiagramModelAdapter,
   pie: createPieDiagramModelAdapter,
+  quadrantChart: createQuadrantDiagramModelAdapter,
   sankey: createSankeyDiagramModelAdapter,
   sequence: createSequenceDiagramModel,
   stateDiagram: createStateDiagramModel,
@@ -67,7 +70,8 @@ const DIAGRAM_TYPE_PATTERNS = [
   [ZENUML_DIAGRAM_PATTERN, "zenuml"],
   [ENTITY_RELATIONSHIP_DIAGRAM_PATTERN, "erDiagram"],
   [REQUIREMENT_DIAGRAM_PATTERN, "requirementDiagram"],
-  [PIE_DIAGRAM_PATTERN, "pie"]
+  [PIE_DIAGRAM_PATTERN, "pie"],
+  [QUADRANT_DIAGRAM_PATTERN, "quadrantChart"]
 ] as const;
 
 type ElementIndex = Map<string, DiagramElement>;
@@ -214,6 +218,10 @@ function createPieDiagramModelAdapter(source: string): DiagramModel {
   return createPieDiagramModel(source);
 }
 
+function createQuadrantDiagramModelAdapter(source: string): DiagramModel {
+  return createQuadrantDiagramModel(source);
+}
+
 function resolveLoadedTourSteps(
   steps: TourStep[],
   input: {
@@ -312,6 +320,7 @@ function readUnknownElementTarget(diagramType: DiagramType): string {
     sequence: "participant or message id",
     mindmap: "mindmap topic key",
     pie: "pie slice label",
+    quadrantChart: "quadrant chart point label or quadrant-<1-4> key",
     requirementDiagram: "requirement ID or relationship key",
     stateDiagram: "state or transition key",
     sankey: "node label",

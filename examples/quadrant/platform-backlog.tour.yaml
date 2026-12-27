@@ -1,0 +1,42 @@
+version: 1
+title: What the platform team builds next
+diagram: ./platform-backlog.mmd
+
+steps:
+  - focus: []
+    text: >
+      Eight requests, one team. Sales scored the value, engineering scored the effort, and nobody scored their own idea.
+
+  - focus:
+      - quadrant-2
+    text: >
+      Start in the top left. Anything under "{{quadrant-2}}" pays back before the next planning round, so it needs no business case.
+
+  - focus:
+      - Partner single sign-on
+      - Audit log export
+    text: >
+      {{Partner single sign-on}} unblocks two signed contracts. {{Audit log export}} answers the question every security review asks. Both ship by March.
+
+  - focus:
+      - ERP migration
+    text: >
+      {{ERP migration}} is worth the most and costs the most. It gets a budget, a sponsor and a date before anyone writes code.
+
+  - focus:
+      - EU data residency
+    text: >
+      {{EU data residency}} sits close to the middle. Smaller scope, such as storage only, would move it left into this quarter.
+
+  - focus:
+      - quadrant-4
+      - Custom report builder
+      - SOAP API rewrite
+    text: >
+      Say no in writing. {{Custom report builder}} duplicates the BI tool, and {{SOAP API rewrite}} serves three clients who are already leaving.
+
+  - focus:
+      - Email templates
+      - New icon set
+    text: >
+      {{Email templates}} and {{New icon set}} are good first tickets for new joiners. They never displace planned work.

@@ -263,7 +263,7 @@ When a workspace contains invalid authored tours, the player may still load vali
 
 ## Mermaid Requirements
 
-Version 1 supports Mermaid flowcharts, sequence diagrams, state diagrams, Entity Relationship diagrams, ZenUML diagrams, class diagrams, common Sankey diagrams, and pie charts.
+Version 1 supports Mermaid flowcharts, sequence diagrams, state diagrams, Entity Relationship diagrams, ZenUML diagrams, class diagrams, common Sankey diagrams, pie charts, and quadrant charts.
 
 Flowchart node IDs must match `[A-Za-z][A-Za-z0-9_]*`.
 
@@ -334,6 +334,8 @@ Entity Relationship diagrams use Mermaid `erDiagram` syntax and preserve their c
 
 Pie charts use Mermaid `pie` syntax and preserve their complete source. Every slice is one focus target whose key is its category label without the surrounding quotes, such as `Object storage`; any `"` or `\` inside a label is left out of the key. Focusing a slice highlights its arc, its percentage, and its legend entry. Mermaid 11.13.0 keeps only the first slice of a repeated label, so repeated labels have one target with the first value. Mermaid draws no arc for a slice below 1% of the total; that slice stays focusable through its legend entry. The player omits the percentage of a slice below 4%, where the text is wider than the slice; add `showData` to print the values in the legend. The title, `showData`, `accTitle`, `accDescr`, and theme directives still render but are context, not targets. Mermaid pie charts have no native tooltips. See [`examples/pie/cloud-spend.tour.yaml`](../examples/pie/cloud-spend.tour.yaml).
 
+Quadrant charts use Mermaid `quadrantChart` syntax and preserve their complete source. Every plotted point is a focus target whose key is its label without quotes, such as `ERP migration`; repeated labels take `-2`, `-3`, and so on in source order. A `:::class` suffix and `radius`, `color`, `stroke-width`, or `stroke-color` styles are not part of the key. Each resolved point keeps its `x`, `y`, and quadrant number. A quadrant is a group target under its Mermaid key, `quadrant-1` (top right), `quadrant-2` (top left), `quadrant-3` (bottom left), or `quadrant-4` (bottom right), and only when the source gives it a label. Focusing a quadrant highlights its region and label; the points inside stay separate targets. The title, axes, axis labels, and grid lines render as context, as do quadrants without a label. Mermaid quadrant charts have no native tooltips. See [`examples/quadrant/platform-backlog.tour.yaml`](../examples/quadrant/platform-backlog.tour.yaml).
+
 ## Focus Semantics
 
 ### C4 diagrams
@@ -376,6 +378,7 @@ Supported:
 - Mermaid ZenUML diagrams with source-derived actor, interaction, and named conditional/loop focus keys
 - Common Mermaid Sankey diagrams with addressable node labels
 - Mermaid pie charts with category-label focus keys
+- Mermaid quadrant charts with point-label and `quadrant-<1-4>` focus keys
 - Mermaid Requirement diagrams with focusable requirement and element blocks plus typed traceability relations
 - YAML tour files
 - sequential tours
@@ -397,6 +400,7 @@ Not supported:
 - Mermaid styles/classes and `click` tooltips as focus targets; styles and tooltips remain attached to their original rendered elements
 - Stable authored Sankey link references
 - Independent focus keys for pie titles and percentages
+- Independent focus keys for quadrant chart titles, axes, grid lines, and unlabeled quadrants
 - Independent focus keys for Requirement properties, accessibility metadata, classes/styles, comments, or Mermaid-generated SVG identifiers; requirement diagrams have no native click-tooltip syntax
 - Independent focus keys for ER entity titles, row separators, comments, and styles; Mermaid 11.13 ER syntax has no native click-tooltip directive
 

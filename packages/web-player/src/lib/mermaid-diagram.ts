@@ -16,6 +16,7 @@ import {
 import { setFocusGroupMetadata, setFocusState } from "./mermaid/focus-state";
 import { annotateMindmapElements } from "./mermaid/mindmap";
 import { annotatePieElements } from "./mermaid/pie";
+import { annotateQuadrantElements } from "./mermaid/quadrant";
 import {
   type RenderedDiagramElement,
   createNodeClass,
@@ -44,6 +45,7 @@ const DIAGRAM_ANNOTATORS = {
   flowchart: annotateFlowchartElements,
   mindmap: annotateMindmapElements,
   pie: annotatePieElements,
+  quadrantChart: annotateQuadrantElements,
   requirementDiagram: annotateRequirementElements,
   sankey: annotateSankeyElements,
   sequence: annotateSequenceElements,
@@ -55,6 +57,17 @@ const DIAGRAM_ANNOTATORS = {
 >;
 
 const DIAGRAM_CONFIGS: Partial<Record<ResolvedDiagram["type"], Record<string, unknown>>> = {
+  quadrantChart: {
+    quadrantChart: {
+      chartHeight: 480,
+      chartWidth: 960,
+      pointLabelFontSize: 14,
+      pointRadius: 8,
+      pointTextPadding: 14,
+      quadrantLabelFontSize: 18,
+      quadrantTextTopPadding: 12
+    }
+  },
   requirementDiagram: { fontSize: 14 },
   sankey: { sankey: { height: 860, useMaxWidth: false, width: 1560 } }
 };

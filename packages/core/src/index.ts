@@ -11,7 +11,7 @@ export interface DiagramTour {
   steps: TourStep[];
 }
 
-export type DiagramType = "flowchart" | "sequence" | "sankey" | "classDiagram" | "mindmap" | "stateDiagram" | "zenuml" | "c4" | "architecture" | "erDiagram" | "requirementDiagram" | "pie";
+export type DiagramType = "flowchart" | "sequence" | "sankey" | "classDiagram" | "mindmap" | "stateDiagram" | "zenuml" | "c4" | "architecture" | "erDiagram" | "requirementDiagram" | "pie" | "quadrantChart";
 
 export type DiagramElementKind = "node" | "participant" | "message" | "group" | "state" | "transition" | "attribute" | "relationship" | "junction";
 

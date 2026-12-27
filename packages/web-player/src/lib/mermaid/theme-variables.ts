@@ -78,6 +78,7 @@ const PIE_THEME_VARIABLES: MermaidThemeVariables = {
 const DIAGRAM_THEME_VARIABLES: Partial<Record<ResolvedDiagram["type"], MermaidThemeVariables>> = {
   architecture: ARCHITECTURE_THEME_VARIABLES,
   pie: PIE_THEME_VARIABLES,
+  quadrantChart: { quadrantPointFill: "var(--chart-1)" },
   sequence: SEQUENCE_THEME_VARIABLES,
   stateDiagram: STATE_DIAGRAM_THEME_VARIABLES
 };

@@ -1,0 +1,60 @@
+/* Mermaid does not reserve room for the label of a point at the edge. */
+.diagram svg[aria-roledescription="quadrantChart"] {
+  overflow: visible;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] [data-diagram-element-id],
+.diagram svg[aria-roledescription="quadrantChart"] [data-diagram-element-id] :is(rect, circle, text) {
+  filter: none;
+  opacity: 1 !important;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] :is(.quadrant, .data-point) text {
+  fill: var(--color-node-base-text);
+  stroke: none;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .quadrant rect {
+  stroke: none;
+}
+
+/* Mermaid draws the grid over the quadrants, so blend it into the focus outline. */
+.diagram svg[aria-roledescription="quadrantChart"] .border {
+  mix-blend-mode: multiply;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .quadrant text {
+  font-weight: 600;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .quadrant[data-focus-state="focused"] rect {
+  clip-path: inset(0) fill-box;
+  fill: var(--color-node-focus-fill) !important;
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 8px !important;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .quadrant[data-focus-state="focused"] text {
+  fill: var(--color-node-focus-text);
+  font-weight: 700;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .data-point circle {
+  stroke: var(--color-node-base-fill);
+  stroke-width: 2px;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .data-point[data-focus-state="focused"] circle {
+  r: 11px;
+  stroke: var(--color-node-focus-text) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram svg[aria-roledescription="quadrantChart"] .data-point[data-focus-state="focused"] text {
+  fill: var(--color-node-focus-text);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--color-node-focus-fill);
+  stroke-linejoin: round;
+  stroke-width: 8px;
+}

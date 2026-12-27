@@ -559,6 +559,7 @@ describe("@diagram-tour/parser tour collection", () => {
       "flowchart/payments-platform-overview",
       "mindmap/release-plan",
       "pie/cloud-spend",
+      "quadrant/platform-backlog",
       "requirement/payment-security-requirements",
       "sankey/sankey-ops-review",
       "sequence/sequence-order-sequence",

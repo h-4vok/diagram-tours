@@ -111,6 +111,20 @@ Use the category label exactly as written, without quotes:
 
 Keep labels unique: Mermaid drops a repeated label. A slice below 1% has no arc, so focus highlights only its legend entry; say so in the step text. A slice below 4% has no percentage on it, so use `showData` when small values matter. The title is not a target.
 
+### Quadrant
+
+Use the point label for a point and `quadrant-1` to `quadrant-4` for a labeled region. Mermaid counts from the top right, counterclockwise:
+
+```yaml
+- focus:
+    - quadrant-4
+    - SOAP API rewrite
+  text: >
+    {{SOAP API rewrite}} belongs in "{{quadrant-4}}".
+```
+
+The second point with the same label is `<label>-2`. Focusing a quadrant does not focus its points, so list the ones you mean. Axes and unlabeled quadrants are not targets.
+
 ## Keep Tour Text Label-Friendly
 
 Step text can interpolate Mermaid labels with `{{diagram_element_id}}`.
@@ -200,6 +214,9 @@ examples/
   pie/
     cloud-spend.mmd
     cloud-spend.tour.yaml
+  quadrant/
+    platform-backlog.mmd
+    platform-backlog.tour.yaml
   sankey/
     sankey-ops-review.mmd
     sankey-ops-review.tour.yaml
