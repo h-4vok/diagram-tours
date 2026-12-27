@@ -8,7 +8,7 @@ test.setTimeout(60_000);
 
 test("authored mindmaps focus root and nested topics without hiding the tree", async ({ page }, testInfo) => {
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/mindmap/release-plan.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/mindmap/release-plan.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);

@@ -8,14 +8,14 @@ import { resolveSmokeServerPort } from "./smoke-port";
 
 const STRATEGIES = [
   {
-    path: "./examples/architecture/cloud-deployment.tour.yaml",
+    path: "./packages/web-player/test/fixtures/architecture/cloud-deployment.tour.yaml",
     name: "architecture-beta",
     stepKeys: ["group-cloud", "group-region", "group-vpc", "service-api", "service-database_primary", "service-database_replica", "connection-1", "connection-5"],
     previousKey: "connection-1",
     focuses: [["group", "group-cloud", 0], ["service", "service-api", 3], ["connection", "connection-5", 7]]
   },
   {
-    path: "./examples/flowchart/cloud-deployment.tour.yaml",
+    path: "./packages/web-player/test/fixtures/flowchart/cloud-deployment.tour.yaml",
     name: "flowchart",
     stepKeys: ["group-cloud", "group-region", "group-network", "group-subnet", "api", "transition-gateway-to-api-routes-requests", "transition-primary-to-replica-unlabeled"],
     previousKey: "transition-gateway-to-api-routes-requests",

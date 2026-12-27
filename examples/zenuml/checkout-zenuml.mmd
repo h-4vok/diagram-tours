@@ -1,17 +1,18 @@
 zenuml
-title Checkout with inventory reservation
-
+title Checkout with stock on hold
 @Actor Customer
-UI as Checkout
+Checkout
+@Starter(Customer)
 
-while(cartHasItems) {
-  OrderService.submit() {
-    Inventory.reserve()
-    if(inventoryAvailable) {
-      PaymentGateway.authorize()
-      return receipt
-    } else {
-      PaymentGateway.decline()
-    }
+Checkout.placeOrder() {
+  Inventory.hold()
+  while(cardDeclined) {
+    PaymentGateway.charge()
+  }
+  if(paid) {
+    Warehouse.ship()
+    return receipt
+  } else {
+    Inventory.release()
   }
 }

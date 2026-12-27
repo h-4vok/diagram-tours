@@ -1,19 +1,19 @@
 version: 1
-title: Platform topology
+title: Selling out a stadium in ten minutes
 diagram: ./platform-topology.mmd
 
 steps:
-  - focus: [group-platform]
-    text: "{{group-platform}} contains the runtime group."
-  - focus: [service-app]
-    text: "{{service-app}} handles incoming work."
-  - focus: [junction-split]
-    text: "{{junction-split}} routes work to the cache."
-  - focus: [connection-1]
-    text: "{{connection-1}} carries application traffic to the junction."
+  - focus: []
+    text: "Tickets go on sale at 10:00 and 200,000 fans arrive for 40,000 seats. Every part of this platform exists because of that minute."
+  - focus: [service-cdn]
+    text: "{{service-cdn}} are plain files served near the fan. Refreshing them all morning never reaches the systems that sell."
+  - focus: [service-queue]
+    text: "The {{service-queue}} is the safety valve. It admits only as many fans as the sales app can serve, so a rush means waiting, not errors."
   - focus: [connection-2]
-    text: "{{connection-2}} carries work between the junction and cache."
-  - focus: [connection-3]
-    text: "{{connection-3}} crosses the runtime and data group boundaries."
+    text: "This is the only door into the ticket office. If sales slow down, operators close it here and nobody loses their place."
+  - focus: [service-holds]
+    text: "Picking a seat locks it for eight minutes. {{service-holds}} live in memory: losing them is annoying, but no paid ticket is lost."
   - focus: [connection-4]
-    text: "{{connection-4}} shows the bidirectional cache route back to the application."
+    text: "Only a paid seat becomes an order. When holds and {{service-orders}} disagree, orders win."
+  - focus: [connection-5]
+    text: "Sending tickets can lag by an hour without harm, so the {{service-mailer}} reads finished orders and never slows a sale."

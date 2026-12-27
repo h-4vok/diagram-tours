@@ -7,7 +7,7 @@ test("authored ZenUML diagrams render and navigate semantic focus", async ({ pag
   const port = await resolveSmokeServerPort({
     worktreePath: `${process.cwd()}-${testInfo.workerIndex}`
   });
-  const server = await startDevServer({ args: ["./examples/zenuml/checkout-zenuml.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/zenuml/checkout-zenuml.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);

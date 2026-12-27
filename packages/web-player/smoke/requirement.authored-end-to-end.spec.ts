@@ -42,7 +42,7 @@ test.setTimeout(60_000);
 
 test("authored requirement tours focus requirements, elements, and typed relations", async ({ page }, testInfo) => {
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/requirement/payment-security-requirements.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/requirement/payment-security-requirements.tour.yaml"], port });
   const artifacts = resolve(process.cwd(), "../../.loopard/artifacts/issue-61");
   mkdirSync(artifacts, { recursive: true });
   const evidence: object[] = [];

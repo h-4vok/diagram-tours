@@ -22,7 +22,7 @@ const FOCI = [
 test("Flowchart component groups, nodes, and connectors take focus", async ({ page }, testInfo) => {
   test.setTimeout(120000);
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/flowchart/component-platform.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/flowchart/component-platform.tour.yaml"], port });
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-76");
   const fixturePath = await mkdtemp(resolve(tmpdir(), "diagram-tours-flowchart-fixtures-"));
   const measurements: Array<Record<string, unknown>> = [];

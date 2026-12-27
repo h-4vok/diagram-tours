@@ -1,25 +1,17 @@
 version: 1
-title: Eligibility decision tree topics
+title: Refunds for late trains
 diagram: ./eligibility-mindmap.mmd
 
 steps:
-  - focus: [eligibility]
-    text: "The {{eligibility}} process begins with the submitted request."
-  - focus: [eligible]
-    text: "Evaluate the decision at {{eligible}}."
-  - focus: [yes]
-    text: "A {{yes}} answer reaches the approval outcome."
-  - focus: [approved]
-    text: "The request is {{approved}}."
-  - focus: [no]
-    text: "A {{no}} answer checks the documents."
-  - focus: [mindmap-eligibility-eligible-no-documents-complete]
-    text: "Review {{mindmap-eligibility-eligible-no-documents-complete}} before deciding the next step."
-  - focus: [documents_yes]
-    text: "Complete documents lead to manual review."
-  - focus: [manual_review]
-    text: "The request enters {{manual_review}}."
-  - focus: [documents_no]
-    text: "Incomplete documents lead to rejection."
-  - focus: [rejected]
-    text: "The request is {{rejected}}."
+  - focus: []
+    text: "Read from the centre outwards: each ring asks one more question, and each tip is an answer staff can give at the counter."
+  - focus: [late, short]
+    text: "Arrival time decides the first split, not departure. A train that leaves late and catches up has cost the passenger nothing."
+  - focus: [ours, cash]
+    text: "Broken trains and missing crew count as our fault. The refund goes to the original card without anyone having to argue."
+  - focus: [weather, voucher]
+    text: "Nobody controls a storm, so no cash is owed. The voucher is goodwill, and it costs less than the complaint it prevents."
+  - focus: [repeat, review]
+    text: "Ten minutes late is minor once. For a commuter it adds up, so the third delay in a month reaches a person."
+  - focus: [single, apology]
+    text: "This is the most common case and the easiest to handle badly. Saying no quickly and clearly beats a form with no reply."

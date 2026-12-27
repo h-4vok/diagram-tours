@@ -1,25 +1,17 @@
 version: 1
-title: Payment authorization requirements
-diagram: payment-security-requirements.mmd
+title: Proving that every payment was approved
+diagram: ./payment-security-requirements.mmd
+
 steps:
-  - focus:
-      - REQ_AUTH
-    text: "This tour traces payment authorization requirements to the services that implement and verify them."
-  - focus:
-      - IDENTITY_PROVIDER
-    text: "The identity provider supplies authentication for {{REQ_AUTH}}."
-  - focus:
-      - relationship-identity-provider-satisfies-req-auth
-    text: "This traceability link shows that {{IDENTITY_PROVIDER}} satisfies {{REQ_AUTH}}."
-  - focus:
-      - relationship-identity-provider-verifies-req-auth
-    text: "A separate relationship records verification of {{REQ_AUTH}} by {{IDENTITY_PROVIDER}}."
-  - focus:
-      - REQ_MFA
-    text: "{{REQ_MFA}} derives from {{REQ_AUTH}} and adds a second factor for high-risk payments."
-  - focus:
-      - relationship-payment-api-verifies-req-auth
-    text: "{{PAYMENT_API}} verifies {{REQ_AUTH}}."
-  - focus:
-      - relationship-req-audit-traces-payment-api
-    text: "{{REQ_AUDIT}} traces to {{PAYMENT_API}}, which records the authorization decision."
+  - focus: []
+    text: "An auditor asks how we know that a payment was approved by its owner. This diagram is the answer: three rules, two services."
+  - focus: [Known_payer]
+    text: "Everything rests on this rule. If the payer is unknown, no later control can repair it, so it carries high risk and an automated test."
+  - focus: [Second_check]
+    text: "The second check adds to the first rule and starts at 500 euros. Below that, extra prompts lost more sales than they stopped fraud."
+  - focus: [Login_service]
+    text: "One service meets both sign-in rules. That keeps the evidence in one place, and makes its outages everybody's problem."
+  - focus: [relationship-payment-api-verifies-known-payer]
+    text: "The payment side does not take the login on trust. It checks the signature on every request, so a forged session stops here."
+  - focus: [Lasting_record]
+    text: "Inspection, not a test: a reviewer confirms that nobody, administrators included, holds permission to change a past decision."

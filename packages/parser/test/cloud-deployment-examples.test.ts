@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { loadResolvedTour } from "../src/authored-tour-loader.js";
 import { EXAMPLES_ROOT } from "./parser-test-support.js";
 
-describe("cloud deployment examples", () => {
+const FIXTURES_ROOT = resolve(EXAMPLES_ROOT, "../packages/web-player/test/fixtures");
+
+describe("cloud deployment fixtures", () => {
   it("resolves architecture-beta boundaries, services, and connection directions", async () => {
-    const tour = await loadResolvedTour(resolve(EXAMPLES_ROOT, "architecture/cloud-deployment.tour.yaml"));
+    const tour = await loadResolvedTour(resolve(FIXTURES_ROOT, "architecture/cloud-deployment.tour.yaml"));
 
     expect(tour.diagram.type).toBe("architecture");
     expect(tour.steps.map(({ focus }) => focus[0]?.id)).toEqual([
@@ -23,7 +25,7 @@ describe("cloud deployment examples", () => {
   });
 
   it("resolves styled Flowchart boundaries, duplicate resources, and bidirectional connector", async () => {
-    const tour = await loadResolvedTour(resolve(EXAMPLES_ROOT, "flowchart/cloud-deployment.tour.yaml"));
+    const tour = await loadResolvedTour(resolve(FIXTURES_ROOT, "flowchart/cloud-deployment.tour.yaml"));
 
     expect(tour.diagram.type).toBe("flowchart");
     expect(tour.steps.map(({ focus }) => focus[0]?.id)).toEqual([

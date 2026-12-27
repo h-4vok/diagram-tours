@@ -1,21 +1,19 @@
 version: 1
-title: Cloud deployment with architecture-beta
+title: Clinic bookings across two data centres
 diagram: ./cloud-deployment.mmd
 
 steps:
-  - focus: [group-cloud]
-    text: "{{group-cloud}} contains a region and its private network."
-  - focus: [group-region]
-    text: "{{group-region}} is nested inside the cloud boundary."
-  - focus: [group-vpc]
-    text: "{{group-vpc}} contains compute and data resources."
-  - focus: [service-api]
-    text: "{{service-api}} accepts traffic and forwards it to the application."
-  - focus: [service-database_primary]
-    text: "The primary {{service-database_primary}} has a separate source ID from its replica."
-  - focus: [service-database_replica]
-    text: "The replica {{service-database_replica}} shares its visible label with the primary."
+  - focus: []
+    text: "A clinic chain takes bookings around the clock. The brief was simple: losing one building must not close the front desk."
+  - focus: [group-zone_a, group-zone_b]
+    text: "The two sites have separate power and network, yet sit close enough for copies to arrive in milliseconds."
   - focus: [connection-1]
-    text: "{{connection-1}} routes gateway traffic to the application."
+    text: "Anything that changes an appointment goes to the {{service-booking}}. One place for writes means two people cannot get the same slot."
+  - focus: [connection-2]
+    text: "Most traffic only looks at free slots. Serving it from the other site keeps Monday morning browsing away from bookings."
   - focus: [connection-5]
-    text: "{{connection-5}} is bidirectional between the two database services."
+    text: "Every change is copied as it happens. The copy can run a second behind, so the app checks the slot again before confirming."
+  - focus: [group-zone_b, service-replica]
+    text: "If site A goes dark, the {{service-replica}} is promoted and takes writes. The team rehearses this every quarter, because untested failovers fail."
+  - focus: [service-balancer]
+    text: "The switch happens at the {{service-balancer}}. Reception keeps the same web address and usually notices only a short pause."

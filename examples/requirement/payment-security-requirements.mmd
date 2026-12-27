@@ -1,43 +1,43 @@
 requirementDiagram
 direction LR
-accTitle: Payment authorization requirements
+accTitle: Payment approval requirements
 accDescr {
-Traceability between payment authorization requirements and implementing services.
+Which service meets each payment approval rule, and how the rule is checked.
 }
 
-functionalRequirement REQ_AUTH {
+functionalRequirement Known_payer {
   id: 101
-  text: Authenticate each account.
+  text: Every payer is known.
   risk: high
   verifyMethod: test
 }
 
-requirement REQ_MFA {
+requirement Second_check {
   id: 102
-  text: Require MFA for risk.
+  text: Ask again above 500 euros.
   risk: medium
   verifyMethod: demonstration
 }
 
-requirement REQ_AUDIT {
+requirement Lasting_record {
   id: 103
-  text: Keep each decision immutable.
-  risk: low
+  text: Decisions are never edited.
+  risk: high
   verifyMethod: inspection
 }
 
-element IDENTITY_PROVIDER {
-  type: auth service
-  docref: auth_docs
+element Login_service {
+  type: service
+  docref: login_design
 }
 
-element PAYMENT_API {
-  type: payment service
-  docref: payment_api_reference
+element Payment_API {
+  type: service
+  docref: payment_design
 }
 
-REQ_AUTH - derives -> REQ_MFA
-IDENTITY_PROVIDER - satisfies -> REQ_AUTH
-IDENTITY_PROVIDER - verifies -> REQ_AUTH
-PAYMENT_API - verifies -> REQ_AUTH
-REQ_AUDIT - traces -> PAYMENT_API
+Second_check - derives -> Known_payer
+Login_service - satisfies -> Known_payer
+Login_service - satisfies -> Second_check
+Payment_API - verifies -> Known_payer
+Payment_API - satisfies -> Lasting_record

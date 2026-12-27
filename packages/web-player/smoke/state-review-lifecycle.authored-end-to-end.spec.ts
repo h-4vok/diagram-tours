@@ -6,7 +6,7 @@ import { resolveSmokeServerPort } from "./smoke-port";
 
 test("authored state diagrams focus states and transitions through the tour", async ({ page }, testInfo) => {
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/state/review-lifecycle.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/state/review-lifecycle.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);

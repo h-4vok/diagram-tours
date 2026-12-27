@@ -54,7 +54,7 @@ const C4_VARIANT_ASSERTIONS: Partial<Record<number, (svg: Locator) => Promise<vo
 test("C4 deployment focuses real SVG targets and stays legible", async ({ page }, testInfo) => {
   test.setTimeout(360000);
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/c4/platform-context.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/c4/shop-deployment.tour.yaml"], port });
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-62");
   const variantFixturePath = await mkdtemp(resolve(tmpdir(), "diagram-tours-c4-variants-"));
   const measurements: Array<Record<string, unknown>> = [];

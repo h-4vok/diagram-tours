@@ -1,18 +1,17 @@
 version: 1
-title: Checkout with inventory reservation
+title: Checkout that never oversells
 diagram: ./checkout-zenuml.mmd
+
 steps:
-  - focus: [actor-customer, actor-ui]
-    text: "{{actor-customer}} starts a checkout in {{actor-ui}}."
-  - focus: [block-while-cart-has-items]
-    text: "The order repeats while {{block-while-cart-has-items}}."
-  - focus: [interaction-while-cart-has-items-order-service-submit]
-    text: "{{actor-order-service}} coordinates the submission."
-  - focus: [interaction-while-cart-has-items-order-service-submit-inventory-reserve]
-    text: "{{actor-inventory}} reserves stock before payment."
-  - focus: [block-while-cart-has-items-order-service-submit-if-inventory-available]
-    text: "The {{block-while-cart-has-items-order-service-submit-if-inventory-available}} branch decides whether payment can proceed."
-  - focus: [interaction-while-cart-has-items-order-service-submit-if-inventory-available-payment-gateway-authorize]
-    text: "{{actor-payment-gateway}} authorizes the payment."
-  - focus: [interaction-while-cart-has-items-order-service-submit-if-inventory-available-return-receipt]
-    text: "The order returns the receipt."
+  - focus: []
+    text: "One pair of shoes is left and two people want it. The order of these calls decides whether someone pays for nothing."
+  - focus: [interaction-checkout-place-order-inventory-hold]
+    text: "Stock is set aside before any money moves. Charging first would mean refunding people for shoes that are already gone."
+  - focus: [block-checkout-place-order-while-card-declined]
+    text: "Cards fail for dull reasons, such as a mistyped code. The customer may try again while the hold keeps the pair safe."
+  - focus: [block-checkout-place-order-if-paid]
+    text: "From here there are two endings only. An order that is neither paid nor cancelled would block stock without anyone noticing."
+  - focus: [interaction-checkout-place-order-if-paid-warehouse-ship, interaction-checkout-place-order-if-paid-return-receipt]
+    text: "The warehouse is told before the receipt goes out, so a receipt always means that somebody is packing."
+  - focus: [interaction-checkout-place-order-if-paid-inventory-release]
+    text: "Giving up must free the pair at once. Skip this call and the shop shows sold out with shoes on the shelf."

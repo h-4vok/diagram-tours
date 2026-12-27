@@ -16,7 +16,7 @@ test("architecture-beta focuses real SVG targets and stays legible", async ({ pa
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1280, height: 900 });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/architecture/platform-topology.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/architecture/platform-topology.tour.yaml"], port });
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-64");
   const measurements: Array<Record<string, unknown>> = [];
   await mkdir(artifactPath, { recursive: true });

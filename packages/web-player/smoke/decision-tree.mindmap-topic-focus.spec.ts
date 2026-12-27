@@ -8,7 +8,7 @@ test.setTimeout(60_000);
 
 test("authored decision tree mindmap focuses topics and keeps hierarchy as context", async ({ page }, testInfo) => {
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/decision-tree/eligibility-mindmap.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/decision-tree/eligibility-mindmap.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);

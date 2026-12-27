@@ -1,24 +1,17 @@
 version: 1
-title: Component platform
+title: What happens to an uploaded photo
 diagram: ./component-platform.mmd
+
 steps:
-  - focus: [group-platform]
-    text: The platform groups services and persistence into one system boundary.
-  - focus: [group-services]
-    text: The services group contains two components with the same visible label.
-  - focus: [group-platform-persistence]
-    text: The title-only Persistence subgroup uses a key derived from its parent and title.
-  - focus: [api]
-    text: The first Service handles incoming component work.
-  - focus: [transition-api-to-worker-dispatches]
-    text: The API dispatches work to the worker over a labeled relationship.
-  - focus: [transition-api-to-database-unlabeled]
-    text: The API also connects directly to the database without a label.
-  - focus: [transition-worker-to-cache-reads]
-    text: The worker reads from the cache through a labeled relationship.
-  - focus: [transition-cache-to-database-unlabeled]
-    text: The cache also links to the database and API through one multi-target statement.
-  - focus: [transition-cache-to-api-unlabeled]
-    text: The second edge in the multi-target statement links the cache to the API.
-  - focus: [transition-database-to-audit-unlabeled, transition-audit-to-worker-unlabeled]
-    text: A chained statement expands into two independently focusable links.
+  - focus: []
+    text: "A wedding guest uploads 300 photos from a weak hotel connection. The platform must accept them fast and never lose one."
+  - focus: [transition-api-to-photos-saves-file]
+    text: "The {{api}} does one thing before saying yes: it stores the untouched file. After that, any later failure can be repeated."
+  - focus: [queue]
+    text: "Resizing takes seconds, so it does not happen while the guest waits. The {{queue}} turns a burst of 300 into a steady line."
+  - focus: [worker]
+    text: "If the {{worker}} crashes halfway, the job returns to the queue. Running it twice gives the same result, so nobody has to clean up."
+  - focus: [transition-worker-to-catalog-lists-sizes]
+    text: "A photo appears in the album only once it is listed here. Guests see nothing broken, just photos arriving."
+  - focus: [group-photo-platform-storage]
+    text: "The two stores fail differently. The catalogue can be rebuilt from the originals; the originals cannot be rebuilt, so only they have a second copy."

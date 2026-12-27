@@ -1,23 +1,19 @@
 version: 1
-title: Platform context
+title: Where is my parcel?
 diagram: ./platform-context.mmd
 
 steps:
-  - focus: [person-visitor]
-    text: "{{person-visitor}} starts a shopping session."
-  - focus: [system-shop]
-    text: "The {{system-shop}} coordinates the experience."
-  - focus: [system-payments]
-    text: "The {{system-payments}} authorizes transactions."
-  - focus: [system-records]
-    text: "The {{system-records}} database stores orders."
-  - focus: [container-storefront]
-    text: "The {{container-storefront}} serves the customer experience."
-  - focus: [component-checkout]
-    text: "The {{component-checkout}} implements the order workflow."
-  - focus: [deployment-cloud]
-    text: "The {{deployment-cloud}} hosts the application."
-  - focus: [boundary-company]
-    text: "The {{boundary-company}} boundary groups internal services."
-  - focus: [relationship-2]
-    text: "{{relationship-2}} connects the platform to its payment provider."
+  - focus: []
+    text: "One question drives this system: where is my parcel? The answer sits with eleven carriers that all describe it differently."
+  - focus: [person-recipient]
+    text: "The {{person-recipient}} has no account and no password. The link in the order email is the only key, so it reveals no name or address."
+  - focus: [boundary-tracking]
+    text: "Three parts belong to the team. Everything outside this line can change or fail without asking, and the design assumes it will."
+  - focus: [system-carriers]
+    text: "Some carriers send a scan in seconds, others one file a night. A quiet parcel is therefore not a lost parcel."
+  - focus: [container-collector]
+    text: "The {{container-collector}} turns eleven vocabularies into six statuses. A new carrier means one new translation and no change to the page."
+  - focus: [container-events]
+    text: "Scans are added, never edited. When a customer disputes a delivery, support can replay exactly what was known and when."
+  - focus: [relationship-5]
+    text: "Only two events trigger a text: out for delivery and failed attempt. More alerts led people to block the number."
