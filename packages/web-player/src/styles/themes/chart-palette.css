@@ -1,0 +1,11 @@
+/* Categorical series colors. Yellow is reserved for focus. White text is readable on every entry. */
+.theme-root {
+  --chart-1: #0b5cad;
+  --chart-2: #b3361f;
+  --chart-3: #1f7348;
+  --chart-4: #a85400;
+  --chart-5: #6b3fa0;
+  --chart-6: #0c727d;
+  --chart-7: #7a5230;
+  --chart-8: #565e5b;
+}
