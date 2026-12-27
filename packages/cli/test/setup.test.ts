@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -109,7 +109,7 @@ describe("runSetupCommand", () => {
           agentPath: null,
           overwrite: false
         },
-        createPromptIo(["n", "y"], writes)
+        createPromptIo(["y", "n", "y"], writes)
       )
     ).resolves.toBe(0);
 
@@ -133,7 +133,7 @@ describe("runSetupCommand", () => {
           agentPath: null,
           overwrite: false
         },
-        createPromptIo(["n", "n"])
+        createPromptIo(["y", "n", "n"])
       )
     ).rejects.toThrow("Setup cancelled because overwrite was declined");
   });
@@ -155,7 +155,7 @@ describe("runSetupCommand", () => {
           agentPath: null,
           overwrite: false
         },
-        createPromptIo(["y", "2", ".agents/diagram-tours.toml", "y", "y"], writes)
+        createPromptIo(["y", "y", "2", ".agents/diagram-tours.toml", "y", "y"], writes)
       )
     ).resolves.toBe(0);
 
@@ -176,7 +176,7 @@ describe("runSetupCommand", () => {
           agentPath: null,
           overwrite: false
         },
-        createPromptIo(["n"], writes)
+        createPromptIo(["y", "n"], writes)
       )
     ).resolves.toBe(0);
 
@@ -196,7 +196,7 @@ describe("runSetupCommand", () => {
         agentPath: null,
         overwrite: false
       },
-      createPromptIo(["y", "1"])
+      createPromptIo(["y", "y", "1"])
     );
 
     await expect(readFile(resolve(root, ".codex/agents/diagram-tours-author.toml"), "utf8")).resolves.toContain(
@@ -215,7 +215,7 @@ describe("runSetupCommand", () => {
         agentPath: null,
         overwrite: false
       },
-      createPromptIo(["y", "2", ".agents/diagram-tours.toml"])
+      createPromptIo(["y", "y", "2", ".agents/diagram-tours.toml"])
     );
 
     await expect(readFile(resolve(root, ".agents/diagram-tours.toml"), "utf8")).resolves.toContain(
@@ -235,7 +235,7 @@ describe("runSetupCommand", () => {
           agentPath: null,
           overwrite: false
         },
-        createPromptIo(["y", "9"])
+        createPromptIo(["y", "y", "9"])
       )
     ).rejects.toThrow("Expected setup agent location selection to be 1 or 2.");
   });
@@ -252,7 +252,7 @@ describe("runSetupCommand", () => {
           agentPath: null,
           overwrite: false
         },
-        createPromptIo(["y", "2", "   "])
+        createPromptIo(["y", "y", "2", "   "])
       )
     ).rejects.toThrow("Expected a non-empty custom agent definition path.");
   });
@@ -280,6 +280,125 @@ describe("runSetupCommand", () => {
     expect(content).toContain("version: 1");
   });
 });
+
+describe("runSetupCommand next steps", () => {
+  const FLOW = "flowchart TD\n  start[Start] --> done[Done]\n";
+  const flags = { agent: "none", agentPath: null, overwrite: false } as const;
+  const interactive = { agent: "prompt", agentPath: null, overwrite: false } as const;
+
+  it("installs only the agent file when the instructions are declined", async () => {
+    const root = await enterRepo({});
+    const writes: string[] = [];
+
+    await runSetupCommand(interactive, createPromptIo(["n", "y", "1"], writes));
+
+    expect(writes.join("")).toContain("run setup again and install it before pasting them");
+
+    await expect(readFile(resolve(root, ".diagram-tours/instructions.md"), "utf8")).rejects.toThrow("ENOENT");
+    await expect(readFile(resolve(root, ".codex/agents/diagram-tours-author.toml"), "utf8")).resolves.toContain(
+      "optional Codex shortcut"
+    );
+  });
+
+  it("gives an empty repository the greenfield prompt and next steps", async () => {
+    await enterRepo({});
+    const writes: string[] = [];
+
+    await runSetupCommand(flags, createIo(writes));
+
+    expect(writes.join("")).toContain("Standalone diagrams (.mmd, .mermaid): 0");
+    expect(writes.join("")).toContain("Suggest 3 high-value diagrams");
+    expect(writes.join("")).toContain("diagram-tours prompt-examples");
+  });
+
+  it("summarizes diagrams without asking questions when flags are used", async () => {
+    await enterRepo({
+      "my flows/checkout.mmd": FLOW,
+      "plan.mmd": "gantt\n  title Plan\n"
+    });
+    const writes: string[] = [];
+
+    await runSetupCommand(flags, createIo(writes));
+
+    expect(writes.join("")).toContain('diagram-tours serve "my flows/checkout.mmd" --open');
+    expect(writes.join("")).toContain("Not usable yet (unsupported or invalid): plan.mmd");
+    expect(writes.join("")).not.toContain("Suggest 3 high-value diagrams");
+  });
+
+  it("finishes without extra work when nothing else is chosen", async () => {
+    const root = await enterRepo({ "checkout.mmd": FLOW });
+    const writes: string[] = [];
+
+    await runSetupCommand(interactive, createPromptIo(["n", "n", "9", "1"], writes));
+
+    expect(writes.join("")).toContain("Enter a number between 1 and 4.");
+    expect(writes.join("")).not.toContain("Find the best diagrams");
+    await expect(readFile(resolve(root, "checkout.tour.yaml"), "utf8")).rejects.toThrow("ENOENT");
+  });
+
+  it("scaffolds only the picked diagrams after rejecting an invalid pick", async () => {
+    const root = await enterRepo({ "a.mmd": FLOW, "b.mmd": FLOW, "c.mmd": FLOW });
+    const writes: string[] = [];
+
+    await runSetupCommand(interactive, createPromptIo(["n", "n", "2", "7", "", "1,3,1"], writes));
+
+    expect(writes.join("")).toContain('Enter numbers between 1 and 3, or "all".');
+    await expect(readFile(resolve(root, "a.tour.yaml"), "utf8")).resolves.toContain("version: 1");
+    await expect(readFile(resolve(root, "c.tour.yaml"), "utf8")).resolves.toContain("version: 1");
+    await expect(readFile(resolve(root, "b.tour.yaml"), "utf8")).rejects.toThrow("ENOENT");
+    expect(writes.join("")).toContain("Preview it: diagram-tours serve a.mmd --open");
+    expect(writes.join("")).not.toContain("Find the best diagrams");
+  });
+
+  it("scaffolds every listed diagram and then shows the prompts", async () => {
+    const names = ["a", "b", "c", "d", "e", "f"];
+    const root = await enterRepo(Object.fromEntries(names.map((name) => [`${name}.mmd`, FLOW])));
+    const writes: string[] = [];
+
+    await runSetupCommand(interactive, createPromptIo(["n", "n", "4", "all"], writes));
+
+    await expect(readFile(resolve(root, "e.tour.yaml"), "utf8")).resolves.toContain("version: 1");
+    await expect(readFile(resolve(root, "f.tour.yaml"), "utf8")).rejects.toThrow("ENOENT");
+    expect(writes.join("")).toContain("Find the best diagrams");
+  });
+
+  it("shows prompts without scaffolding when asked", async () => {
+    const root = await enterRepo({ "checkout.mmd": FLOW });
+    const writes: string[] = [];
+
+    await runSetupCommand(interactive, createPromptIo(["n", "n", "3"], writes));
+
+    expect(writes.join("")).toContain("Find the best diagrams");
+    await expect(readFile(resolve(root, "checkout.tour.yaml"), "utf8")).rejects.toThrow("ENOENT");
+  });
+
+  it.each([
+    ["y", true],
+    ["", false]
+  ])("offers prompts, not scaffolding, for Markdown-only repositories (%j)", async (answer, shown) => {
+    await enterRepo({ "docs/flows.md": `# Flow\n\n\`\`\`mermaid\n${FLOW}\`\`\`\n` });
+    const writes: string[] = [];
+
+    await runSetupCommand(interactive, createPromptIo(["n", "n", answer], writes));
+
+    expect(writes.join("")).toContain("diagram-tours serve docs/flows.md --open");
+    expect(writes.join("")).not.toContain("What next?");
+    expect(writes.join("").includes("Find the best diagrams")).toBe(shown);
+  });
+});
+
+async function enterRepo(files: Record<string, string>): Promise<string> {
+  const root = await createTempRoot();
+
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(resolve(root, path)), { recursive: true });
+    await writeFile(resolve(root, path), content, "utf8");
+  }
+
+  process.chdir(root);
+
+  return root;
+}
 
 function createIo(writes: string[] = []) {
   return {

@@ -16,6 +16,7 @@ import type { ParsedCliArgs, ParsedStartupArgs, PromptIo, ResolvedLaunchOptions 
 import { runValidateCommand } from "./validate.js";
 import { readCliVersion } from "./version.js";
 import { writeHelp } from "./help.js";
+import { formatPromptExamples } from "./prompt-examples.js";
 import { runBuildCommand } from "./build.js";
 
 export async function runCli(args: string[], opener: BrowserOpener = defaultBrowserOpener): Promise<number> {
@@ -35,6 +36,10 @@ async function dispatchParsedArgs(
 type CommandHandlerMap = {
   help(parsed: Extract<ParsedCliArgs, { command: "help" }>, opener: BrowserOpener): Promise<number>;
   init(parsed: Extract<ParsedCliArgs, { command: "init" }>, opener: BrowserOpener): Promise<number>;
+  "prompt-examples"(
+    parsed: Extract<ParsedCliArgs, { command: "prompt-examples" }>,
+    opener: BrowserOpener
+  ): Promise<number>;
   build(parsed: Extract<ParsedCliArgs, { command: "build" }>, opener: BrowserOpener): Promise<number>;
   setup(parsed: Extract<ParsedCliArgs, { command: "setup" }>, opener: BrowserOpener): Promise<number>;
   serve(parsed: Extract<ParsedCliArgs, { command: "serve" }>, opener: BrowserOpener): Promise<number>;
@@ -45,6 +50,7 @@ type CommandHandlerMap = {
 const DISPATCHERS = {
   help: handleHelpCommand,
   init: handleInitCommand,
+  "prompt-examples": handlePromptExamplesCommand,
   build: handleBuildCommand,
   setup: handleSetupCommand,
   serve: handleServeCommand,
@@ -57,6 +63,14 @@ async function handleHelpCommand(
   _opener: BrowserOpener
 ): Promise<number> {
   writeHelp(parsed.topic);
+  return 0;
+}
+
+async function handlePromptExamplesCommand(
+  _parsed: Extract<ParsedCliArgs, { command: "prompt-examples" }>,
+  _opener: BrowserOpener
+): Promise<number> {
+  output.write(formatPromptExamples());
   return 0;
 }
 

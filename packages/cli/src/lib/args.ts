@@ -15,6 +15,7 @@ const INIT_COMMAND = "init";
 const SETUP_COMMAND = "setup";
 const VALIDATE_COMMAND = "validate";
 const BUILD_COMMAND = "build";
+const PROMPT_EXAMPLES_COMMAND = "prompt-examples";
 
 // eslint-disable-next-line complexity
 export function parseCliArgs(input: string[]): ParsedCliArgs {
@@ -24,6 +25,7 @@ export function parseCliArgs(input: string[]): ParsedCliArgs {
     case "?": return parseHelpArgs(input.slice(1));
     case "--version":
     case "-v": return { command: "version" };
+    case PROMPT_EXAMPLES_COMMAND: return parsePromptExamplesArgs(input.slice(1));
     case SERVE_COMMAND:
     case BUILD_COMMAND:
     case INIT_COMMAND:
@@ -31,6 +33,14 @@ export function parseCliArgs(input: string[]): ParsedCliArgs {
     case VALIDATE_COMMAND: return parseSubcommandArgs(first, input.slice(1));
     default: throw new Error(`Unknown command or target "${first}". Use "diagram-tours serve ${first}" or "diagram-tours help".`);
   }
+}
+
+function parsePromptExamplesArgs(input: string[]): ParsedCliArgs {
+  if (input.length > 0) {
+    throw new Error("Expected prompt-examples to receive no arguments.");
+  }
+
+  return { command: PROMPT_EXAMPLES_COMMAND };
 }
 
 type ParsedStartupOrVersionArgs =

@@ -372,6 +372,16 @@ describe("runCli", () => {
     expect(startWebServerMock).not.toHaveBeenCalled();
   });
 
+  it("prints the AI prompt examples without starting the server", async () => {
+    const writes: string[] = [];
+    process.stdout.write = vi.fn((text: string) => { writes.push(text); return true; }) as never;
+    const { runCli } = await import("../src/lib/cli.js");
+
+    await expect(runCli(["prompt-examples"])).resolves.toBe(0);
+    expect(writes.join("")).toContain(".diagram-tours/instructions.md");
+    expect(startWebServerMock).not.toHaveBeenCalled();
+  });
+
   it("prints build help", async () => {
     const writes: string[] = [];
     process.stdout.write = vi.fn((text: string) => { writes.push(text); return true; }) as never;

@@ -295,9 +295,9 @@ If you want repository-local guidance for contributors or AI tools, run:
 diagram-tours setup
 ```
 
-That creates `.diagram-tours/instructions.md` and can optionally install a Codex subagent definition that points to the generated instructions file.
+That creates `.diagram-tours/instructions.md`, can optionally install a Codex agent file that points to it, and then lists the diagrams it found with next steps. The instructions ask for short tours (4-8 steps, at most two short sentences each) and apply equally to tours written by hand.
 
-Run `setup` with no flags for the interactive flow, or use `--agent`, `--agent-path <path>`, `--no-agent`, and `--overwrite` directly.
+Run `setup` with no flags for the interactive flow, or use `--agent`, `--agent-path <path>`, `--no-agent`, and `--overwrite` directly. `diagram-tours prompt-examples` prints ready-to-paste AI prompts.
 
 When you want a starter authored tour without writing everything by hand, run:
 

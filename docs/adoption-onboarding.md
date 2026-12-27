@@ -15,6 +15,19 @@ You can adopt it from any of these existing inputs:
 
 If you only have raw diagrams, the player still opens them and generates a fallback walkthrough automatically.
 
+## Start Here: `diagram-tours setup`
+
+Run `diagram-tours setup` in the repository root. In the interactive flow it:
+
+1. asks, one `y/N` question per file, whether to save `.diagram-tours/instructions.md` (any assistant or person) and the optional Codex agent file
+2. scans the repository and reports standalone diagrams, Markdown files with Mermaid, authored tours, files it could not use, and up to 5 places to start
+3. offers to scaffold starter tours for `.mmd` / `.mermaid` files that have none, to print AI prompts, both, or neither
+4. ends with the commands to run next
+
+Markdown-embedded Mermaid is never scaffolded automatically: preview it, then ask your assistant or run `diagram-tours init <file.md>`. In a repository with no usable diagrams, `setup` prints a prompt that asks the AI to suggest 3 high-value diagrams before writing anything.
+
+With `--agent`, `--agent-path <path>`, or `--no-agent`, `setup` installs the instructions, prints the same summary, and asks nothing.
+
 ## Fastest Path To First Value
 
 If your repository already has Mermaid diagrams or Markdown files with Mermaid fences, start by previewing them directly.
@@ -104,6 +117,7 @@ Use the shipped CLI helpers when you want a repeatable repository setup:
 
 ```bash
 diagram-tours setup
+diagram-tours prompt-examples
 diagram-tours init ./examples/flowchart/checkout-payment-flow.mmd
 diagram-tours init ./fixtures/markdown/checklist.md#details
 diagram-tours init ./examples/flowchart/new-flow.tour.yaml
@@ -114,7 +128,8 @@ diagram-tours validate ./examples/flowchart/checkout-payment-flow.tour.yaml
 
 Current behavior:
 
-- `setup` creates `.diagram-tours/instructions.md` and can optionally install a Codex subagent definition
+- `setup` creates `.diagram-tours/instructions.md`, can optionally install a Codex agent file, and reports what it found
+- `prompt-examples` prints three AI prompts: find diagrams worth touring, create a first tour, start from zero
 - `init <target>` can scaffold from `.mmd`, `.mermaid`, `.md`, or a new `*.tour.yaml` path
 - `validate [target]` validates authored `*.tour.yaml` files only; it does not validate raw diagrams
 - `init ./examples/flowchart/new-flow.tour.yaml` is a create-new example: it creates that authored tour file and a sibling starter `.mmd` diagram
@@ -131,21 +146,18 @@ Recommended conventions:
 - mention `diagram-tours` support in the main README
 - keep one or two small examples that model the preferred tour style
 
-Practical baseline prompt:
+You do not need to remember a prompt: `diagram-tours prompt-examples` prints them, and each one tells the assistant to read `.diagram-tours/instructions.md` first, so it works even if the assistant has not loaded that file. The instructions cover where to find diagrams (including Markdown fences), suggesting a few candidates instead of touring everything, previewing with `diagram-tours serve`, and quality limits (4-8 short steps).
+
+Assistants that read a project file automatically (`AGENTS.md`, `CLAUDE.md`, editor rules) can be given one line there:
 
 ```text
-This repository uses diagram-tours.
-When you find a Mermaid `.mmd`, `.mermaid`, or Markdown file with fenced `mermaid` blocks,
-create a sibling `*.tour.yaml` that explains the diagram in 4-8 steps.
-Use existing Mermaid node IDs in `focus` and `{{node_id}}` references.
-Preview with `diagram-tours serve <path>`.
-Validate with `diagram-tours validate <path>`.
+For Mermaid diagrams and diagram tours, read .diagram-tours/instructions.md first.
 ```
 
 ## Suggested Rollout
 
 1. Announce that raw Mermaid and Markdown diagrams can already be previewed.
-2. Add `diagram-tours setup` output to repositories that want consistent authoring guidance.
+2. Run `diagram-tours setup` in repositories that want consistent authoring guidance, and commit `.diagram-tours/`.
 3. Introduce authored tours only for the diagrams that need explanation, review, or demos.
 4. Standardize validation with `diagram-tours validate` before handoff.
 

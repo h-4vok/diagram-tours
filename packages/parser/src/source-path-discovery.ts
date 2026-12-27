@@ -8,7 +8,8 @@ import {
   type SourcePaths
 } from "./parser-contracts.js";
 
-const IGNORED_DIRECTORY_NAMES = new Set([".git", "node_modules"]);
+// .diagram-tours holds the setup instructions, whose Mermaid sample is not a repository diagram.
+const IGNORED_DIRECTORY_NAMES = new Set([".diagram-tours", ".git", "node_modules"]);
 
 export async function collectSourcePaths(sourceRoot: string): Promise<SourcePaths> {
   const entries = await readdir(sourceRoot, { withFileTypes: true });

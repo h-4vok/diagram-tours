@@ -32,6 +32,25 @@ npm install -g diagram-tours
 bun add -g diagram-tours
 ```
 
+## Set Up A Repository (People And AI Assistants)
+
+From the repository root:
+
+```bash
+diagram-tours setup
+```
+
+`setup` asks before saving anything, then tells you what it found and what to do next:
+
+- `.diagram-tours/instructions.md`: tool-agnostic context for any AI assistant (and people): where to look for diagrams, how to preview them, how to write tours, and quality limits such as 4-8 short steps
+- an optional Codex agent file that points at those instructions
+- the diagrams you already have, with the command that opens each one
+- an offer to scaffold starter tours, or to print AI prompts
+- with no diagrams yet, a prompt that makes your AI assistant suggest 3 worth having first
+
+Then tell your assistant: `Read .diagram-tours/instructions.md and suggest which diagram to tour first.`
+`diagram-tours prompt-examples` prints ready-to-paste prompts any time. Writing tours by hand works too: `diagram-tours init <diagram.mmd>`, edit, `diagram-tours validate`.
+
 ## Run On Your Repo
 
 Fastest path to first value: point `diagram-tours` at any Mermaid file, Markdown file with fenced Mermaid blocks, or a directory that contains them. Authored `*.tour.yaml` files are optional enrichment, not a prerequisite.
@@ -131,6 +150,7 @@ The published CLI also includes authoring-oriented commands:
 
 ```bash
 diagram-tours setup
+diagram-tours prompt-examples
 diagram-tours init ./examples/flowchart/checkout-payment-flow.mmd
 diagram-tours init ./docs/interview-offers-pipeline.md
 diagram-tours init ./fixtures/markdown/checklist.md#details
@@ -140,7 +160,8 @@ diagram-tours validate ./examples
 diagram-tours validate ./examples/flowchart/checkout-payment-flow.tour.yaml
 ```
 
-- `diagram-tours setup` creates `.diagram-tours/instructions.md` and can optionally install a Codex subagent definition that points back to that file. Run it with no flags for the interactive flow, or use `--agent`, `--agent-path <path>`, `--no-agent`, and `--overwrite` directly.
+- `diagram-tours setup` creates `.diagram-tours/instructions.md`, can optionally install a Codex agent file that points back to it, then summarizes the diagrams it found. Run it with no flags for the interactive flow (one `y/N` question per file, then next actions), or use `--agent`, `--agent-path <path>`, or `--no-agent`, which install the instructions and ask nothing. `--overwrite` replaces existing files without asking for confirmation.
+- `diagram-tours prompt-examples` prints three ready-to-paste AI prompts.
 - `diagram-tours init <target>` scaffolds authored tours in one of two ways. Point it at `.mmd`, `.mermaid`, or `.md` to derive an editable `*.tour.yaml` from an existing diagram source, or point it at a new `*.tour.yaml` path to create a valid starter tour plus a sibling `.mmd` diagram. Use `--overwrite` if you want to replace an existing scaffold.
 - `diagram-tours validate [target]` validates one authored `*.tour.yaml` file or all authored tours under a directory tree. With no target, it validates the current directory recursively.
 
