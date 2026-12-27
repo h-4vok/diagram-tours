@@ -8,6 +8,8 @@ import type {
 
 import type { DiagramModel } from "./parser-contracts.js";
 import { createClassDiagramModel } from "./class-diagram-model.js";
+import { createC4DiagramModel } from "./c4-diagram-model.js";
+import { createArchitectureDiagramModel } from "./architecture-diagram-model.js";
 import { createFlowchartDiagramModel } from "./flowchart-diagram-model.js";
 import { createEntityRelationshipDiagramModel } from "./entity-relationship-diagram-model.js";
 import { createRequirementDiagramModel } from "./requirement-diagram-model.js";
@@ -33,9 +35,13 @@ const ZENUML_DIAGRAM_PATTERN = /^[ \t]*zenuml\b/u;
 const ENTITY_RELATIONSHIP_DIAGRAM_PATTERN = /^[ \t]*erDiagram\b/u;
 const REQUIREMENT_DIAGRAM_PATTERN = /^[ \t]*requirementDiagram\b/iu;
 const FLOWCHART_DIAGRAM_PATTERN = /^[ \t]*(?:flowchart|graph)\b/u;
+const C4_DIAGRAM_PATTERN = /^[ \t]*C4(?:Context|Container|Component|Dynamic|Deployment)\b/u;
+const ARCHITECTURE_DIAGRAM_PATTERN = /^[ \t]*architecture-beta\b/u;
 const MINDMAP_FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
 const MINDMAP_DIRECTIVE_PATTERN = /%%\{[\s\S]*?\}%%/gu;
 const DIAGRAM_MODEL_FACTORIES = {
+  architecture: createArchitectureDiagramModelAdapter,
+  c4: createC4DiagramModelAdapter,
   classDiagram: createClassDiagramDiagramModel,
   erDiagram: createEntityRelationshipDiagramModelAdapter,
   requirementDiagram: createRequirementDiagramModelAdapter,
@@ -47,6 +53,8 @@ const DIAGRAM_MODEL_FACTORIES = {
   zenuml: createZenUmlDiagramModel
 } satisfies Record<DiagramType, (source: string, context: TourContext) => DiagramModel>;
 const DIAGRAM_TYPE_PATTERNS = [
+  [ARCHITECTURE_DIAGRAM_PATTERN, "architecture"],
+  [C4_DIAGRAM_PATTERN, "c4"],
   [FLOWCHART_DIAGRAM_PATTERN, "flowchart"],
   [CLASS_DIAGRAM_PATTERN, "classDiagram"],
   [MINDMAP_DIAGRAM_PATTERN, "mindmap"],
@@ -170,6 +178,14 @@ function createClassDiagramDiagramModel(source: string, context: TourContext): D
   return createClassDiagramModel(source, context);
 }
 
+function createC4DiagramModelAdapter(source: string): DiagramModel {
+  return createC4DiagramModel(source);
+}
+
+function createArchitectureDiagramModelAdapter(source: string): DiagramModel {
+  return createArchitectureDiagramModel(source);
+}
+
 function createFlowchartDiagramModelAdapter(source: string): DiagramModel {
   return createFlowchartDiagramModel(source);
 }
@@ -281,7 +297,9 @@ function resolveElement(input: {
 
 function readUnknownElementTarget(diagramType: DiagramType): string {
   const targets: Partial<Record<DiagramType, string>> = {
-    flowchart: "node ID or transition key",
+    architecture: "architecture service, group, junction, or connection key",
+    c4: "C4 person, system, container, component, deployment, boundary, or relationship key",
+    flowchart: "node ID, group key, or transition key",
     erDiagram: "entity ID, attribute key, or relationship key",
     sequence: "participant or message id",
     mindmap: "mindmap topic key",
