@@ -6,7 +6,8 @@
 .minimap-shell {
   display: grid;
   height: 9.5rem;
-  place-items: center;
+  padding-bottom: 4px;
+  place-items: end center;
   position: relative;
 }
 
@@ -15,7 +16,7 @@
   font-weight: 800;
   left: 1.5rem;
   position: absolute;
-  top: 0.75rem;
+  top: 0.4rem;
 }
 
 .minimap-surface {

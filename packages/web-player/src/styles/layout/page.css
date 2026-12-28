@@ -204,8 +204,18 @@
 }
 
 @media (width < 1200px) {
+  .topbar__left {
+    gap: 1rem;
+  }
+
   .topbar__brand {
     width: auto;
+  }
+}
+
+@media (width < 840px) {
+  .topbar__search {
+    width: 11rem;
   }
 }
 
