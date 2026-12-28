@@ -82,6 +82,17 @@ describe("+layout.svelte", () => {
     expect(screen.queryByTestId("browse-panel")).toBeNull();
   });
 
+  it("points the brand at the home page once a second tour appears", async () => {
+    const { rerender } = render(Layout, {
+      data: { collection: singleTourCollection, sourceTarget: directorySourceTarget }
+    });
+    const readBrandHref = () => screen.getByRole("link", { name: "diagram-tours" }).getAttribute("href");
+
+    expect(readBrandHref()).toBe(`/${singleTourCollection.entries[0]!.slug}`);
+    await rerender({ data: { collection: nestedTourCollection, sourceTarget: directorySourceTarget } });
+    expect(readBrandHref()).toBe("/");
+  });
+
   it("opens the command palette from the search hint", async () => {
     render(Layout, {
       data: {

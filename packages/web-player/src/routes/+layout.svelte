@@ -72,13 +72,20 @@
   let isHydrated = false;
   let currentPathname: string = page.url.pathname;
   let activeInteractionContext: ActiveInteractionContext = "diagram";
-  let homeHref = readHomeHref();
+  let homeHref = "";
 
   // A static build keeps the tour in the hash, so the destination pathname would be the path of the file.
   afterNavigate(() => {
     currentPathname = readCurrentPathname();
     rememberCurrentStep();
   });
+
+  // A server redirects "/" to the only tour; a static build has nobody to do that.
+  $: {
+    // Links resolve differently once the page is hydrated, so this runs again then.
+    void isHydrated;
+    homeHref = createTourHref((readOnlyEntry(data.collection.entries) ?? { slug: "" }).slug);
+  }
 
   $: {
     activeSlug = readActiveSlug(currentPathname);
@@ -220,7 +227,6 @@
     currentPathname = readCurrentPathname();
     previousPathname = currentPathname;
     isHydrated = true;
-    homeHref = readHomeHref();
     rememberCurrentStep();
     window.addEventListener("diagram-tour-toggle-browse", handleExternalBrowseToggle);
     window.addEventListener("hashchange", handleHashChange);
@@ -369,13 +375,6 @@
 
   function readMatchPlace(stepNumber: number | null): string {
     return stepNumber === null ? "In the diagram" : `Step ${stepNumber}`;
-  }
-
-  // A server redirects "/" to the only tour; a static build has nobody to do that.
-  function readHomeHref(): string {
-    const { slug } = readOnlyEntry(data.collection.entries) ?? { slug: "" };
-
-    return createTourHref(slug);
   }
 
   function readCurrentPathname(): string {

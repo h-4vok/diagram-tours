@@ -162,7 +162,7 @@ With `diagram-tours serve` and `bun run dev`, an open page follows its sources: 
 
 ## Invalid Tours
 
-In directory mode, invalid authored tours do not stop the whole collection unless every discovered tour and diagram candidate fails.
+In directory mode, an invalid tour or diagram does not stop the whole collection unless every discovered candidate fails.
 
 Instead, invalid tours are reported in `collection.skipped` with:
 

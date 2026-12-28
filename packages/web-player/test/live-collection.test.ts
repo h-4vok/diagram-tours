@@ -46,6 +46,25 @@ describe("live collection", () => {
     expect(fixed.skipped).toEqual([]);
   });
 
+  it("keeps updating the other tours while a diagram is broken", async () => {
+    await save("notes.md", "```mermaid\n" + DIAGRAM + "```\n\n```mermaid\n" + DIAGRAM + "```\n");
+    const before = await loadLiveCollection(root);
+    vi.mocked(parser.loadResolvedTourCollection).mockResolvedValueOnce({
+      entries: before.entries.filter((entry) => !entry.sourcePath.startsWith("notes.md")),
+      skipped: [{ diagnostics: [], sourceId: "notes.md", sourcePath: "notes.md" }]
+    });
+
+    expect((await loadLiveCollection(root)).entries).toEqual(before.entries);
+
+    await save("other.mmd", "sequenceDiagram\n  participant a as A\n  a->>a: [a] Same id\n");
+    await saveTour("Second");
+    const broken = await loadLiveCollection(root);
+
+    expect(broken.entries).toHaveLength(before.entries.length);
+    expect(readTexts(broken)).toContain("flow: Second");
+    expect(broken.skipped.map((item) => item.sourcePath)).toEqual(["other.mmd"]);
+  });
+
   it("drops a removed tour, but never ends up without any", async () => {
     await loadLiveCollection(root);
     await rm(join(root, "other.mmd"));
@@ -56,7 +75,7 @@ describe("live collection", () => {
     expect(readTexts(await loadLiveCollection(root))).toEqual(["flow: First"]);
   });
 
-  it.each([[new Error("locked"), "locked"], ["odd failure", "odd failure"]])(
+  it.each([[new Error('Tour "C:/me/flow.mmd": locked'), "locked"], ["odd failure", "odd failure"]])(
     "reports a load that fails as a whole: %s",
     async (failure, message) => {
       await loadLiveCollection(root);

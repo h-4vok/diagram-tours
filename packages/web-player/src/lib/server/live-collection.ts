@@ -44,7 +44,7 @@ function keepBrokenTours(
   previous: ResolvedDiagramTourCollection
 ): ResolvedDiagramTourCollection {
   const brokenPaths = new Set(next.skipped.map((skipped) => skipped.sourcePath));
-  const kept = previous.entries.filter((entry) => brokenPaths.has(entry.sourcePath));
+  const kept = previous.entries.filter((entry) => isBroken(entry.sourcePath, brokenPaths));
   // Without its tour file, a diagram gets a generated tour at the same address.
   const entries = [...next.entries.filter((entry) => !hasSlug(kept, entry.slug)), ...kept];
 
@@ -54,13 +54,21 @@ function keepBrokenTours(
   };
 }
 
+/** A Markdown file that no longer loads is reported once, for all the "file.md#block" tours it had. */
+function isBroken(sourcePath: string, brokenPaths: Set<string>): boolean {
+  return brokenPaths.has(sourcePath) || brokenPaths.has(sourcePath.replace(/#[^#]*$/u, ""));
+}
+
 function hasSlug(entries: ResolvedDiagramTourCollectionEntry[], slug: string): boolean {
   return entries.some((entry) => entry.slug === slug);
 }
 
 function createLoadFailure(sourceTarget: string, error: unknown): SkippedResolvedDiagramTour {
+  const message = error instanceof Error ? error.message : String(error);
+
   return {
-    diagnostics: [{ code: null, location: null, message: error instanceof Error ? error.message : String(error) }],
+    // The prefix is an absolute path, which readers on other machines have no use for.
+    diagnostics: [{ code: null, location: null, message: message.replace(/^Tour ".+?": /u, "") }],
     sourceId: sourceTarget,
     sourcePath: basename(sourceTarget)
   };

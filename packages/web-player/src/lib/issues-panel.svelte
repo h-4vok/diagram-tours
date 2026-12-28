@@ -41,7 +41,7 @@
     <p class="diagnostics-panel__copy" data-testid="diagnostics-summary">
       {issueCount === 0
         ? "Every tour loaded without problems."
-        : `${countLabel(issueCount, "issue")} in ${countLabel(groups.length, "file")}. These tours are not shown until they are fixed.`}
+        : `${countLabel(issueCount, "issue")} in ${countLabel(groups.length, "file")}. Fix them to see their latest version.`}
     </p>
   </header>
 

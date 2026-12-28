@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { formatCliError, formatCommand, loadTours, quoteArgument } from "../src/lib/report.js";
+import { formatCliError, formatCommand, formatProblems, loadTours, quoteArgument } from "../src/lib/report.js";
 
 const ORIGINAL_CWD = process.cwd();
 
@@ -36,6 +36,16 @@ describe("loadTours", () => {
 
     await expect(loadTours(process.cwd())).rejects.toThrow(
       "No diagrams in this folder (.mmd, .mermaid, .md).\nNext: diagram-tours init first.tour.yaml"
+    );
+  });
+});
+
+describe("formatProblems", () => {
+  it("drops terminal escape sequences that come from files", () => {
+    const diagnostics = [{ code: null, location: null, message: "Bad \u001b[31mid\nNext\u0007 line" }];
+
+    expect(formatProblems([{ diagnostics, sourceId: resolve("a.mmd"), sourcePath: "a.mmd" }])).toBe(
+      "✗ a.mmd\n  Bad [31mid\n  Next line\n"
     );
   });
 });

@@ -537,6 +537,19 @@ describe("@diagram-tour/parser tour collection", () => {
     await expect(loadResolvedTourCollection(emptyRoot, { allowEmpty: true })).resolves.toEqual({ entries: [], skipped: [] });
   });
 
+  it("skips a broken diagram without losing the others", async () => {
+    const root = await createTempDiagramDirectory({
+      "good.mmd": "flowchart LR\n  a[A] --> b[B]",
+      "seq.mmd": "sequenceDiagram\n  participant a as A\n  a->>a: [a] Same id"
+    });
+    const collection = await loadResolvedTourCollection(root);
+
+    expect(collection.entries.map((entry) => entry.slug)).toEqual(["good"]);
+    expect(collection.skipped).toMatchObject([
+      { diagnostics: [{ message: 'diagram contains duplicate Mermaid sequence id "a"' }], sourcePath: "seq.mmd" }
+    ]);
+  });
+
   it("fails when discovery finds no valid tours or diagrams", async () => {
     const emptyRoot = await createTempDiagramDirectory({});
 

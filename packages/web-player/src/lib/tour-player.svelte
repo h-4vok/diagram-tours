@@ -332,6 +332,9 @@
     };
   });
 
+  // Before the update below, which marks the nodes that open a step.
+  $: nodeStepIndex = createDiagramElementStepIndex(tour);
+
   $: if (tour !== shownTour) {
     void showUpdatedTour();
   }
@@ -342,8 +345,6 @@
     closeNodeStepChooser();
     void syncFocusState();
   }
-
-  $: nodeStepIndex = createDiagramElementStepIndex(tour);
 
   function showState(nextState: TourPlayerState): void {
     spotlight = nextState.stepIndex === state.stepIndex ? spotlight : null;

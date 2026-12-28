@@ -4,7 +4,6 @@ import { dirname, relative, resolve } from "node:path";
 import type { ResolvedDiagramTourCollection, ResolvedDiagramTourCollectionEntry, SkippedResolvedDiagramTour } from "@diagram-tour/core";
 
 import { loadAuthoredTourDocument } from "./authored-tour-loader.js";
-import { ARCHITECTURE_CONNECTION_IDENTITY_MESSAGE } from "./architecture-diagram-model.js";
 import { loadGeneratedCollectionEntries } from "./generated-tours.js";
 import { createDiagramSourceId } from "./markdown-blocks.js";
 import {
@@ -17,7 +16,7 @@ import {
 import { createSkippedTourEntry } from "./skipped-tour.js";
 import { collectSourcePaths } from "./source-path-discovery.js";
 import { createSlug, shouldIgnoreGeneratedDiscoveryError } from "./tour-file-naming.js";
-import { createTourContext, ensureContextualError, invariant, normalizePath } from "./tour-context.js";
+import { createTourContext, invariant, normalizePath } from "./tour-context.js";
 
 export async function loadResolvedTourCollection(
   sourceTarget: string,
@@ -228,8 +227,11 @@ async function tryLoadGeneratedDiscoveryEntries(input: {
       sourceRoot: input.sourceRoot
     });
   } catch (error) {
-    if (handleGeneratedDiscoveryError(input, error)) { return null; }
-    throw ensureContextualError(error, createTourContext(input.absoluteDiagramPath));
+    if (!shouldIgnoreGeneratedDiscoveryError(input.absoluteDiagramPath, error)) {
+      input.result.skipped.push(createSkippedTourEntry(input.absoluteDiagramPath, input.sourceRoot, error));
+    }
+
+    return null;
   }
 }
 
@@ -245,20 +247,6 @@ function createSkippedMarkdownBlockEntry(input: {
     sourceId: createDiagramSourceId(input.absolutePath, input.block.id),
     sourcePath: `${skipped.sourcePath}#${input.block.id}`
   };
-}
-
-function handleGeneratedDiscoveryError(
-  input: { absoluteDiagramPath: string; result: { skipped: SkippedResolvedDiagramTour[] }; sourceRoot: string },
-  error: unknown
-): boolean {
-  if (shouldIgnoreGeneratedDiscoveryError(input.absoluteDiagramPath, error)) { return true; }
-  if (!isSkippedArchitectureCollision(error)) { return false; }
-  input.result.skipped.push(createSkippedTourEntry(input.absoluteDiagramPath, input.sourceRoot, error));
-  return true;
-}
-
-function isSkippedArchitectureCollision(error: unknown): boolean {
-  return error instanceof Error && error.message === ARCHITECTURE_CONNECTION_IDENTITY_MESSAGE;
 }
 
 async function appendDiscoveredTourResult(input: {

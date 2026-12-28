@@ -483,7 +483,7 @@ describe("@diagram-tour/parser markdown discovery", () => {
     );
   });
 
-  it("rethrows unexpected markdown discovery errors", async () => {
+  it("skips a file with an unexpected discovery error", async () => {
     vi.resetModules();
     vi.doMock("node:fs/promises", async () => {
       const actual = (await vi.importActual("node:fs/promises")) as typeof FsPromises;
@@ -515,7 +515,10 @@ describe("@diagram-tour/parser markdown discovery", () => {
     });
     const parser = await import("../src/index.js");
 
-    await expect(parser.loadResolvedTourCollection(discoveryRoot)).rejects.toThrow("boom");
+    const collection = await parser.loadResolvedTourCollection(discoveryRoot, { allowEmpty: true });
+
+    expect(collection.entries).toEqual([]);
+    expect(collection.skipped).toMatchObject([{ diagnostics: [{ message: "boom" }], sourcePath: "docs/diagram.md" }]);
 
     vi.doUnmock("node:fs/promises");
     vi.resetModules();

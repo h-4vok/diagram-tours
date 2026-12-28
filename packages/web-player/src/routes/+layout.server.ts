@@ -19,7 +19,8 @@ export const load: LayoutServerLoad = async () => {
 
 async function readLiveSources(): Promise<{ collection: ResolvedDiagramTourCollection; sourceVersion: string }> {
   // The version comes first: a save during the load then looks like a change, not like something already shown.
-  const sourceVersion = await readLiveVersion(getSourceTarget());
+  // Without a readable target, the last good tours stay and the next version refreshes them.
+  const sourceVersion = await readLiveVersion(getSourceTarget()).catch(() => "");
 
   return { collection: await loadLiveCollection(getSourceTarget()), sourceVersion };
 }

@@ -40,7 +40,7 @@ export function readPronoun(count: number): string {
 export function formatProblems(skipped: SkippedResolvedDiagramTour[]): string {
   return skipped
     .flatMap((tour) => tour.diagnostics.map((diagnostic) =>
-      `✗ ${readLocation(tour, diagnostic)}\n${diagnostic.message.replace(/^/gmu, "  ")}\n`
+      `✗ ${readLocation(tour, diagnostic)}\n${stripControls(diagnostic.message).replace(/^/gmu, "  ")}\n`
     ))
     .join("");
 }
@@ -51,7 +51,7 @@ export function formatProblemLines(skipped: SkippedResolvedDiagramTour[]): strin
     const [first, ...others] = tour.diagnostics;
     const more = others.length === 0 ? "" : ` (and ${others.length} more)`;
 
-    return `${readLocation(tour, first!)} ${first!.message.split("\n")[0]!}${more}`;
+    return `${readLocation(tour, first!)} ${stripControls(first!.message).split("\n")[0]!}${more}`;
   });
 }
 
@@ -83,14 +83,19 @@ export function formatCliError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   const directory = process.cwd();
 
-  return message
+  return stripControls(message)
     .replaceAll(`${directory.replaceAll("\\", "/")}/`, "")
     .replaceAll(`${directory}\\`, "")
     .replace(/^Tour "(.+?)": /u, "✗ $1\n  ");
 }
 
+/** Names and ids come from files, so they could carry terminal escape sequences. */
+function stripControls(text: string): string {
+  return text.replace(/(?!\n)\p{Cc}/gu, "");
+}
+
 function readLocation(tour: SkippedResolvedDiagramTour, { location }: TourDiagnostic): string {
-  const path = readDisplayPath(tour.sourceId);
+  const path = stripControls(readDisplayPath(tour.sourceId));
 
   return location === null ? path : `${path}:${location.line}:${location.column}`;
 }
