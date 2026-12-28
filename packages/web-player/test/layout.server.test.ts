@@ -52,6 +52,7 @@ describe("+layout.server", () => {
       "quadrant/platform-backlog",
       "requirement/payment-security-requirements",
       "sankey/sankey-ops-review",
+      "sequence/claims-intake",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
       "timeline/open-banking-rollout",
@@ -94,6 +95,7 @@ describe("+layout.server", () => {
       "What the platform team builds next",
       "Proving that every payment was approved",
       "Interview Offers Pipeline",
+      "Claims Intake Sequence",
       "Order Sequence",
       "How a press statement gets published",
       "Open banking rollout",
@@ -115,6 +117,15 @@ describe("+layout.server", () => {
     const entry = await loadExampleEntry("sequence/sequence-order-sequence");
 
     expectOrderSequenceExample(entry);
+  });
+
+  it("loads the claims intake example with participant and message focus", async () => {
+    const entry = await loadExampleEntry("sequence/claims-intake");
+    const steps = readSteps(entry);
+
+    expect(entry?.tour.diagram.type).toBe("sequence");
+    expect(steps).toHaveLength(3);
+    expect(readPrimaryFocusIds(steps)).toEqual(["customer", "fraud", "status_update"]);
   });
 
   it("loads the authored mindmap example with root and nested-topic focus", async () => {

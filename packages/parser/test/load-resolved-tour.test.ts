@@ -362,51 +362,107 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     const tourPath = await createTempTour({
       mermaid: [
         "sequenceDiagram",
-        "  participant user as User",
-        "  participant api as API Gateway",
-        "  user->>api: [request_sent] Send request"
+        "  autonumber",
+        "  actor customer as Customer",
+        "  participant portal as Claims Portal",
+        "  participant claims_api as Claims API",
+        "  participant fraud as Fraud Service",
+        "  participant adjuster_queue as Adjuster Queue",
+        "  customer->>portal: [start_claim] Start claim",
+        "  portal->>claims_api: [open_case] Open case",
+        "  claims_api->>fraud: [fraud_screen] Run fraud screen",
+        "  alt Claim needs manual review",
+        "    fraud-->>claims_api: [manual_review] Route to review queue",
+        "    claims_api->>adjuster_queue: [enqueue_adjuster] Queue adjuster review",
+        "  else Claim is routine",
+        "    fraud-->>claims_api: [straight_through] Approve straight through",
+        "  end",
+        "  opt Policy lookup required",
+        "    claims_api->>policy: [policy_check] Check policy status",
+        "    policy-->>claims_api: [policy_ok] Policy remains active",
+        "  end",
+        "  loop Notify until customer confirms",
+        "    claims_api->>notifications: [status_update] Send progress update",
+        "    notifications-->>customer: Claim status update",
+        "  end",
+        "  claims_api-->>portal: [case_closed] Close case",
+        "  portal-->>customer: Claim submitted"
       ].join("\n"),
       yaml: [
         "version: 1",
-        "title: Sequence Tour",
+        "title: Claims Intake Sequence",
         "diagram: ./diagram.mmd",
         "",
         "steps:",
         "  - focus:",
-        "      - user",
-        "      - request_sent",
+        "      - customer",
+        "      - start_claim",
         "    text: >",
-        "      {{user}} triggers {{request_sent}}."
+        "      {{customer}} triggers {{start_claim}}."
       ].join("\n")
     });
 
     await expect(loadResolvedTour(tourPath)).resolves.toEqual({
       version: 1,
       sourceKind: "authored",
-      title: "Sequence Tour",
+      title: "Claims Intake Sequence",
       diagram: {
         elements: [
-          { id: "user", kind: "participant", label: "User" },
-          { id: "api", kind: "participant", label: "API Gateway" },
-          { id: "request_sent", kind: "message", label: "Send request" }
+          { id: "customer", kind: "participant", label: "Customer" },
+          { id: "portal", kind: "participant", label: "Claims Portal" },
+          { id: "claims_api", kind: "participant", label: "Claims API" },
+          { id: "fraud", kind: "participant", label: "Fraud Service" },
+          { id: "adjuster_queue", kind: "participant", label: "Adjuster Queue" },
+          { id: "start_claim", kind: "message", label: "Start claim" },
+          { id: "open_case", kind: "message", label: "Open case" },
+          { id: "fraud_screen", kind: "message", label: "Run fraud screen" },
+          { id: "manual_review", kind: "message", label: "Route to review queue" },
+          { id: "enqueue_adjuster", kind: "message", label: "Queue adjuster review" },
+          { id: "straight_through", kind: "message", label: "Approve straight through" },
+          { id: "policy_check", kind: "message", label: "Check policy status" },
+          { id: "policy_ok", kind: "message", label: "Policy remains active" },
+          { id: "status_update", kind: "message", label: "Send progress update" },
+          { id: "case_closed", kind: "message", label: "Close case" }
         ],
         path: "./diagram.mmd",
         source: [
           "sequenceDiagram",
-          "  participant user as User",
-          "  participant api as API Gateway",
-          "  user->>api: [request_sent] Send request"
+          "  autonumber",
+          "  actor customer as Customer",
+          "  participant portal as Claims Portal",
+          "  participant claims_api as Claims API",
+          "  participant fraud as Fraud Service",
+          "  participant adjuster_queue as Adjuster Queue",
+          "  customer->>portal: [start_claim] Start claim",
+          "  portal->>claims_api: [open_case] Open case",
+          "  claims_api->>fraud: [fraud_screen] Run fraud screen",
+          "  alt Claim needs manual review",
+          "    fraud-->>claims_api: [manual_review] Route to review queue",
+          "    claims_api->>adjuster_queue: [enqueue_adjuster] Queue adjuster review",
+          "  else Claim is routine",
+          "    fraud-->>claims_api: [straight_through] Approve straight through",
+          "  end",
+          "  opt Policy lookup required",
+          "    claims_api->>policy: [policy_check] Check policy status",
+          "    policy-->>claims_api: [policy_ok] Policy remains active",
+          "  end",
+          "  loop Notify until customer confirms",
+          "    claims_api->>notifications: [status_update] Send progress update",
+          "    notifications-->>customer: Claim status update",
+          "  end",
+          "  claims_api-->>portal: [case_closed] Close case",
+          "  portal-->>customer: Claim submitted"
         ].join("\n"),
         type: "sequence"
       },
       steps: [
         {
           focus: [
-            { id: "user", kind: "participant", label: "User" },
-            { id: "request_sent", kind: "message", label: "Send request" }
+            { id: "customer", kind: "participant", label: "Customer" },
+            { id: "start_claim", kind: "message", label: "Start claim" }
           ],
           index: 1,
-          text: "User triggers Send request.\n"
+          text: "Customer triggers Start claim.\n"
         }
       ]
     });

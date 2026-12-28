@@ -217,6 +217,8 @@ examples/
     payments-platform-overview.mmd
     payments-platform-overview.tour.yaml
   sequence/
+    claims-intake.mmd
+    claims-intake.tour.yaml
     sequence-order-sequence.mmd
     sequence-order-sequence.tour.yaml
   zenuml/
@@ -388,6 +390,7 @@ Use the repository examples as references:
 - `checkout-payment-flow` for a small authored flowchart
 - `sankey-ops-review` for a small authored Sankey
 - `sequence-order-sequence` for an authored Mermaid sequence diagram
+- `claims-intake` for a longer sequence diagram with alt, opt, and loop frames
 - `review-lifecycle` for nested states, transitions, and choice, fork, and join pseudostates
 - `release-plan` for nested mindmap topics with source IDs and derived parent-path keys
 - `payments-platform-overview` for a large authored demo that stresses minimap, zoom, and pan

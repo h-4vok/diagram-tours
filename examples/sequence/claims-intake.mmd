@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  actor customer as Customer
+  participant portal as Claims Portal
+  participant claims_api as Claims API
+  participant fraud as Fraud Service
+  participant adjuster_queue as Adjuster Queue
+  participant policy as Policy Service
+  participant notifications as Notification Service
+
+  customer->>portal: [start_claim] Start claim
+  portal->>claims_api: [open_case] Open case
+  claims_api->>fraud: [fraud_screen] Run fraud screen
+
+  alt Claim needs manual review
+    fraud-->>claims_api: [manual_review] Route to review queue
+    claims_api->>adjuster_queue: [enqueue_adjuster] Queue adjuster review
+    note over adjuster_queue,claims_api: Human review keeps edge cases explicit.
+  else Claim is routine
+    fraud-->>claims_api: [straight_through] Approve straight through
+  end
+
+  opt Policy lookup required
+    claims_api->>policy: [policy_check] Check policy status
+    policy-->>claims_api: [policy_ok] Policy remains active
+  end
+
+  loop Notify until customer confirms
+    claims_api->>notifications: [status_update] Send progress update
+    notifications-->>customer: Claim status update
+  end
+
+  claims_api-->>portal: [case_closed] Close case
+  portal-->>customer: Claim submitted

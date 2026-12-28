@@ -600,20 +600,51 @@ describe("@diagram-tour/parser diagram model", () => {
     const model = createDiagramModel(
       [
         "sequenceDiagram",
-        "  participant user as User",
-        "  participant api as API Gateway",
-        "  user->>api: [request_sent] Send request"
+        "  autonumber",
+        "  actor customer as Customer",
+        "  participant portal as Claims Portal",
+        "  participant claims_api as Claims API",
+        "  participant fraud as Fraud Service",
+        "  customer->>portal: [start_claim] Start claim",
+        "  portal->>claims_api: [open_case] Open case",
+        "  claims_api->>fraud: [fraud_screen] Run fraud screen",
+        "  alt Claim needs manual review",
+        "    fraud-->>claims_api: [manual_review] Route to review queue",
+        "  else Claim is routine",
+        "    fraud-->>claims_api: [straight_through] Approve straight through",
+        "  end",
+        "  opt Policy lookup required",
+        "    claims_api->>fraud: [policy_check] Check policy status",
+        "    fraud-->>claims_api: [policy_ok] Policy remains active",
+        "  end",
+        "  loop Notify until customer confirms",
+        "    claims_api->>fraud: [status_update] Send progress update",
+        "    fraud-->>customer: Claim status update",
+        "  end"
       ].join("\n"),
       createTourContext("/tmp/diagram.mmd")
     );
 
     expect(model.type).toBe("sequence");
     expect(model.elements).toEqual([
-      { id: "user", kind: "participant", label: "User" },
-      { id: "api", kind: "participant", label: "API Gateway" },
-      { id: "request_sent", kind: "message", label: "Send request" }
+      { id: "customer", kind: "participant", label: "Customer" },
+      { id: "portal", kind: "participant", label: "Claims Portal" },
+      { id: "claims_api", kind: "participant", label: "Claims API" },
+      { id: "fraud", kind: "participant", label: "Fraud Service" },
+      { id: "start_claim", kind: "message", label: "Start claim" },
+      { id: "open_case", kind: "message", label: "Open case" },
+      { id: "fraud_screen", kind: "message", label: "Run fraud screen" },
+      { id: "manual_review", kind: "message", label: "Route to review queue" },
+      { id: "straight_through", kind: "message", label: "Approve straight through" },
+      { id: "policy_check", kind: "message", label: "Check policy status" },
+      { id: "policy_ok", kind: "message", label: "Policy remains active" },
+      { id: "status_update", kind: "message", label: "Send progress update" }
     ]);
-    expect(model.renderSource).toContain("user->>api: [request_sent] Send request");
+    expect(model.renderSource).toContain("autonumber");
+    expect(model.renderSource).toContain("alt Claim needs manual review");
+    expect(model.renderSource).toContain("opt Policy lookup required");
+    expect(model.renderSource).toContain("loop Notify until customer confirms");
+    expect(model.renderSource).toContain("customer->>portal: [start_claim] Start claim");
   });
 
   it("extracts named and nested states plus deterministic transition focus keys", () => {

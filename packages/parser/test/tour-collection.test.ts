@@ -572,6 +572,7 @@ describe("@diagram-tour/parser tour collection", () => {
       "quadrant/platform-backlog",
       "requirement/payment-security-requirements",
       "sankey/sankey-ops-review",
+      "sequence/claims-intake",
       "sequence/sequence-order-sequence",
       "state/review-lifecycle",
       "timeline/open-banking-rollout",
