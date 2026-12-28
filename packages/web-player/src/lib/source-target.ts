@@ -25,9 +25,11 @@ export function describeSourceTarget(sourceTarget: string): SourceTargetInfo {
   };
 }
 
-function readSourceTargetKind(sourceTarget: string): SourceTargetInfo["kind"] {
-  // An editor that saves by rename leaves the file missing for a moment.
-  const isFile = statSync(sourceTarget, { throwIfNoEntry: false })?.isFile() ?? extname(sourceTarget) !== "";
+/** An editor that saves by rename leaves the file missing for a moment; its extension tells then. */
+function isFileTarget(sourceTarget: string): boolean {
+  return statSync(sourceTarget, { throwIfNoEntry: false })?.isFile() ?? extname(sourceTarget) !== "";
+}
 
-  return isFile ? "file" : "directory";
+function readSourceTargetKind(sourceTarget: string): SourceTargetInfo["kind"] {
+  return isFileTarget(sourceTarget) ? "file" : "directory";
 }
