@@ -203,6 +203,12 @@
   font-weight: 700;
 }
 
+@media (width < 1200px) {
+  .topbar__brand {
+    width: auto;
+  }
+}
+
 @media (width < 720px) {
   .app-canvas:has(.tour-column) {
     --canvas-left: 0rem;

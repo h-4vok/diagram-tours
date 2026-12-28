@@ -77,8 +77,9 @@
   stroke: none !important;
 }
 
+/* Paragraphs inherit: Mermaid sets an author's text color on the span around them. */
 .diagram [data-diagram-element-id]:is(foreignObject, div, span),
-.diagram [data-diagram-element-id] :is(foreignObject, div, span, p) {
+.diagram [data-diagram-element-id] :is(foreignObject, div, span) {
   color: var(--shape-text) !important;
 }
 

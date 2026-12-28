@@ -46,6 +46,7 @@ import { annotateZenUmlElements } from "./mermaid/zenuml";
 
 /* Mermaid sizes boxes for the bold label, so a focused label never outgrows its box. */
 const FOCUS_FONT_WEIGHT = 800;
+const FONT_TIMEOUT_MS = 3000;
 const COMMON_DIAGRAM_CONFIG = {
   c4: { c4ShapeMargin: 120, c4ShapePadding: 26 },
   sequence: { actorFontWeight: FOCUS_FONT_WEIGHT, messageFontWeight: FOCUS_FONT_WEIGHT },
@@ -177,8 +178,15 @@ export function getMermaidErrorMessage(): string {
 /* Mermaid measures labels while it renders: with a fallback font the boxes would clip the real one. */
 async function loadDiagramFont(diagram: ResolvedDiagram): Promise<void> {
   if ("fonts" in document) {
-    await document.fonts.load(`${FOCUS_FONT_WEIGHT} 16px "${MERMAID_FONT_FAMILY}"`, diagram.source);
+    const font = document.fonts.load(`${FOCUS_FONT_WEIGHT} 16px "${MERMAID_FONT_FAMILY}"`, diagram.source);
+
+    // A blocked or slow font must not cost the reader the diagram, so it then renders with the system font.
+    await Promise.race([font, waitForFontTimeout()]).catch(() => undefined);
   }
+}
+
+function waitForFontTimeout(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS));
 }
 
 async function loadMermaid(): Promise<MermaidModule> {

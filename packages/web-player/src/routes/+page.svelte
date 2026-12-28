@@ -22,11 +22,23 @@
   $: selectedTour = selectedEntry === null ? data.tour : selectedEntry.tour;
 
   onMount(() => {
+    openFirstStaticTour();
     syncStaticHash();
     window.addEventListener("hashchange", syncStaticHash);
 
     return () => window.removeEventListener("hashchange", syncStaticHash);
   });
+
+  // Like the server redirect from "/": without it the first step would look like a change of tour.
+  function openFirstStaticTour(): void {
+    if (isStaticRuntime() && isTourMissingFromHash()) {
+      window.location.replace(`#/${data.selectedSlug}`);
+    }
+  }
+
+  function isTourMissingFromHash(): boolean {
+    return window.location.hash.length <= 1 && data.selectedSlug.length > 0;
+  }
 
   function syncStaticHash(): void {
     if (!isStaticRuntime()) {

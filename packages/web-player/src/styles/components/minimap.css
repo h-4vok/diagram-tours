@@ -170,3 +170,10 @@
   background: none;
   color: #9a9a9a;
 }
+
+/* Short windows, such as 200% zoom or a phone on its side: the step text needs the room more than the map. */
+@media (height < 600px) {
+  .minimap-shell {
+    display: none;
+  }
+}

@@ -243,6 +243,10 @@
   width: 100%;
 }
 
+.tour-column--collapsed .tour-column__toggle:focus-visible {
+  outline-offset: -5px;
+}
+
 .tour-column--collapsed .tour-column__toggle:hover {
   background: #333;
 }

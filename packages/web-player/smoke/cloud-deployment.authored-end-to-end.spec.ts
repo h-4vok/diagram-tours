@@ -243,7 +243,7 @@ function readFocusSnapshot(target: Element, data: { key: string }) {
     .map((element) => ({ opacity: getComputedStyle(element).opacity }));
   return {
     background, computed, focusBoxes, viewport, labelSurface: readLabelSurface(text),
-    accent: getComputedStyle(theme).getPropertyValue("--accent-primary").trim(),
+    accent: getComputedStyle(theme).getPropertyValue("--color-node-focus-stroke").trim(),
     text: { value: text.textContent!.trim(), visible: isVisibleText(text),
       tag: text.tagName.toLowerCase(), fill: getComputedStyle(text).fill, color: getComputedStyle(text).color,
       fillOpacity: getComputedStyle(text).fillOpacity },

@@ -1863,6 +1863,27 @@ describe("mermaid diagram helpers", () => {
     expect(load.mock.invocationCallOrder[0]).toBeLessThan(mermaidRender.mock.invocationCallOrder[0]);
   });
 
+  it.each([
+    ["is blocked", () => Promise.reject(new Error("blocked"))],
+    ["never answers", () => new Promise(() => undefined)]
+  ])("renders the diagram with the system font when the font %s", async (_case, load) => {
+    vi.useFakeTimers();
+    Object.defineProperty(document, "fonts", { configurable: true, value: { load } });
+    const container = document.createElement("div");
+
+    try {
+      const rendering = renderMermaidDiagram({ container, diagram: resolvedPaymentFlowTour.diagram });
+
+      await vi.advanceTimersByTimeAsync(3000);
+      await rendering;
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+      vi.useRealTimers();
+    }
+
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+
   it("finds flowchart nodes by their id when Mermaid drops the class name", async () => {
     mermaidRender.mockResolvedValueOnce({
       svg: '<svg viewBox="0 0 720 480"><g class="icon-shape" id="flowchart-api-2-7"></g><g class="icon-shape" id="flowchart-api-8"></g></svg>'

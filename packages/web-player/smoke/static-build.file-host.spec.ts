@@ -23,6 +23,7 @@ test("build output works from file:// without a server", async ({ page }) => {
     expect(build.code, build.output).toBe(0);
     await page.goto(`${pathToFileURL(resolve(output, "index.html")).href}#/docs/authoring-guide/example-fixtures`);
     await expect(page.getByText("Example Fixtures").first()).toBeVisible();
+    await expect(page).toHaveURL(/index\.html#\/.+/);
     await page.getByRole("button", { name: "Next step" }).click();
     await expect(page.getByText("Step 2 of 5")).toBeVisible();
     await page.getByRole("button", { name: /Search tours/ }).click();

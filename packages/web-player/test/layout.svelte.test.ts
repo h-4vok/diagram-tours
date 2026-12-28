@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { afterNavigateMock, gotoMock, pageState, resetNavigationMocks, setPageUrl } = vi.hoisted(() => {
@@ -32,7 +33,6 @@ vi.mock("$app/state", () => ({
   page: pageState
 }));
 
-import { tick } from "svelte";
 import Layout from "../src/routes/+layout.svelte";
 import {
   FAVORITES_STORAGE_KEY
@@ -103,18 +103,27 @@ describe("+layout.svelte", () => {
     expect(screen.queryByTestId("browse-folder-row")).toBeNull();
   });
 
-  it("keeps the command palette open when a static build finishes a step navigation", async () => {
+  it("keeps the palette open when a step navigation settles in a static build", async () => {
     vi.stubGlobal("__DIAGRAM_TOUR_DATA__", {});
     window.location.hash = "#/payment-flow?step=2";
-    render(Layout, { data: { collection: nestedTourCollection, sourceTarget: directorySourceTarget } });
-    await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+    setPageUrl("file:///dist/index.html#/payment-flow?step=2");
 
-    setPageUrl("https://example.test/");
-    await tick();
+    try {
+      render(Layout, {
+        data: {
+          collection: nestedTourCollection,
+          sourceTarget: directorySourceTarget
+        }
+      });
+      await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+      setPageUrl("file:///dist/index.html#/payment-flow?step=2");
+      await tick();
 
-    expect(screen.queryByTestId("browse-panel")).not.toBeNull();
-    vi.unstubAllGlobals();
-    window.location.hash = "";
+      expect(screen.getByTestId("browse-panel")).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+      window.location.hash = "";
+    }
   });
 
   it("shows favorites and recents as separate sections above all diagrams", async () => {
