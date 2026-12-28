@@ -257,6 +257,29 @@ describe("tour-player.svelte", () => {
     expect(window.localStorage.getItem("diagram-tour:column-collapsed")).toBe("false");
   });
 
+  it("follows an edited tour at the current step, and redraws only when the diagram changed", async () => {
+    const props = { initialStepIndex: 3, selectedSlug: "payment-flow", tour: resolvedPaymentFlowTour };
+    const { rerender } = render(TourPlayer, props);
+    await waitFor(() => expect(applyFocusStateMock).toHaveBeenCalled());
+
+    const steps = resolvedPaymentFlowTour.steps.slice(0, 2).map((step) => ({ ...step, text: "Edited." }));
+    await rerender({ ...props, tour: { ...resolvedPaymentFlowTour, steps } });
+
+    await waitFor(() => expect(gotoMock).toHaveBeenCalled());
+    expect(screen.getByTestId("step-text").textContent).toContain("Edited.");
+    expect(screen.getByTestId("step-count").textContent).toContain("Step 2 of 2");
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(1);
+
+    const diagram = { ...resolvedPaymentFlowTour.diagram, source: "flowchart LR" };
+    renderMermaidDiagramMock.mockRejectedValueOnce(new Error("half-written"));
+    await rerender({ ...props, tour: { ...resolvedPaymentFlowTour, diagram, steps } });
+    expect(await screen.findByTestId("diagram-error")).toBeDefined();
+    expect(screen.getByTestId("diagram-container").querySelector("svg")).not.toBeNull();
+
+    await rerender({ ...props, tour: { ...resolvedPaymentFlowTour, steps } });
+    await waitFor(() => expect(screen.queryByTestId("diagram-error")).toBeNull());
+  });
+
   it("restores the persisted collapsed column", async () => {
     window.localStorage.setItem("diagram-tour:column-collapsed", "true");
 

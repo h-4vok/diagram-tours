@@ -183,7 +183,7 @@ function readMatchingDiagramElements(content: HTMLElement, elementId: string): H
   return readMatchingDiagramElementsFromList(content, selector) ?? readSingleMatchingDiagramElement(content, elementId);
 }
 
-function createDiagramElementSelector(elementId: string): string {
+export function createDiagramElementSelector(elementId: string): string {
   return [
     `[data-diagram-element-id="${elementId}"]:not([data-diagram-element-auxiliary="true"])`,
     `[data-node-id="${elementId}"]:not([data-diagram-element-auxiliary="true"])`
