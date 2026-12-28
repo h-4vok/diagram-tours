@@ -113,10 +113,10 @@ describe("sequence diagram models", () => {
       });
 
     expect(() => makeTour(["missing"], "Unknown focus target.")).toThrow(
-      'step 1 focus references unknown Mermaid participant or message id "missing"'
+      'Step 1 focuses "missing", which is not in'
     );
     expect(() => makeTour([], "Unknown {{missing}} target.")).toThrow(
-      'step 1 text references unknown Mermaid participant or message id "missing"'
+      'Step 1 mentions "{{missing}}", which is not in'
     );
   });
 

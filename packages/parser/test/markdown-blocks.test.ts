@@ -106,7 +106,7 @@ describe("@diagram-tour/parser markdown blocks", () => {
         diagramPath: "./diagram.mmd#details"
       })
     ).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": diagram fragment "details" is only supported for Markdown diagrams`
+      `Tour "${normalizePath(tourPath)}": Remove "#details" from the diagram path. Only Markdown files need it.`
     );
   });
 });

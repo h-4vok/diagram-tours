@@ -12,7 +12,7 @@ import {
   type MarkdownBlock
 } from "./parser-contracts.js";
 import { createGeneratedTitle, createSlug } from "./tour-file-naming.js";
-import { createTourContext, invariant, normalizePath, readTextFile } from "./tour-context.js";
+import { createTourContext, createTourMessage, invariant, normalizePath, readTextFile } from "./tour-context.js";
 
 export async function loadGeneratedDiagramTour(absoluteDiagramPath: string): Promise<ResolvedDiagramTour> {
   const diagramSource = await readTextFile(absoluteDiagramPath);
@@ -94,7 +94,7 @@ async function createGeneratedMarkdownCollectionEntries(input: {
 
   invariant(
     blockEntries.length > 0,
-    `Markdown diagram "${normalizePath(input.absolutePath)}" ${NO_MARKDOWN_MERMAID_BLOCKS_MESSAGE}`
+    createTourMessage(createTourContext(input.absolutePath), NO_MARKDOWN_MERMAID_BLOCKS_MESSAGE)
   );
 
   return blockEntries.flatMap((block) => createGeneratedMarkdownEntryOrSkip({

@@ -96,7 +96,7 @@ describe("Git Graph model", () => {
       diagramPath: "./git.mmd",
       diagramSource: "gitGraph\n  commit",
       rawTour: { diagram: "./git.mmd", steps: [{ focus: ["main"], text: "Main" }], title: "Git", version: 1 }
-    })).toThrow('references unknown Mermaid commit ID, branch-<name>, or generated commit key "main"');
+    })).toThrow('"main", which is not in');
   });
 
   it("decodes entities in labels, keeps source IDs as keys, and ignores trailing comments", () => {

@@ -4,17 +4,24 @@ import { createTourDiagnostics } from "./diagnostics.js";
 import { createDiagramModel, resolveLoadedTour } from "./diagram-model.js";
 import { parseTourDocument, toDiagramTour } from "./authored-tour-draft.js";
 import { readDiagramSource } from "./markdown-blocks.js";
-import type { LoadedAuthoredTour, StepValueNode } from "./parser-contracts.js";
+import type { DiagramModel, LoadedAuthoredTour, StepValueNode } from "./parser-contracts.js";
 import { validateResolvedTourDraft } from "./resolved-draft-diagnostics.js";
 import {
   createTourContext,
   createTourValidationError,
+  normalizePath,
   readNodeLocation,
   readTextFile,
   runWithContext,
   createSourceLineCounter,
   type TourContext
 } from "./tour-context.js";
+
+type LoadedDiagram = {
+  model: DiagramModel;
+  ownedDiagramSourceId: string;
+  source: string;
+};
 
 export async function loadResolvedTour(tourPath: string) {
   const absoluteTourPath = resolve(tourPath);
@@ -36,7 +43,7 @@ export async function loadAuthoredTourDocument(input: {
   const loadedDiagram = await loadAuthoredDiagramSource(input, rawTourDocument);
   const validationDiagnostics = validateResolvedTourDraft({
     context: input.context,
-    diagramModel: createDiagramModel(loadedDiagram.source, input.context),
+    diagramModel: loadedDiagram.model,
     draft: rawTourDocument.draft,
     source: rawTourDocument.source
   });
@@ -80,10 +87,7 @@ async function loadAuthoredDiagramSource(
     draft: ReturnType<typeof parseTourDocument>;
     source: string;
   }
-): Promise<{
-  ownedDiagramSourceId: string;
-  source: string;
-}> {
+): Promise<LoadedDiagram> {
   return readDiagramSourceWithLocation({
     absoluteTourPath: input.absoluteTourPath,
     context: input.context,
@@ -99,18 +103,17 @@ async function readDiagramSourceWithLocation(input: {
   diagramNode: StepValueNode;
   diagramPath: string;
   source: string;
-}): Promise<{
-  ownedDiagramSourceId: string;
-  source: string;
-}> {
+}): Promise<LoadedDiagram> {
   try {
-    return await readDiagramSource({
+    const diagram = await readDiagramSource({
       absoluteTourPath: input.absoluteTourPath,
       context: input.context,
       diagramPath: input.diagramPath
     });
+
+    return { ...diagram, model: createDiagramModel(diagram.source, input.context) };
   } catch (error) {
-    const diagnostics = createTourDiagnostics(error).map((diagnostic) => ({
+    const diagnostics = createTourDiagnostics(readDiagramError(error, input.diagramPath)).map((diagnostic) => ({
       ...diagnostic,
       location:
         diagnostic.location ??
@@ -119,4 +122,11 @@ async function readDiagramSourceWithLocation(input: {
 
     throw createTourValidationError(input.context, diagnostics);
   }
+}
+
+// File system errors carry a code and an absolute path that means nothing to an author.
+function readDiagramError(error: unknown, diagramPath: string): unknown {
+  return error instanceof Error && "code" in error
+    ? new Error(`Cannot open ${normalizePath(diagramPath)}. The path is relative to this tour file.`)
+    : error;
 }

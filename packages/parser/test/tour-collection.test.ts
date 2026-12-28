@@ -298,12 +298,12 @@ describe("@diagram-tour/parser tour collection", () => {
         {
           code: null,
           location: { column: 9, line: 7 },
-          message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
+          message: expect.stringContaining('Step 1 focuses "missing_node", which is not in')
         },
         {
           code: null,
           location: { column: 11, line: 8 },
-          message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
+          message: expect.stringContaining('Step 1 mentions "{{missing_node}}", which is not in')
         }
       ],
       sourceId: normalizePath(resolve(DISCOVERY_FIXTURE_ROOT, "./invalid-tour/invalid.tour.yaml")),
@@ -457,10 +457,10 @@ describe("@diagram-tour/parser tour collection", () => {
     expect(result.invalid[0]).toMatchObject({
       diagnostics: [
         expect.objectContaining({
-          message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
+          message: expect.stringContaining('Step 1 focuses "missing_node", which is not in')
         }),
         expect.objectContaining({
-          message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
+          message: expect.stringContaining('Step 1 mentions "{{missing_node}}", which is not in')
         })
       ],
       sourcePath: "invalid-tour/invalid.tour.yaml"
@@ -475,10 +475,10 @@ describe("@diagram-tour/parser tour collection", () => {
     expect(result.invalid[0]).toMatchObject({
       diagnostics: [
         expect.objectContaining({
-          message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "ghost"'
+          message: expect.stringContaining('Step 1 focuses "ghost", which is not in')
         }),
         expect.objectContaining({
-          message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "ghost"'
+          message: expect.stringContaining('Step 1 mentions "{{ghost}}", which is not in')
         })
       ],
       sourcePath: "broken.tour.yaml"
@@ -519,7 +519,7 @@ describe("@diagram-tour/parser tour collection", () => {
     const invalidFilePath = resolve(DISCOVERY_FIXTURE_ROOT, "./invalid-tour/invalid.tour.yaml");
 
     await expect(loadResolvedTourCollection(invalidFilePath)).rejects.toThrow(
-      `Tour "${normalizePath(invalidFilePath)}": step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"`
+      `Tour "${normalizePath(invalidFilePath)}": Step 1 focuses "missing_node", which is not in`
     );
   });
 

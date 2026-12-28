@@ -36,7 +36,7 @@ describe("@diagram-tour/parser validation targets", () => {
       diagnostic: {
         code: null,
         location: { column: 9, line: 7 },
-        message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
+        message: expect.stringContaining('Step 1 focuses "missing_node", which is not in')
       },
       sourcePath: "invalid-tour/invalid.tour.yaml"
     });
@@ -44,7 +44,7 @@ describe("@diagram-tour/parser validation targets", () => {
       diagnostic: {
         code: null,
         location: { column: 11, line: 8 },
-        message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
+        message: expect.stringContaining('Step 1 mentions "{{missing_node}}", which is not in')
       },
       sourcePath: "invalid-tour/invalid.tour.yaml"
     });
@@ -122,7 +122,7 @@ describe("@diagram-tour/parser validation targets", () => {
       diagnostic: {
         code: null,
         location: { column: 9, line: 7 },
-        message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
+        message: expect.stringContaining('Step 1 focuses "missing_node", which is not in')
       },
       sourceId: normalizePath(invalidFilePath),
       sourcePath: "invalid.tour.yaml"
@@ -131,7 +131,7 @@ describe("@diagram-tour/parser validation targets", () => {
       diagnostic: {
         code: null,
         location: { column: 11, line: 8 },
-        message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
+        message: expect.stringContaining('Step 1 mentions "{{missing_node}}", which is not in')
       },
       sourceId: normalizePath(invalidFilePath),
       sourcePath: "invalid.tour.yaml"

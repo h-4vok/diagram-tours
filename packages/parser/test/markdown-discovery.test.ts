@@ -242,7 +242,7 @@ describe("@diagram-tour/parser markdown discovery", () => {
     });
 
     await expect(loadResolvedTourCollection(resolve(markdownRoot, "./docs/notes.md"))).rejects.toThrow(
-      `Markdown diagram "${normalizePath(resolve(markdownRoot, "./docs/notes.md"))}" does not contain any Mermaid fenced blocks.`
+      "This file has no Mermaid diagram. Add a ```mermaid block to it."
     );
   });
 
@@ -316,7 +316,7 @@ describe("@diagram-tour/parser markdown discovery", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": diagram markdown file "./diagram.md" contains multiple Mermaid blocks; use a #fragment to select one`
+      `Tour "${normalizePath(tourPath)}": ./diagram.md has 2 Mermaid diagrams. Add the one you want: #overview, #details`
     );
   });
 
@@ -479,7 +479,7 @@ describe("@diagram-tour/parser markdown discovery", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": diagram markdown fragment "missing-block" was not found in "./diagram.md"`
+      `Tour "${normalizePath(tourPath)}": ./diagram.md has no Mermaid diagram called "missing-block".\nYou can use: #overview`
     );
   });
 

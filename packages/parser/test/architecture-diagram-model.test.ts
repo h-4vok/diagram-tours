@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { loadResolvedTour } from "../src/index.js";
-import { createDiagramModel, createUnknownElementMessage } from "../src/diagram-model.js";
+import { createDiagramModel } from "../src/diagram-model.js";
 import { createGeneratedDiagramTour } from "../src/generated-tours.js";
 import { createTourContext } from "../src/tour-context.js";
 import { ARCHITECTURE_FIXTURE_TOUR_PATH, createTempTour } from "./parser-test-support.js";
@@ -216,12 +216,5 @@ service a(server)['API \X %% Gateway'] %% trailing comment`, createTourContext("
       "group-platform", "service-app", "junction-split", "connection-1", "connection-2", "connection-3", "connection-4"
     ]);
     expect(tour.steps[4]?.text).toContain("split → Database");
-  });
-
-  it("gives actionable diagnostics for unknown architecture focus keys", () => {
-    expect(createUnknownElementMessage({
-      context: createTourContext("/tmp/architecture.tour.yaml"), diagramType: "architecture",
-      elementId: "ghost", kind: "focus", stepIndex: 1
-    })).toContain('references unknown Mermaid architecture service, group, junction, or connection key "ghost"');
   });
 });

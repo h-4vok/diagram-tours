@@ -276,6 +276,6 @@ describe("Requirement Diagram model", () => {
         diagram: "payment-requirements.mmd",
         steps: [{ focus: ["NOT_REAL"], text: "Inspect {{NOT_REAL}}." }]
       }
-    })).toThrow('references unknown Mermaid requirement ID or relationship key "NOT_REAL"');
+    })).toThrow('"NOT_REAL", which is not in');
   });
 });

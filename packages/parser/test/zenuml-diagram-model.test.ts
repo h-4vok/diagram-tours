@@ -147,12 +147,12 @@ describe("ZenUML diagram models", () => {
       diagramPath: "./checkout.mmd",
       diagramSource: source,
       rawTour: { ...tour, steps: [{ focus: ["not-a-target"], text: "{{also-unknown}}" }] }
-    })).toThrow('unknown Mermaid ZenUML actor, interaction, or block key "not-a-target"');
+    })).toThrow('"not-a-target", which is not in');
     expect(() => resolveLoadedTour({
       context: createTourContext("/tmp/checkout.tour.yaml"),
       diagramPath: "./checkout.mmd",
       diagramSource: source,
       rawTour: { ...tour, steps: [{ focus: [], text: "{{not-a-text-target}}" }] }
-    })).toThrow('unknown Mermaid ZenUML actor, interaction, or block key "not-a-text-target"');
+    })).toThrow('"{{not-a-text-target}}", which is not in');
   });
 });

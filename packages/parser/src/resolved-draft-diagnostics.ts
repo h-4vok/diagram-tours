@@ -1,6 +1,6 @@
-import type { DiagramType, TourDiagnostic } from "@diagram-tour/core";
+import type { DiagramElement, TourDiagnostic } from "@diagram-tour/core";
 
-import { createElementIndex, createUnknownElementMessage, readTextReferenceIds } from "./diagram-model.js";
+import { createElementIndex, readTextReferenceIds } from "./diagram-model.js";
 import type { AuthoredTourDraft, DiagramModel, StepDraft, StepValueNode } from "./parser-contracts.js";
 import {
   appendDiagnostic,
@@ -10,6 +10,7 @@ import {
   type TourContext
 } from "./tour-context.js";
 import { ARCHITECTURE_CONNECTION_IDENTITY_MESSAGE, hasArchitectureConnectionIdentityCollision } from "./architecture-diagram-model.js";
+import { createUnknownElementMessage } from "./unknown-element-message.js";
 
 export function validateResolvedTourDraft(input: {
   context: TourContext;
@@ -27,7 +28,7 @@ export function validateResolvedTourDraft(input: {
     validateResolvedDraftStep({
       collector,
       context: input.context,
-      diagramType: input.diagramModel.type,
+      diagramPath: input.draft.diagram,
       elementIndex,
       lineCounter,
       step,
@@ -57,8 +58,8 @@ function validateArchitectureConnectionIdentity(input: {
 function validateResolvedDraftStep(input: {
   collector: ReturnType<typeof createTourValidationCollector>;
   context: TourContext;
-  diagramType: DiagramType;
-  elementIndex: Map<string, { id: string; kind: string; label: string }>;
+  diagramPath: string;
+  elementIndex: Map<string, DiagramElement>;
   lineCounter: ReturnType<typeof createSourceLineCounter>;
   step: StepDraft;
   stepIndex: number;
@@ -66,7 +67,7 @@ function validateResolvedDraftStep(input: {
   validateFocusReferences({
     collector: input.collector,
     context: input.context,
-    diagramType: input.diagramType,
+    diagramPath: input.diagramPath,
     elementIndex: input.elementIndex,
     focus: input.step.focus,
     focusNodes: input.step.focusNodes,
@@ -76,7 +77,7 @@ function validateResolvedDraftStep(input: {
   validateTextReferences({
     collector: input.collector,
     context: input.context,
-    diagramType: input.diagramType,
+    diagramPath: input.diagramPath,
     elementIndex: input.elementIndex,
     lineCounter: input.lineCounter,
     stepIndex: input.stepIndex,
@@ -88,8 +89,8 @@ function validateResolvedDraftStep(input: {
 function validateFocusReferences(input: {
   collector: ReturnType<typeof createTourValidationCollector>;
   context: TourContext;
-  diagramType: DiagramType;
-  elementIndex: Map<string, unknown>;
+  diagramPath: string;
+  elementIndex: Map<string, DiagramElement>;
   focus: string[];
   focusNodes: StepValueNode[];
   lineCounter: ReturnType<typeof createSourceLineCounter>;
@@ -104,8 +105,9 @@ function validateFocusReferences(input: {
       location: readNodeLocation(input.focusNodes[index]!, input.lineCounter),
       message: createUnknownElementMessage({
         context: input.context,
-        diagramType: input.diagramType,
+        diagramPath: input.diagramPath,
         elementId,
+        elementIndex: input.elementIndex,
         kind: "focus",
         stepIndex: input.stepIndex
       })
@@ -116,8 +118,8 @@ function validateFocusReferences(input: {
 function validateTextReferences(input: {
   collector: ReturnType<typeof createTourValidationCollector>;
   context: TourContext;
-  diagramType: DiagramType;
-  elementIndex: Map<string, unknown>;
+  diagramPath: string;
+  elementIndex: Map<string, DiagramElement>;
   lineCounter: ReturnType<typeof createSourceLineCounter>;
   stepIndex: number;
   text: string;
@@ -132,8 +134,9 @@ function validateTextReferences(input: {
       location: readNodeLocation(input.textNode, input.lineCounter),
       message: createUnknownElementMessage({
         context: input.context,
-        diagramType: input.diagramType,
+        diagramPath: input.diagramPath,
         elementId,
+        elementIndex: input.elementIndex,
         kind: "text",
         stepIndex: input.stepIndex
       })

@@ -242,7 +242,9 @@ The current parser includes contextual information such as the tour source path 
 Example:
 
 ```text
-Tour "examples/flowchart/checkout-payment-flow.tour.yaml": step 2 focus references unknown Mermaid node ID or transition key "validation"
+✗ examples/flowchart/checkout-payment-flow.tour.yaml:12:9
+  Step 2 focuses "validation", which is not in checkout-payment-flow.mmd.
+  You can focus: client (Client), api_gateway (API Gateway), validation_service (Validation Service), ...
 ```
 
 The published CLI exposes that validation through:

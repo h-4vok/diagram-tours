@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { createDiagramModel, createUnknownElementMessage } from "../src/diagram-model.js";
+import { createDiagramModel } from "../src/diagram-model.js";
 import { loadResolvedTour } from "../src/index.js";
 
 const FIXTURE = resolve(process.cwd(), "../web-player/test/fixtures/xychart/server-load.tour.yaml");
@@ -84,18 +84,6 @@ describe("XY chart model", () => {
     expect(readPointIds("xychart-beta bar [1, 2, 3]\nline [1, 2]\nx-axis []")).toEqual([
       "point-bars-1-1", "point-bars-1-2", "point-bars-1-3", "point-line-2-1", "point-line-2-3"
     ]);
-  });
-
-  it("names the expected keys when a reference is unknown", () => {
-    const message = createUnknownElementMessage({
-      context: { sourcePath: "./load.tour.yaml" } as never,
-      diagramType: "xychart",
-      elementId: "May",
-      kind: "focus",
-      stepIndex: 1
-    });
-
-    expect(message).toContain('unknown Mermaid XY chart series-<name> or point-<series>-<x value> key "May"');
   });
 });
 

@@ -17,7 +17,7 @@ import {
 import { createSkippedTourEntry } from "./skipped-tour.js";
 import { collectSourcePaths } from "./source-path-discovery.js";
 import { createSlug, shouldIgnoreGeneratedDiscoveryError } from "./tour-file-naming.js";
-import { createTourContext, invariant, normalizePath } from "./tour-context.js";
+import { createTourContext, ensureContextualError, invariant, normalizePath } from "./tour-context.js";
 
 export async function loadResolvedTourCollection(
   sourceTarget: string,
@@ -229,7 +229,7 @@ async function tryLoadGeneratedDiscoveryEntries(input: {
     });
   } catch (error) {
     if (handleGeneratedDiscoveryError(input, error)) { return null; }
-    throw error;
+    throw ensureContextualError(error, createTourContext(input.absoluteDiagramPath));
   }
 }
 

@@ -1,21 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { loadResolvedTour } from "../src/index.js";
-import { createDiagramModel, createUnknownElementMessage } from "../src/diagram-model.js";
+import { createDiagramModel } from "../src/diagram-model.js";
 import { createTourContext } from "../src/tour-context.js";
 import { C4_FIXTURE_TOUR_PATH, createTempTour } from "./parser-test-support.js";
 
 describe("C4 diagram model", () => {
-  it("gives actionable guidance for unknown C4 keys", () => {
-    expect(createUnknownElementMessage({
-      context: createTourContext("/tmp/c4.tour.yaml"),
-      diagramType: "c4",
-      elementId: "ghost",
-      kind: "focus",
-      stepIndex: 2
-    })).toContain('references unknown Mermaid C4 person, system, container, component, deployment, boundary, or relationship key "ghost"');
-  });
-
   it("keys external, database, queue, and node variants by source alias", () => {
     const model = createDiagramModel([
       "C4Deployment",
