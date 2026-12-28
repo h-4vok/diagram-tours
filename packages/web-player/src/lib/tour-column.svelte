@@ -119,9 +119,9 @@
         </li>
       {/each}
     </ol>
-
-    <slot />
   {/if}
+
+  <slot />
 
   <div class="step-nav" data-testid="step-nav">
     <button

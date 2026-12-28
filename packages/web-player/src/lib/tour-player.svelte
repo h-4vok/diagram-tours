@@ -1057,43 +1057,49 @@
   >
     {#if !isCompactViewport}
       <div class="camera-control-panel" data-testid="camera-control-panel">
-        <TourMinimap
-          geometry={minimapGeometry}
-          size={MINIMAP_SIZE}
-          readMetrics={readCurrentMinimapMetrics}
-          onScroll={writeDiagramScrollPosition}
-        />
+        {#if !isColumnCollapsed}
+          <TourMinimap
+            geometry={minimapGeometry}
+            size={MINIMAP_SIZE}
+            readMetrics={readCurrentMinimapMetrics}
+            onScroll={writeDiagramScrollPosition}
+          />
+        {/if}
 
-        <div class="viewport-toolbar" data-testid="viewport-toolbar">
-          <p class="viewport-toolbar__value" data-testid="zoom-value">{formatZoomPercentage(zoomScale)}</p>
+        <div class="viewport-toolbar" data-testid="viewport-toolbar" role="group" aria-label="Zoom">
           <div class="viewport-toolbar__actions" data-testid="zoom-primary-controls">
             <button
               type="button"
               class="viewport-toolbar__button"
               data-testid="zoom-out-button"
               aria-label="Zoom out"
+              title="Zoom out"
               disabled={!canZoomOut(zoomScale)}
               on:click={() => void zoomOut()}
             >
-              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"></path></svg>
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.500 1.500a5 5 0 1 0 0 10 5 5 0 0 0 0-10M10.200 10.200l4.300 4.300M4.250 6.500h4.500"></path></svg>
             </button>
+            <p class="viewport-toolbar__value" data-testid="zoom-value">{formatZoomPercentage(zoomScale)}</p>
             <button
               type="button"
               class="viewport-toolbar__button"
               data-testid="zoom-in-button"
               aria-label="Zoom in"
+              title="Zoom in"
               disabled={!canZoomIn(zoomScale)}
               on:click={() => void zoomIn()}
             >
-              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"></path></svg>
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.500 1.500a5 5 0 1 0 0 10 5 5 0 0 0 0-10M10.200 10.200l4.300 4.300M4.250 6.500h4.500M6.500 4.250v4.500"></path></svg>
             </button>
             <button
               type="button"
               class="viewport-toolbar__button"
               data-testid="zoom-fit-button"
               aria-label="Fit diagram to view"
+              title="Fit diagram to view"
               on:click={() => void fitZoomToView()}
             >
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"></path></svg>
               Fit
             </button>
           </div>
@@ -1102,6 +1108,7 @@
             class="viewport-toolbar__button"
             data-testid="zoom-one-hundred-button"
             aria-label="Reset zoom to 100%"
+            title="Reset zoom to 100%"
             disabled={zoomScale === DEFAULT_ZOOM_SCALE}
             on:click={() => void resetZoom()}
           >

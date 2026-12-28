@@ -19,7 +19,7 @@ test("zoom controls resize the active diagram and return cleanly", async ({ page
         Array.from(element.children).map((child) => child.getAttribute("data-testid") ?? child.textContent?.trim())
       )
     )
-    .toEqual(["zoom-value", "zoom-primary-controls", "zoom-one-hundred-button"]);
+    .toEqual(["zoom-primary-controls", "zoom-one-hundred-button"]);
 
   await page.getByTestId("zoom-fit-button").click();
   await page.waitForTimeout(250);

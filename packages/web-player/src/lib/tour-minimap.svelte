@@ -141,12 +141,14 @@
 </script>
 
 <div class="minimap-shell" data-testid="minimap-shell">
+  <p class="minimap-shell__label">Map</p>
   {#if geometry !== null}
     <div
       bind:this={surface}
       class="minimap-surface"
       role="group"
       aria-label="Navigation minimap"
+      title="Click or drag to move around the diagram"
       data-testid="minimap-surface"
       style={`width:${geometry.bounds.width}px;height:${geometry.bounds.height}px;`}
       on:pointerdown={handleSurfacePointerDown}
