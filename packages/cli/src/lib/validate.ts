@@ -1,7 +1,17 @@
+import { resolve } from "node:path";
 import { stdout as output } from "node:process";
 
-import { loadResolvedTour, validateDiscoveredTours } from "@diagram-tour/parser";
-import type { TourDiagnostic } from "@diagram-tour/core";
+import { readDiscoverySummary, validateDiscoveredTours } from "@diagram-tour/parser";
+
+import {
+  formatCommand,
+  formatCount,
+  formatFirstTourCommand,
+  formatProblems,
+  readDisplayPath,
+  readFolderLabel,
+  readPronoun
+} from "./report.js";
 import { validateValidationTarget } from "./target.js";
 import type { ParsedValidateArgs } from "./types.js";
 
@@ -12,64 +22,32 @@ export async function runValidateCommand(
   write: Write = writeToStdout
 ): Promise<number> {
   const target = validateValidationTarget(options.target);
+  const { invalid, valid } = await validateDiscoveredTours(target);
+  const total = valid.length + invalid.length;
 
-  return target.endsWith(".tour.yaml")
-    ? await validateSingleTour(target, write)
-    : await validateDirectoryTours(target, write);
-}
-
-async function validateSingleTour(target: string, write: Write): Promise<number> {
-  await loadResolvedTour(target);
-  write(`Validated tour file ${target}\n`);
-
-  return 0;
-}
-
-async function validateDirectoryTours(target: string, write: Write): Promise<number> {
-  const result = await validateDiscoveredTours(target);
-
-  assertTourFilesFound(target, result.valid.length, result.invalid.length);
-  writeDirectorySummary(
-    {
-      invalidCount: result.invalid.length,
-      target,
-      validCount: result.valid.length
-    },
-    write
-  );
-  writeInvalidTours(result.invalid, write);
-
-  return result.invalid.length === 0 ? 0 : 1;
-}
-
-function assertTourFilesFound(target: string, validCount: number, invalidCount: number): void {
-  if (validCount === 0 && invalidCount === 0) {
-    throw new Error(`No authored .tour.yaml files were discovered in directory "${target}".`);
+  if (total === 0) {
+    throw new Error(await createNoToursMessage(target));
   }
+
+  write(`${formatProblems(invalid)}${formatCount(total, "tour")} checked, ${formatOutcome(readDisplayPath(target), invalid.length)}\n`);
+
+  return Math.min(invalid.length, 1);
 }
 
-function writeDirectorySummary(
-  summary: {
-    invalidCount: number;
-    target: string;
-    validCount: number;
-  },
-  write: Write
-): void {
-  write(`Validated ${summary.validCount + summary.invalidCount} tour file(s) under ${summary.target}\n`);
-  write(`Valid: ${summary.validCount}\n`);
-  write(`Invalid: ${summary.invalidCount}\n`);
+function formatOutcome(target: string, invalidCount: number): string {
+  return invalidCount === 0
+    ? `no problems\nNext: ${formatCommand("serve", target, ["--open"])}`
+    : `${invalidCount} with errors\nNext: fix ${readPronoun(invalidCount)}, then run ${formatCommand("validate", target)}`;
 }
 
-function writeInvalidTours(
-  invalid: Array<{ diagnostics: TourDiagnostic[]; sourcePath: string }>,
-  write: Write
-): void {
-  for (const item of invalid) {
-    for (const diagnostic of item.diagnostics) {
-      write(`- ${item.sourcePath}: ${diagnostic.message}\n`);
-    }
-  }
+async function createNoToursMessage(directory: string): Promise<string> {
+  const { markdownCandidates, scaffoldableCandidates } = await readDiscoverySummary(directory);
+  const candidate = [...scaffoldableCandidates, ...markdownCandidates].at(0);
+  const next = candidate === undefined
+    ? formatFirstTourCommand(directory)
+    : formatCommand("init", readDisplayPath(resolve(directory, candidate.path)));
+
+  return `No tours in ${readFolderLabel(directory)} (.tour.yaml).\nNext: ${next}`;
 }
 
 function writeToStdout(text: string): void {

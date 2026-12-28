@@ -44,8 +44,19 @@ describe("startWebServer", () => {
         HOST: "127.0.0.1",
         PORT: "7733"
       }),
-      stdio: "inherit"
+      stdio: ["inherit", "ignore", "inherit"]
     });
+  });
+
+  it("prints a URL that browsers can open when it listens on every interface", async () => {
+    spawnMock.mockReturnValue({} as never);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ status: 200 }));
+
+    const { startWebServer } = await import("../src/lib/server.js");
+    const result = await startWebServer({ binding: { host: "0.0.0.0", port: 7733 }, target: "C:/repo" });
+
+    expect(result.url).toBe("http://127.0.0.1:7733");
+    expect(spawnMock.mock.calls[0]![2].env.HOST).toBe("0.0.0.0");
   });
 
   it("retries after fetch failures", async () => {

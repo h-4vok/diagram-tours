@@ -41,8 +41,10 @@ export interface PromptIo {
   write(text: string): void;
 }
 
+export type HelpTopic = Exclude<ParsedCliArgs["command"], "help" | "version">;
+
 export type ParsedCliArgs =
-  | { command: "help"; topic: "serve" | "build" | null }
+  | { command: "help"; topic: HelpTopic | null }
   | { command: "init"; options: ParsedInitArgs }
   | { command: "prompt-examples" }
   | { command: "build"; options: ParsedBuildArgs }

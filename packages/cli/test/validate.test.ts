@@ -27,7 +27,7 @@ describe("runValidateCommand", () => {
     await expect(runValidateCommand({ target: "./payment-flow.tour.yaml" }, writeCollector(writes))).resolves.toBe(
       0
     );
-    expect(writes.join("")).toContain("Validated tour file");
+    expect(writes.join("")).toBe("1 tour checked, no problems\nNext: diagram-tours serve payment-flow.tour.yaml --open\n");
   });
 
   it("validates authored tours recursively under a directory", async () => {
@@ -42,8 +42,7 @@ describe("runValidateCommand", () => {
     process.chdir(root);
 
     await expect(runValidateCommand({ target: "./docs" }, writeCollector(writes))).resolves.toBe(0);
-    expect(writes.join("")).toContain("Valid: 1");
-    expect(writes.join("")).toContain("Invalid: 0");
+    expect(writes.join("")).toContain("1 tour checked, no problems\nNext: diagram-tours serve docs --open");
   });
 
   it("reports invalid authored tours inside a directory", async () => {
@@ -58,8 +57,17 @@ describe("runValidateCommand", () => {
     process.chdir(root);
 
     await expect(runValidateCommand({ target: "./docs" }, writeCollector(writes))).resolves.toBe(1);
-    expect(writes.join("")).toContain("Invalid: 1");
-    expect(writes.join("")).toContain("missing_node");
+    expect(writes.join("")).toBe([
+      "✗ docs/broken/payment-flow.tour.yaml:7:9",
+      '  Step 1 focuses "missing_node", which is not in payment-flow.mmd.',
+      "  You can focus: start (Start)",
+      "✗ docs/broken/payment-flow.tour.yaml:8:11",
+      '  Step 1 mentions "{{missing_node}}", which is not in payment-flow.mmd.',
+      "  You can mention: start (Start)",
+      "1 tour checked, 1 with errors",
+      "Next: fix it, then run diagram-tours validate docs",
+      ""
+    ].join("\n"));
   });
 
   it("fails clearly when a directory contains no authored tours", async () => {
@@ -70,7 +78,15 @@ describe("runValidateCommand", () => {
     process.chdir(root);
 
     await expect(runValidateCommand({ target: "./docs" })).rejects.toThrow(
-      'No authored .tour.yaml files were discovered in directory'
+      "No tours in docs (.tour.yaml).\nNext: diagram-tours init docs/payment-flow.mmd"
+    );
+  });
+
+  it("suggests a first tour when there are no diagrams either", async () => {
+    process.chdir(await createTempRoot());
+
+    await expect(runValidateCommand({ target: null })).rejects.toThrow(
+      "No tours in this folder (.tour.yaml).\nNext: diagram-tours init first.tour.yaml"
     );
   });
 
@@ -86,7 +102,7 @@ describe("runValidateCommand", () => {
     process.chdir(root);
 
     await expect(runValidateCommand({ target: "./payment-flow.tour.yaml" })).resolves.toBe(0);
-    expect(stdoutWrite).toHaveBeenCalledWith(expect.stringContaining("Validated tour file"));
+    expect(stdoutWrite).toHaveBeenCalledWith(expect.stringContaining("1 tour checked"));
     stdoutWrite.mockRestore();
   });
 });

@@ -54,7 +54,7 @@ describe("parseCliArgs", () => {
     });
   });
 
-  it.each(["help", "?"])("supports %s help alias", (command) => {
+  it.each(["help", "?", "--help", "-h"])("supports %s help alias", (command) => {
     expect(parseCliArgs([command])).toEqual({ command: "help", topic: null });
   });
 
@@ -63,10 +63,20 @@ describe("parseCliArgs", () => {
     expect(parseCliArgs(["serve", "--help"])).toEqual({ command: "help", topic: "serve" });
   });
 
+  it.each(["setup", "init", "validate", "serve", "build", "prompt-examples"])("shows help for %s in every form", (topic) => {
+    for (const input of [["help", topic], [topic, "--help"], [topic, "-h"], [topic, "extra", "--help"], ["--help", topic]]) {
+      expect(parseCliArgs(input)).toEqual({ command: "help", topic });
+    }
+  });
+
+  it("treats help about help as the main help", () => {
+    expect(parseCliArgs(["help", "help"])).toEqual({ command: "help", topic: null });
+    expect(parseCliArgs(["help", "--help"])).toEqual({ command: "help", topic: null });
+  });
+
   it("rejects unsupported help topics", () => {
-    expect(() => parseCliArgs(["help", "init"])).toThrow("Expected help");
-    expect(() => parseCliArgs(["help", "serve", "extra"])).toThrow("Expected help");
-    expect(() => parseCliArgs(["serve", "--help", "extra"])).toThrow("Unknown flag");
+    expect(() => parseCliArgs(["help", "wat"])).toThrow('No help for "wat". Choose one of: setup, init');
+    expect(() => parseCliArgs(["help", "serve", "extra"])).toThrow('No help for "serve extra"');
   });
 
   it("supports serve version and rejects serve unknown flags", () => {
@@ -81,8 +91,15 @@ describe("parseCliArgs", () => {
     });
   });
 
-  it("rejects an implicit target", () => {
-    expect(() => parseCliArgs(["./examples"])).toThrow('Use "diagram-tours serve ./examples"');
+  it("serves an existing path without a command", () => {
+    const target = import.meta.dirname;
+
+    expect(parseCliArgs([target, "--port", "9000"])).toEqual(parseCliArgs(["serve", target, "--port", "9000"]));
+    expect(parseCliArgs([target, "--help"])).toEqual({ command: "help", topic: "serve" });
+  });
+
+  it("rejects a word that is neither a command nor a path", () => {
+    expect(() => parseCliArgs(["./missing"])).toThrow('"./missing" is not a command or an existing path.');
   });
 
   it("reads a directory target and skips the wizard", () => {
@@ -377,6 +394,6 @@ describe("parseCliArgs", () => {
   });
 
   it("rejects unknown flags", () => {
-    expect(() => parseCliArgs(["--wat"])).toThrow('Unknown command or target "--wat".');
+    expect(() => parseCliArgs(["--wat"])).toThrow('"--wat" is not a command or an existing path.');
   });
 });

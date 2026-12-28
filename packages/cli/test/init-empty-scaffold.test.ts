@@ -44,6 +44,10 @@ describe("runInitCommand empty scaffold", () => {
 
     await expect(
       runInitCommand({ overwrite: false, target: "./checkout/payment-flow.tour.yaml" }, createIo())
-    ).rejects.toThrow("Refusing to overwrite existing diagram file without --overwrite:");
+    ).rejects.toThrow([
+      "checkout/payment-flow.mmd already exists.",
+      "Next: diagram-tours init checkout/payment-flow.mmd",
+      "To replace it: diagram-tours init checkout/payment-flow.tour.yaml --overwrite"
+    ].join("\n"));
   });
 });

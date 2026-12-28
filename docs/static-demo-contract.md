@@ -27,7 +27,8 @@ diagram-tours build [target] [--out <path>] [--overwrite] [--continue] [--quiet|
 | `target` | Directory, `*.tour.yaml`, `.mmd`, `.mermaid`, or `.md`. Default: current directory. Directories are read recursively, skipping `.git`, `node_modules`, and `.diagram-tours`. |
 | `--out` | Output directory, relative to the current directory. Default: `dist`. |
 | `--overwrite` | Required when the output directory exists. The new build replaces it as a whole; a failed build leaves the previous one in place. |
-| invalid tours | The build fails with a non-zero exit. `--continue` (alias `--continue-on-error`) omits them and lists them in the `Issues` panel. |
+| invalid tours | The build fails with a non-zero exit, names each broken file, and writes nothing. `--continue` (alias `--continue-on-error`) omits them and lists them in the `Issues` panel. |
+| no diagrams or tours | The build fails with a non-zero exit, also with `--continue`. |
 
 CI must not pass `--continue` for demo builds, so a broken example stops the deploy.
 

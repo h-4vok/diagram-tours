@@ -85,7 +85,7 @@ describe("runCli", () => {
 
   beforeEach(() => {
     questionMock.mockResolvedValue("");
-    loadResolvedTourCollectionMock.mockResolvedValue({ entries: [], skipped: [] });
+    loadResolvedTourCollectionMock.mockResolvedValue({ entries: [{ slug: "flow" }], skipped: [] });
     validateResolvedTourTargetsMock.mockResolvedValue({
       issues: [],
       total: 0,
@@ -139,10 +139,10 @@ describe("runCli", () => {
 
     expect(exitCode).toBe(0);
     expect(validateTargetPathMock).toHaveBeenCalledWith("./examples");
-    expect(loadResolvedTourCollectionMock).toHaveBeenCalledWith("C:/repo/examples");
+    expect(loadResolvedTourCollectionMock).toHaveBeenCalledWith("C:/repo/examples", { allowEmpty: true });
     expect(runWizardMock).not.toHaveBeenCalled();
     expect(opener.open).not.toHaveBeenCalled();
-    expect(writes.join("")).toContain("http://127.0.0.1:7733");
+    expect(writes.join("")).toBe("http://127.0.0.1:7733\n1 tour ready\nCtrl+C to stop\n");
   });
 
   it("prints the CLI version and exits before startup work", async () => {
@@ -302,7 +302,7 @@ describe("runCli", () => {
 
     expect(exitCode).toBe(0);
     expect(validateTargetPathMock).toHaveBeenCalledWith("./docs/checklist.md");
-    expect(loadResolvedTourCollectionMock).toHaveBeenCalledWith("C:/repo/docs/checklist.md");
+    expect(loadResolvedTourCollectionMock).toHaveBeenCalledWith("C:/repo/docs/checklist.md", { allowEmpty: true });
   });
 
   it("serves current directory without wizard", async () => {
@@ -313,7 +313,7 @@ describe("runCli", () => {
 
     expect(runWizardMock).not.toHaveBeenCalled();
     expect(validateTargetPathMock).toHaveBeenCalledWith(".");
-    expect(loadResolvedTourCollectionMock).toHaveBeenCalledWith("C:/repo/examples");
+    expect(loadResolvedTourCollectionMock).toHaveBeenCalledWith("C:/repo/examples", { allowEmpty: true });
     expect(opener.open).not.toHaveBeenCalled();
   });
 
@@ -350,6 +350,30 @@ describe("runCli", () => {
     await expect(runCli(["serve", "./examples"], { open: vi.fn() })).rejects.toThrow("boom");
   });
 
+  it.each([
+    [["a"], "1 skipped: a.tour.yaml:5:13 Broken a."],
+    [["a", "b"], "2 skipped:\n  a.tour.yaml:5:13 Broken a.\n  b.tour.yaml:5:13 Broken b."]
+  ])("lists skipped tours %s with their location", async (names, expected) => {
+    const write = vi.fn((_text: string) => true);
+
+    process.stdout.write = write as never;
+    loadResolvedTourCollectionMock.mockResolvedValue({ entries: [{}, {}], skipped: names.map(createSkipped) });
+    const { runCli } = await import("../src/lib/cli.js");
+
+    await expect(runCli(["serve", "./examples"], { open: vi.fn() })).resolves.toBe(0);
+    expect(write.mock.calls.flat().join("")).toBe(`http://127.0.0.1:7733\n2 tours ready\n${expected}\nCtrl+C to stop\n`);
+  });
+
+  it("does not start the server when every tour is broken", async () => {
+    loadResolvedTourCollectionMock.mockResolvedValue({ entries: [], skipped: [createSkipped("a")] });
+    const { runCli } = await import("../src/lib/cli.js");
+
+    await expect(runCli(["serve", "./examples"], { open: vi.fn() })).rejects.toThrow(
+      "✗ a.tour.yaml:5:13\n  Broken a.\n  Try b.\nNothing to serve.\nNext: fix it, then run diagram-tours serve"
+    );
+    expect(startWebServerMock).not.toHaveBeenCalled();
+  });
+
   it("fails before starting the server when preflight loading fails", async () => {
     loadResolvedTourCollectionMock.mockRejectedValue(
       new Error("No valid tours or diagrams were discovered in source target \"C:/repo\".")
@@ -367,7 +391,7 @@ describe("runCli", () => {
     process.stdout.write = vi.fn((text: string) => { writes.push(text); return true; }) as never;
     const { runCli } = await import("../src/lib/cli.js");
     await expect(runCli([], { open: vi.fn() })).resolves.toBe(0);
-    expect(writes.join("")).toContain("serve [target]");
+    expect(writes.join("")).toContain("diagram-tours <command> --help");
     expect(loadResolvedTourCollectionMock).not.toHaveBeenCalled();
     expect(startWebServerMock).not.toHaveBeenCalled();
   });
@@ -433,5 +457,13 @@ function createChild(code = 0) {
 
       return this;
     }
+  };
+}
+
+function createSkipped(name: string) {
+  return {
+    diagnostics: [{ code: null, location: { column: 13, line: 5 }, message: `Broken ${name}.\nTry b.` }],
+    sourceId: `${name}.tour.yaml`,
+    sourcePath: `${name}.tour.yaml`
   };
 }

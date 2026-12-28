@@ -8,7 +8,7 @@ The packaged web player reads diagrams and tours from `DIAGRAM_TOUR_SOURCE_TARGE
 
 `diagram-tours build [target]` resolves the same collection and emits a static player plus versioned `tours-data.json` into `dist` (or `--out <path>`). See [Static Demo Build Contract](./static-demo-contract.md) for the output layout, deep links, and hosting rules. Static output has no Node server dependency. Its browser runtime is bundled inline, so `--open` opens the generated `index.html` directly from `file://` without module CORS failures. Use `npx serve dist` only when you want to verify or deploy through HTTP.
 
-Builds fail when the resolved collection contains skipped invalid tours. Pass `--continue` (or `--continue-on-error`) to publish valid entries while keeping skipped diagnostics in the payload. `--quiet` suppresses validation warnings; `--verbose` prints each skipped diagnostic.
+Builds fail when the resolved collection contains skipped invalid tours. Pass `--continue` (or `--continue-on-error`) to publish valid entries while keeping skipped diagnostics in the payload. `--quiet` hides skipped tours; `--verbose` prints every diagnostic in them. The output of the player build tools appears only when that build fails.
 
 That target may be:
 
@@ -23,16 +23,15 @@ The global CLI resolves and validates the operator's requested path first, then 
 The product entrypoint is:
 
 ```text
-diagram-tours [target?] [--host <value>] [--port <value>] [--open|--no-open]
+diagram-tours serve [target?] [--host <value>] [--port <value>] [--open|--no-open]
 ```
 
 Behavior:
 
-- no positional target starts the wizard
-- the wizard offers current-directory, other-directory, and single-file startup
-- direct targets skip the wizard
-- direct targets do not open the browser unless `--open` is passed
-- the wizard asks whether to open the browser
+- no command prints the help; `serve` without a target uses the current directory
+- `diagram-tours <path>` is the same as `diagram-tours serve <path>` when the path exists; a command name wins over a path with the same name, so use `serve build` or `./build`
+- the browser does not open unless `--open` is passed
+- the CLI prints one URL, how many tours are ready, and each skipped tour with its location
 - port selection prefers `7733`, then falls back to another free localhost port unless the operator explicitly requested a port
 
 The CLI is responsible for browser policy, host/port selection, and launching the packaged Node server. The SvelteKit runtime remains responsible for loading tours and serving the UI.
@@ -52,7 +51,8 @@ Behavior:
 - `prompt-examples` prints AI prompts and takes no arguments
 - discovery ignores `.git`, `node_modules`, and `.diagram-tours` directories
 - `init` accepts one target and derives scaffold mode from that target shape
-- `validate` checks one authored `*.tour.yaml` file or all authored tours under a directory recursively
+- `validate` checks one authored `*.tour.yaml` file or all authored tours under a directory recursively, and exits with `1` when one has a problem or none is found
+- `init`, `validate`, `build`, and commands that find nothing end with a `Next:` line; its paths are relative to the current directory
 
 Supported `init` target shapes today:
 
@@ -98,7 +98,7 @@ When the source target is a directory, the parser:
 4. extracts Mermaid fenced blocks from Markdown files when needed and generates fallback tours for untoured diagrams
 5. returns a collection of valid entries plus a list of skipped invalid authored tours
 
-If no valid tours or diagrams are discovered, loading fails before the runtime starts. A build with `--continue` can preserve an empty collection so the static shell still exposes diagnostics.
+If no valid tours or diagrams are discovered, loading fails before the runtime starts. A build with `--continue` can publish without valid entries when there are skipped tours, so the static shell still exposes their diagnostics.
 
 Directory mode is the default collection experience used by the web player.
 
@@ -155,8 +155,8 @@ In directory mode, invalid authored tours do not stop the whole collection unles
 
 Instead, invalid tours are reported in `collection.skipped` with:
 
-- `sourcePath`
-- `error`
+- `sourcePath` and `sourceId`
+- `diagnostics`: message, code, and line and column when known. The parser owns the message; the CLI and the `Issues` panel print it as it is
 
 That lets the docs shell remain usable while still surfacing authoring problems, even when the directory only has raw diagrams.
 

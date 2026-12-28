@@ -2,15 +2,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, parse, relative, resolve } from "node:path";
 import { stdout as output } from "node:process";
 
-import { loadResolvedTourCollection } from "@diagram-tour/parser";
 import type { ResolvedDiagramTourCollectionEntry } from "@diagram-tour/core";
-import { validateInitTarget } from "./target.js";
+import { formatCommand, formatProblems, loadTours, readDisplayPath } from "./report.js";
+import { readTargetReference, validateInitTarget } from "./target.js";
 import type { ParsedInitArgs, PromptIo } from "./types.js";
 
-type InitTargetReference = {
-  absolutePath: string;
-  fragment: string | null;
-};
+type InitTargetReference = ReturnType<typeof readTargetReference>;
 
 type MarkdownSelection = {
   diagramPath: string;
@@ -20,40 +17,46 @@ type MarkdownSelection = {
 
 type WritableFile = {
   path: string;
-  kind: "diagram" | "tour";
+  /** What to pass to init to create this file again. */
+  source: string;
 };
 
 export async function runInitCommand(
   options: ParsedInitArgs,
   io: PromptIo = createInitIo()
 ): Promise<number> {
-  const target = parseInitTargetReference(validateInitTarget(options.target));
+  const target = readTargetReference(validateInitTarget(options.target));
 
-  if (isEmptyInitTarget(target.absolutePath)) {
-    await writeEmptyScaffold(target.absolutePath, options.overwrite);
-    io.write(`Created ${target.absolutePath}\n`);
-    io.write(`Created ${createSiblingDiagramPath(target.absolutePath)}\n`);
+  if (isEmptyInitTarget(target.path)) {
+    await writeEmptyScaffold(target.path, options.overwrite);
+    writeCreated(io, [createSiblingDiagramPath(target.path), target.path]);
     return 0;
   }
 
   const selection = await resolveSourceSelection(target, io);
 
-  await assertWritableFiles([{ kind: "tour", path: selection.tourPath }], options.overwrite);
+  await assertWritableFiles([{ path: selection.tourPath, source: readSourceReference(selection) }], options.overwrite);
   await writeScaffoldedTour(selection, selection.tourPath);
-  io.write(`Created ${selection.tourPath}\n`);
+  writeCreated(io, [selection.tourPath]);
 
   return 0;
 }
 
-function parseInitTargetReference(input: string): InitTargetReference {
-  const hashIndex = input.indexOf("#");
+// The tour comes last: it is the file to open next.
+function writeCreated(io: PromptIo, paths: string[]): void {
+  paths.forEach((path) => io.write(`Created ${readDisplayPath(path)}\n`));
+  io.write(`Next: ${formatServeCommand(paths.at(-1)!)}\n`);
+}
 
-  return hashIndex === -1
-    ? { absolutePath: input, fragment: null }
-    : {
-        absolutePath: input.slice(0, hashIndex),
-        fragment: input.slice(hashIndex + 1)
-      };
+function formatServeCommand(tourPath: string): string {
+  return formatCommand("serve", readDisplayPath(tourPath), ["--open"]);
+}
+
+function readSourceReference(selection: MarkdownSelection): string {
+  const fragment = readEntryFragment(selection.entry);
+  const path = readDisplayPath(selection.diagramPath);
+
+  return fragment === null ? path : `${path}#${fragment}`;
 }
 
 function isEmptyInitTarget(target: string): boolean {
@@ -95,8 +98,8 @@ async function writeEmptyScaffold(tourPath: string, overwrite: boolean): Promise
 
   await assertWritableFiles(
     [
-      { kind: "tour", path: tourPath },
-      { kind: "diagram", path: diagramPath }
+      { path: tourPath, source: readDisplayPath(tourPath) },
+      { path: diagramPath, source: readDisplayPath(tourPath) }
     ],
     overwrite
   );
@@ -106,18 +109,18 @@ async function writeEmptyScaffold(tourPath: string, overwrite: boolean): Promise
 }
 
 async function resolveSourceSelection(target: InitTargetReference, io: PromptIo): Promise<MarkdownSelection> {
-  const collection = await loadResolvedTourCollection(target.absolutePath);
-  const matches = readMatchingEntries(collection.entries, target.fragment);
+  const { entries, skipped } = await loadTours(target.path);
+  const matches = readMatchingEntries(entries, target.fragment);
 
   if (matches.length === 0) {
-    throw new Error(`Expected exactly one scaffoldable diagram entry for init target "${readTargetLabel(target)}".`);
+    throw new Error(createNoMatchMessage(target, entries, formatProblems(skipped)));
   }
 
   if (matches.length === 1) {
-    return createMarkdownSelection(matches[0]!, target.absolutePath);
+    return createMarkdownSelection(matches[0]!, target.path);
   }
 
-  return await promptForMarkdownSelection(matches, target.absolutePath, io);
+  return await promptForMarkdownSelection(matches, target.path, io);
 }
 
 function readMatchingEntries(
@@ -136,13 +139,16 @@ async function promptForMarkdownSelection(
   absolutePath: string,
   io: PromptIo
 ): Promise<MarkdownSelection> {
-  io.write(`Multiple Mermaid blocks were found in ${absolutePath}.\n`);
+  io.write(`Multiple Mermaid blocks were found in ${readDisplayPath(absolutePath)}.\n`);
   entries.forEach((entry, index) => {
-    io.write(`${index + 1}. ${entry.title} -> ${readMarkdownTourPath(absolutePath, entry)}\n`);
+    io.write(`${index + 1}. ${entry.title} -> ${readDisplayPath(readMarkdownTourPath(absolutePath, entry))}\n`);
   });
 
   for (;;) {
-    const selection = readPromptSelection(await io.question("Select a Mermaid block to scaffold: "), entries.length);
+    const answer = await io.question("Select a Mermaid block to scaffold: ").catch(() => {
+      throw new Error(createNoAnswerMessage(createMarkdownSelection(entries[0]!, absolutePath)));
+    });
+    const selection = readPromptSelection(answer, entries.length);
 
     if (selection !== null) {
       return createMarkdownSelection(entries[selection - 1]!, absolutePath);
@@ -150,6 +156,13 @@ async function promptForMarkdownSelection(
 
     io.write(`Enter a number between 1 and ${entries.length}.\n`);
   }
+}
+
+function createNoAnswerMessage(selection: MarkdownSelection): string {
+  return [
+    "No block was selected, so nothing was created. You can name one in the command.",
+    `Next: ${formatCommand("init", readSourceReference(selection))}`
+  ].join("\n");
 }
 
 function createMarkdownSelection(
@@ -256,8 +269,19 @@ function readEntryFragment(entry: ResolvedDiagramTourCollectionEntry): string | 
   return hashIndex === -1 ? null : entry.sourcePath.slice(hashIndex + 1);
 }
 
-function readTargetLabel(target: InitTargetReference): string {
-  return target.fragment === null ? target.absolutePath : `${target.absolutePath}#${target.fragment}`;
+function createNoMatchMessage(
+  target: InitTargetReference,
+  entries: ResolvedDiagramTourCollectionEntry[],
+  problems: string
+): string {
+  const entry = entries.at(0);
+
+  return entry === undefined
+    ? `${problems}Nothing was created.`
+    : [
+        `${readDisplayPath(target.path)} has no Mermaid diagram called "${target.fragment}".`,
+        `Next: ${formatCommand("init", readSourceReference(createMarkdownSelection(entry, target.path)))}`
+      ].join("\n");
 }
 
 async function isMissingFile(
@@ -274,8 +298,16 @@ async function isMissingFile(
 
 function assertOverwriteEnabled(file: WritableFile, overwrite: boolean): void {
   if (!overwrite) {
-    throw new Error(`Refusing to overwrite existing ${file.kind} file without --overwrite: ${file.path}`);
+    throw new Error([
+      `${readDisplayPath(file.path)} already exists.`,
+      `Next: ${formatExistingFileCommand(file.path)}`,
+      `To replace it: ${formatCommand("init", file.source, ["--overwrite"])}`
+    ].join("\n"));
   }
+}
+
+function formatExistingFileCommand(path: string): string {
+  return isEmptyInitTarget(path) ? formatServeCommand(path) : formatCommand("init", readDisplayPath(path));
 }
 
 function readPromptSelection(answer: string, total: number): number | null {
@@ -295,7 +327,7 @@ function isSelectionInRange(selection: number, total: number): boolean {
 function createInitIo(): PromptIo {
   return {
     async question() {
-      throw new Error("Interactive input is required to choose a Markdown Mermaid block.");
+      throw new Error("No interactive input.");
     },
     write(text: string) {
       output.write(text);

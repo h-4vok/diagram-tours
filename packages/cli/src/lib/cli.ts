@@ -2,7 +2,7 @@ import type { ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
-import { loadResolvedTourCollection } from "@diagram-tour/parser";
+import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
 
 import { parseCliArgs } from "./args.js";
 import { defaultBrowserOpener, type BrowserOpener } from "./browser.js";
@@ -10,6 +10,15 @@ import { resolveBrowserOpenPolicy } from "./browser-policy.js";
 import { runInitCommand } from "./init.js";
 import { resolveServerBinding } from "./port-policy.js";
 import { startWebServer } from "./server.js";
+import {
+  formatCommand,
+  formatCount,
+  formatProblemLines,
+  formatProblems,
+  loadTours,
+  readDisplayPath,
+  readPronoun
+} from "./report.js";
 import { runSetupCommand } from "./setup.js";
 import { validateTargetPath } from "./target.js";
 import type { ParsedCliArgs, ParsedStartupArgs, PromptIo, ResolvedLaunchOptions } from "./types.js";
@@ -124,8 +133,11 @@ async function runLaunch(
   launch: ResolvedLaunchOptions,
   opener: BrowserOpener
 ): Promise<number> {
-  await loadResolvedTourCollection(launch.target);
+  const collection = await loadTours(launch.target);
+  assertServable(collection, launch.target);
   const server = await startLaunchServer(launch);
+
+  output.write(formatServerSummary(server.url, collection));
 
   await openBrowserIfNeeded(opener, {
     browser: launch.browser,
@@ -179,14 +191,31 @@ function readBinding(launch: ResolvedLaunchOptions) {
 }
 
 async function startLaunchServer(launch: ResolvedLaunchOptions) {
-  const server = await startWebServer({
+  return await startWebServer({
     binding: await readBinding(launch),
     target: launch.target
   });
+}
 
-  output.write(`Diagram Tours is available at ${server.url}\n`);
+function assertServable({ entries, skipped }: ResolvedDiagramTourCollection, target: string): void {
+  if (entries.length === 0) {
+    throw new Error([
+      `${formatProblems(skipped)}Nothing to serve.`,
+      `Next: fix ${readPronoun(skipped.length)}, then run ${formatCommand("serve", readDisplayPath(target))}`
+    ].join("\n"));
+  }
+}
 
-  return server;
+function formatServerSummary(url: string, { entries, skipped }: ResolvedDiagramTourCollection): string {
+  return [url, `${formatCount(entries.length, "tour")} ready`, ...formatSkipped(skipped), "Ctrl+C to stop", ""].join("\n");
+}
+
+function formatSkipped(skipped: ResolvedDiagramTourCollection["skipped"]): string[] {
+  const lines = formatProblemLines(skipped);
+
+  return lines.length > 1
+    ? [`${lines.length} skipped:`, ...lines.map((line) => `  ${line}`)]
+    : lines.map((line) => `1 skipped: ${line}`);
 }
 
 async function openBrowserIfNeeded(
