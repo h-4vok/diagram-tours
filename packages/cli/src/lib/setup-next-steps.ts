@@ -156,7 +156,7 @@ function writeDiscoverySummary(io: PromptIo, summary: DiscoverySummary): void {
 
 function writeSkipped(io: PromptIo, paths: string[]): void {
   if (paths.length > 0) {
-    io.write(`  Nothing to focus yet (undeclared sequence participants, an unsupported type, or a syntax error): ${paths.slice(0, VISIBLE_CANDIDATES).join(", ")}\n`);
+    io.write(`  No tour steps available yet (for example: undeclared sequence participants, repeated IDs, or an empty or unsupported diagram): ${paths.slice(0, VISIBLE_CANDIDATES).join(", ")}\n`);
   }
 }
 
