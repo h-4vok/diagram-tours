@@ -77,9 +77,19 @@
   stroke: none !important;
 }
 
-/* Paragraphs inherit: Mermaid sets an author's text color on the span around them. */
 .diagram [data-diagram-element-id]:is(foreignObject, div, span),
 .diagram [data-diagram-element-id] :is(foreignObject, div, span) {
+  color: var(--shape-text) !important;
+}
+
+/* Mermaid sets an author's text color on the span around the paragraph. */
+.diagram [data-diagram-element-id] p {
+  color: inherit !important;
+}
+
+/* The theme repaints these backgrounds, so an author's text color could vanish on them. */
+.diagram svg[aria-roledescription="er"] [data-diagram-element-kind="node"] p,
+.diagram .cluster-label[data-diagram-element-id] p {
   color: var(--shape-text) !important;
 }
 

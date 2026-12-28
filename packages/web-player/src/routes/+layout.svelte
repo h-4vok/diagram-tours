@@ -63,6 +63,7 @@
   let isHydrated = false;
   let currentPathname: string = page.url.pathname;
   let activeInteractionContext: ActiveInteractionContext = "diagram";
+  let homeHref: string = resolve("/");
 
   // A static build keeps the tour in the hash, so the destination pathname would be the path of the file.
   afterNavigate(() => {
@@ -175,6 +176,7 @@
     currentPathname = readCurrentPathname();
     previousPathname = currentPathname;
     isHydrated = true;
+    homeHref = readHomeHref();
     rememberActiveSlug(activeSlug);
     window.addEventListener("diagram-tour-toggle-browse", handleExternalBrowseToggle);
     window.addEventListener("hashchange", handleHashChange);
@@ -306,6 +308,10 @@
     return `${stepCount} step${stepCount === 1 ? "" : "s"}`;
   }
 
+  function readHomeHref(): string {
+    return isStaticRuntime() ? `#/${data.collection.entries.at(0)?.slug}` : resolve("/");
+  }
+
   function readCurrentPathname(): string {
     return isStaticRuntime() ? readHashPath(window.location.hash) : page.url.pathname;
   }
@@ -426,7 +432,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar__left" data-testid="topbar-left">
-        <a href={resolve("/")} class="topbar__brand">diagram-tours</a>
+        <a href={homeHref} class="topbar__brand">diagram-tours</a>
         <p class="topbar__breadcrumbs" data-testid="topbar-breadcrumbs">
           {#if activeEntry !== null}
             {#if readFolder(activeEntry.sourcePath).length > 0}{readFolder(activeEntry.sourcePath)} /{/if}

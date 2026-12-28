@@ -173,8 +173,9 @@
 }
 
 /* Short windows, such as 200% zoom or a phone on its side: the step text needs the room more than the map. */
-@media (height < 600px) {
-  .minimap-shell {
+@media (height < 640px) {
+  .minimap-shell,
+  .tour-column--collapsed .viewport-toolbar {
     display: none;
   }
 }

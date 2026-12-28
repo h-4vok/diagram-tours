@@ -1,0 +1,6 @@
+version: 1
+title: Author colors in blocks
+diagram: ./author-colors-block.mmd
+steps:
+  - focus: []
+    text: At rest.

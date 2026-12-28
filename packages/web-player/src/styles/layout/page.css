@@ -215,7 +215,12 @@
 
 @media (width < 840px) {
   .topbar__search {
+    white-space: nowrap;
     width: 11rem;
+  }
+
+  .topbar__searchkey {
+    display: none;
   }
 }
 
@@ -247,10 +252,6 @@
 
   .topbar__search {
     width: 100%;
-  }
-
-  .topbar__searchkey {
-    display: none;
   }
 
   .topbar__search span {
