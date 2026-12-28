@@ -321,7 +321,7 @@ describe("runSetupCommand next steps", () => {
     await runSetupCommand(flags, createIo(writes));
 
     expect(writes.join("")).toContain('diagram-tours serve "my flows/checkout.mmd" --open');
-    expect(writes.join("")).toContain("Not usable yet (unsupported or invalid): plan.mmd");
+    expect(writes.join("")).toContain("No tour steps available yet (for example: undeclared sequence participants, repeated IDs, or an empty or unsupported diagram): plan.mmd");
     expect(writes.join("")).not.toContain("Suggest 3 high-value diagrams");
   });
 
