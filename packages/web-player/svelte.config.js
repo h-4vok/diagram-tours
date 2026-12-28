@@ -11,7 +11,8 @@ const config = {
       : nodeAdapter(),
     paths: process.env.DIAGRAM_TOUR_STATIC_OUT ? { relative: true } : {},
     output: { bundleStrategy: process.env.DIAGRAM_TOUR_STATIC_OUT ? "inline" : "split" },
-    prerender: { entries: process.env.DIAGRAM_TOUR_STATIC_OUT ? ["*"] : [] },
+    // Static links are hash routes ("#/slug"), which the prerenderer mistakes for missing element ids.
+    prerender: { entries: process.env.DIAGRAM_TOUR_STATIC_OUT ? ["*"] : [], handleMissingId: "ignore" },
     alias: {
       "@diagram-tour/core": resolve("../core/src/index.ts"),
       "@diagram-tour/parser": resolve("../parser/src/index.ts")
