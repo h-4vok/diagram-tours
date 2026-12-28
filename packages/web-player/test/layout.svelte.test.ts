@@ -25,6 +25,7 @@ const { afterNavigateMock, gotoMock, pageState, resetNavigationMocks, setPageUrl
 });
 
 vi.mock("$app/navigation", () => ({
+  invalidateAll: vi.fn(),
   afterNavigate: afterNavigateMock,
   goto: gotoMock
 }));

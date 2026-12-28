@@ -22,12 +22,12 @@ describe("static ZenUML plugin", () => {
   it("loads the renderer from a classic script next to the root page", async () => {
     const definition = { diagram: {}, id: "zenuml" };
     const loading = plugin.loader();
-    const script = document.head.querySelector("script");
+    const script = document.head.querySelector("script")!;
 
-    expect(script?.getAttribute("src")).toBe("./_app/immutable/assets/mermaid-zenuml.min.abc.js");
-    expect(script?.type).toBe("");
+    expect(script.getAttribute("src")).toBe("./_app/immutable/assets/mermaid-zenuml.min.abc.js");
+    expect(script.type).toBe("");
     GLOBALS["mermaid-zenuml"] = { loader: async () => definition };
-    script?.dispatchEvent(new Event("load"));
+    script.dispatchEvent(new Event("load"));
 
     await expect(loading).resolves.toBe(definition);
   });

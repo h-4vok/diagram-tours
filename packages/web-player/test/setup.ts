@@ -18,6 +18,9 @@ Object.defineProperty(window, "matchMedia", {
 
 Element.prototype.scrollIntoView = () => {};
 
+// jsdom has no EventSource; the live reload tests bring their own.
+Object.defineProperty(globalThis, "EventSource", { configurable: true, value: class { close() {} }, writable: true });
+
 afterEach(() => {
   cleanup();
 });

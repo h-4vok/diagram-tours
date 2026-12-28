@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { afterNavigate, goto } from "$app/navigation";
+  import { afterNavigate, goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { toast } from "svelte-sonner";
@@ -30,6 +30,7 @@
     type ActiveInteractionContext,
     ACTIVE_INTERACTION_CONTEXT_ATTRIBUTE
   } from "$lib/interaction-context";
+  import { startLiveReload } from "$lib/live-reload";
   import type { SourceTargetInfo } from "$lib/source-target";
   import { decodeHashPath } from "$lib/static-hash";
   import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
@@ -40,6 +41,7 @@
   export let data: {
     collection: ResolvedDiagramTourCollection;
     sourceTarget: SourceTargetInfo;
+    sourceVersion?: string;
   };
 
   let isBrowseOpen = false;
@@ -186,6 +188,13 @@
       window.removeEventListener("hashchange", handleHashChange);
     };
   });
+
+  // The bundler drops this branch from static builds, which have no server to ask.
+  if (import.meta.env.PUBLIC_DIAGRAM_TOUR_STATIC !== "true") {
+    onMount(() =>
+      startLiveReload({ readVersion: () => data.sourceVersion, refresh: invalidateAll, url: resolve("/_live") })
+    );
+  }
 
   $: if (currentPathname !== previousPathname) {
     previousPathname = currentPathname;
