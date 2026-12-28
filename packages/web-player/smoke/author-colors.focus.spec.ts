@@ -40,6 +40,12 @@ test("text stays readable where the theme repaints an author's background", asyn
 
     await page.goto(`${server.baseUrl}/author-colors-block`);
     await expect.poll(() => readTextColor(page, '[data-node-id="dark"] p')).toBe(WHITE);
+    await page.getByTestId("next-button").click();
+    await expect(page.locator('[data-node-id="dark"]').first()).toHaveAttribute("data-focus-state", "focused");
+    await expect.poll(() => readTextColor(page, '[data-node-id="dark"] p')).toBe(WHITE);
+
+    await page.goto(`${server.baseUrl}/author-colors-state`);
+    await expect.poll(() => readTextColor(page, ".cluster-label p")).toBe(INK);
   } finally {
     await server.stop();
   }

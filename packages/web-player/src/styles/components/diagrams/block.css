@@ -33,7 +33,6 @@
 }
 
 .diagram svg[aria-roledescription="block"] [data-focus-state="focused"] :is(span, p) {
-  color: var(--color-node-focus-text) !important;
   font-weight: 700;
 }
 
