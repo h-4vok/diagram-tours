@@ -4,6 +4,8 @@
   import { decodeHashPath } from "$lib/static-hash";
   import TourPlayer from "$lib/tour-player.svelte";
   import { onMount } from "svelte";
+  import PageMetadata from "$lib/page-metadata.svelte";
+  import { summarizeCollection, summarizeTour } from "@diagram-tour/core";
   import type { ResolvedDiagramTour, ResolvedDiagramTourCollection } from "@diagram-tour/core";
 
   export let data: {
@@ -80,9 +82,7 @@
   }
 </script>
 
-<svelte:head>
-  <title>{selectedTour ? `${selectedTour.title} | Diagram Tour` : "Diagram Tour"}</title>
-</svelte:head>
+<PageMetadata summary={selectedTour ? summarizeTour(selectedTour) : summarizeCollection(data.collection.entries)} />
 
 {#if selectedTour}
   {#key selectedTour}

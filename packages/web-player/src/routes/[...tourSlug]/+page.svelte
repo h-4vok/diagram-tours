@@ -2,7 +2,8 @@
 
 <script lang="ts">
   import TourPlayer from "$lib/tour-player.svelte";
-  import type { ResolvedDiagramTour } from "@diagram-tour/core";
+  import PageMetadata from "$lib/page-metadata.svelte";
+  import { summarizeTour, type ResolvedDiagramTour } from "@diagram-tour/core";
 
   export let data: {
     initialStepIndex: number;
@@ -11,13 +12,7 @@
   };
 </script>
 
-<svelte:head>
-  <title>{data.tour.title} | Diagram Tour</title>
-  <meta
-    name="description"
-    content="Diagram Tour documentation player for discovered Mermaid tours."
-  />
-</svelte:head>
+<PageMetadata summary={summarizeTour(data.tour)} />
 
 {#key data.selectedSlug}
   <TourPlayer
