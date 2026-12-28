@@ -18,6 +18,7 @@ test("explicit examples directory keeps browse scoped to shipped examples", asyn
     await expectBrowseSearchEmpty(page, "no-such-tour-should-match-nothing");
     await expectBrowseSearchMatch(page, "platform", "Payments Platform Overview");
     await expectBrowseSearchMatch(page, "sequence", "Order Sequence");
+    await expectBrowseSearchMatch(page, "sequence", "Claims Intake Sequence");
   } finally {
     await server.stop();
   }

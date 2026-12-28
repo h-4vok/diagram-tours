@@ -18,6 +18,7 @@ test("interactive directory selection matches examples-only startup", async ({ p
     await expectBrowseSearchEmpty(page, "no-such-tour-should-match-nothing");
     await expectBrowseSearchMatch(page, "platform", "Payments Platform Overview");
     await expectBrowseSearchMatch(page, "sequence", "Order Sequence");
+    await expectBrowseSearchMatch(page, "sequence", "Claims Intake Sequence");
   } finally {
     await server.stop();
   }

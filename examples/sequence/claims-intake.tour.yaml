@@ -1,0 +1,22 @@
+version: 1
+title: Claims Intake Sequence
+diagram: ./claims-intake.mmd
+
+steps:
+  - focus:
+      - customer
+      - start_claim
+    text: >
+      The {{customer}} starts a claim through {{start_claim}}.
+
+  - focus:
+      - fraud
+      - manual_review
+      - enqueue_adjuster
+    text: >
+      When a case needs human judgment, {{fraud}} answers with {{manual_review}}, and {{claims_api}} follows with {{enqueue_adjuster}}. Routine claims take {{straight_through}} instead.
+
+  - focus:
+      - status_update
+    text: >
+      {{status_update}} keeps the customer informed between the policy check and closure.

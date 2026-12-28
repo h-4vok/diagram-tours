@@ -222,7 +222,7 @@ Use [AGENTS.md](AGENTS.md) as the default implementation policy.
 - [Principles Index](docs/principles/README.md)
 - [Releasing](docs/releasing.md)
 
-The shipped example library is grouped by diagram type under `examples/`: [flowchart](examples/flowchart/), [decision-tree](examples/decision-tree/), [sequence](examples/sequence/), [sankey](examples/sankey/), and [mindmap](examples/mindmap/). `decision-tree/eligibility-flowchart` demonstrates independently focusable yes/no branches; `decision-tree/eligibility-mindmap` presents the same decision as focusable topics. Other examples include `checkout-payment-flow`, `flowchart-addressability`, `sequence-order-sequence`, `payments-platform-overview`, `sankey-ops-review`, and `release-plan`.
+The shipped example library is grouped by diagram type under `examples/`: [flowchart](examples/flowchart/), [decision-tree](examples/decision-tree/), [sequence](examples/sequence/), [sankey](examples/sankey/), and [mindmap](examples/mindmap/). `decision-tree/eligibility-flowchart` demonstrates independently focusable yes/no branches; `decision-tree/eligibility-mindmap` presents the same decision as focusable topics. Other examples include `checkout-payment-flow`, `flowchart-addressability`, `sequence-order-sequence`, `claims-intake`, `payments-platform-overview`, `sankey-ops-review`, and `release-plan`.
 
 ## Repository Packages
 

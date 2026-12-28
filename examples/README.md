@@ -13,6 +13,7 @@ Visible public set:
 - `flowchart/payments-platform-overview.*` for a large authored interactive demo
 - `git-graph/mobile-release.*` for a git graph with branches, tags, a revert, a cherry-pick, and merges
 - `packet/smart-meter-frame.*` for a packet diagram with grouped, narrow, and multi-row fields
+- `sequence/claims-intake.*` for a realistic authored sequence diagram with alt, opt, and loop frames
 - `sequence/sequence-order-sequence.*` for a small authored sequence diagram
 - `zenuml/checkout-zenuml.*` for an authored ZenUML interaction tour
 - `gantt/data-center-migration.*` for a project schedule with dependencies, milestones, and critical, active, and done tasks
