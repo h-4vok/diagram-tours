@@ -79,9 +79,11 @@
     >
       <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
         {#if isCollapsed}
-          <path d="M2.500 2v12M6 8h8M10.500 4.500 14 8l-3.500 3.500"></path>
+          <path class="tour-column__icon--side" d="M2.500 2v12M6 8h8M10.500 4.500 14 8l-3.500 3.500"></path>
+          <path class="tour-column__icon--sheet" d="M3 10.500l5-5 5 5"></path>
         {:else}
-          <path d="M2.500 2v12M14 8H6M9.500 4.500 6 8l3.500 3.500"></path>
+          <path class="tour-column__icon--side" d="M2.500 2v12M14 8H6M9.500 4.500 6 8l3.500 3.500"></path>
+          <path class="tour-column__icon--sheet" d="M3 5.500l5 5 5-5"></path>
         {/if}
       </svg>
     </button>

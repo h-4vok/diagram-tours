@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ResolvedDiagramTourCollectionEntry } from "@diagram-tour/core";
 
 const existsSyncMock = vi.fn();
 const mkdirMock = vi.fn();
@@ -21,6 +22,8 @@ vi.mock("node:child_process", () => ({ spawn: spawnMock }));
 vi.mock("@diagram-tour/parser", () => ({ loadResolvedTourCollection: loadCollectionMock }));
 vi.mock("../src/lib/target.js", () => ({ validateTargetPath: validateTargetMock }));
 
+const flowEntry = createEntry("flow");
+
 describe("runBuildCommand", () => {
   beforeEach(() => {
     existsSyncMock.mockImplementation((path: string) => !path.endsWith("site"));
@@ -33,7 +36,7 @@ describe("runBuildCommand", () => {
     renameMock.mockResolvedValue(undefined);
     cpMock.mockResolvedValue(undefined);
     validateTargetMock.mockReturnValue("C:/repo/examples");
-    loadCollectionMock.mockResolvedValue({ entries: [{ slug: "flow" }], skipped: [] });
+    loadCollectionMock.mockResolvedValue({ entries: [flowEntry], skipped: [] });
     readdirMock.mockResolvedValue(["index.html", "flow"]);
     statMock.mockResolvedValueOnce({ isFile: () => true, size: 13_500_000 }).mockResolvedValue({ isFile: () => false, size: 0 });
     spawnMock.mockImplementation(() => createPlayerBuild(0));
@@ -68,13 +71,13 @@ describe("runBuildCommand", () => {
   ])("forwards %s %s to the root player", async (protocol, pathname, expected) => {
     const { createRouteRedirect } = await import("../src/lib/build.js");
 
-    expect(runRedirect(createRouteRedirect("a/b"), { pathname, protocol })).toBe(expected);
+    expect(runRedirect(createRouteRedirect(createEntry("a/b")), { pathname, protocol })).toBe(expected);
   });
 
   it("forwards a single-segment route without a trailing slash", async () => {
     const { createRouteRedirect } = await import("../src/lib/build.js");
 
-    expect(runRedirect(createRouteRedirect("a"), { pathname: "/demo/a", protocol: "http:" })).toBe("./#/a?step=3");
+    expect(runRedirect(createRouteRedirect(createEntry("a")), { pathname: "/demo/a", protocol: "http:" })).toBe("./#/a?step=3");
   });
 
   it("writes a redirect page for every tour route", async () => {
@@ -83,6 +86,28 @@ describe("runBuildCommand", () => {
     await runBuildCommand({ browser: "never", continueOnError: false, logLevel: "normal", out: "site", overwrite: true, target: "." }, { open: vi.fn() });
 
     expect(writeFileMock).toHaveBeenCalledWith(expect.stringMatching(/flow.index\.html$/u), expect.stringContaining('"#/flow"'), "utf8");
+  });
+
+  it("describes every page to link previews, escaped, without JavaScript", async () => {
+    const meta = ["description", "og:title", "og:description", "twitter:title", "twitter:description"]
+      .map((name) => `<meta ${name.startsWith("og:") ? "property" : "name"}="${name}" content="template"/>`);
+    readFileMock.mockResolvedValue(`<head>${meta.join("")}<title>Template</title></head>`);
+    loadCollectionMock.mockResolvedValue({
+      entries: [createEntry("flow", 'A "b" <c> & $&'), createEntry("other", "Other")],
+      skipped: []
+    });
+    const { runBuildCommand } = await import("../src/lib/build.js");
+
+    await runBuildCommand({ browser: "never", continueOnError: false, logLevel: "normal", out: "site", overwrite: true, target: "." }, { open: vi.fn() });
+    const pages = writeFileMock.mock.calls.map((call) => String(call[1]));
+    const route = pages.find((page) => page.includes('"#/flow"'));
+    const root = pages.find((page) => page.includes("__DIAGRAM_TOUR_DATA__"));
+
+    expect(route).toContain("<title>A &quot;b&quot; &lt;c&gt; &amp; $&amp; | Diagram Tour</title>");
+    expect(route).toContain('<meta property="og:description" content="Start here. Guided tour, 1 step.">');
+    expect(root).toContain("<title>Diagram Tours</title>");
+    expect(root).toContain('name="twitter:description" content="2 guided tours: A &quot;b&quot; &lt;c&gt; &amp; $&amp;, Other"');
+    expect(root).not.toContain('content="template"');
   });
 
   it("refuses existing output without overwrite", async () => {
@@ -123,7 +148,7 @@ describe("runBuildCommand", () => {
   });
 
   it("names every broken tour and repeats the flags in the suggested command", async () => {
-    loadCollectionMock.mockResolvedValue({ entries: [{ slug: "flow" }], skipped: [SKIPPED, { ...SKIPPED, sourceId: "c.tour.yaml" }] });
+    loadCollectionMock.mockResolvedValue({ entries: [flowEntry], skipped: [SKIPPED, { ...SKIPPED, sourceId: "c.tour.yaml" }] });
     const { runBuildCommand } = await import("../src/lib/build.js");
 
     await expect(runBuildCommand({ browser: "always", continueOnError: false, logLevel: "quiet", out: "my site", overwrite: true, target: "docs" }, { open: vi.fn() }))
@@ -141,7 +166,7 @@ describe("runBuildCommand", () => {
     ["normal", "Skipped bad.tour.yaml:5:13 Broken. (and 1 more)\n"],
     ["verbose", "✗ bad.tour.yaml:5:13\n  Broken.\n  Try b.\n✗ bad.tour.yaml\n  Other.\n"]
   ] as const)("reports skipped tours in %s mode", async (logLevel, expected) => {
-    loadCollectionMock.mockResolvedValue({ entries: [{ slug: "flow" }], skipped: [SKIPPED] });
+    loadCollectionMock.mockResolvedValue({ entries: [flowEntry], skipped: [SKIPPED] });
     const { runBuildCommand } = await import("../src/lib/build.js");
 
     await expect(runBuildCommand({ browser: "never", continueOnError: true, logLevel, out: "dist", overwrite: true, target: "." }, { open: vi.fn() })).resolves.toBe(0);
@@ -189,6 +214,22 @@ function createPlayerBuild(code: number) {
 
 function readWrites(write: unknown): string {
   return vi.mocked(write as typeof process.stdout.write).mock.calls.map(([text]) => String(text)).join("");
+}
+
+
+function createEntry(slug: string, title = slug): ResolvedDiagramTourCollectionEntry {
+  return {
+    slug,
+    sourcePath: `${slug}.mmd`,
+    title,
+    tour: {
+      diagram: { elements: [], path: `${slug}.mmd`, source: "flowchart LR", type: "flowchart" },
+      sourceKind: "authored",
+      steps: [{ focus: [], index: 1, text: "Start here." }],
+      title,
+      version: 1
+    }
+  };
 }
 
 function runRedirect(page: string, location: { pathname: string; protocol: string }): string {

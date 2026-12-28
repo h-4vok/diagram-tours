@@ -149,6 +149,17 @@ The end-to-end runtime path is:
 7. the page reads `?step=` to choose the initial step
 8. `tour-player.svelte` renders the tour and keeps navigation in sync with the URL
 
+## Live Reload
+
+With `diagram-tours serve` and `bun run dev`, an open page follows its sources: saving, adding, renaming or removing a `*.tour.yaml`, `.mmd`, `.mermaid` or `.md` file refreshes it within about a second, without a reload.
+
+- The reader stays at the current step. If the tour got shorter, they move to its last step.
+- A tour that no longer loads, such as a half-written file, keeps its last good version on the page and appears in `Issues`. The next valid save replaces it.
+- A diagram that Mermaid cannot draw keeps the last drawing under an error message.
+- Removing the open tour shows the "Tour not found" page. If no tour is left at all, the last ones stay.
+
+`GET /_live` streams the version of the sources as server-sent events, and the page refreshes when that differs from the version it loaded. The server compares file times while a page is connected, instead of using file system events, so it also works on network drives and in containers. A hidden tab disconnects and catches up when it is shown. Static builds contain none of this.
+
 ## Invalid Tours
 
 In directory mode, invalid authored tours do not stop the whole collection unless every discovered tour and diagram candidate fails.
@@ -176,5 +187,9 @@ Step behavior today:
 - non-integer `step` falls back to the first step
 - values below range clamp to the first step
 - values above range clamp to the last step
+
+Each tour page has its own title, description, Open Graph and Twitter text, made from the tour title, its first step and its number of steps. They are in the HTML, so link previews do not need JavaScript. There is no preview image or absolute URL, because the server does not know its public address.
+
+On a phone, a step zooms out until all its focused elements fit. If their text would then be too small and at least one of them is readable alone, the reader moves through them one by one with the control above the step navigation.
 
 Unknown slugs produce a guided `404` page with a single recovery action back to the available tours.

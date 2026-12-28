@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { LayoutServerLoad } from "./$types";
 
 import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
-import { loadResolvedTourCollection } from "@diagram-tour/parser";
+import { loadLiveCollection, readLiveVersion } from "$lib/server/live-collection";
 import { getSourceTarget, getSourceTargetInfo } from "$lib/source-target";
 
 interface StaticTourPayload {
@@ -11,15 +11,18 @@ interface StaticTourPayload {
 }
 
 export const load: LayoutServerLoad = async () => {
-  const collection = process.env.DIAGRAM_TOUR_STATIC_OUT
-    ? await readStaticCollection()
-    : await loadResolvedTourCollection(getSourceTarget());
-
   return {
-    collection,
+    ...(process.env.DIAGRAM_TOUR_STATIC_OUT ? { collection: await readStaticCollection() } : await readLiveSources()),
     sourceTarget: getSourceTargetInfo()
   };
 };
+
+async function readLiveSources(): Promise<{ collection: ResolvedDiagramTourCollection; sourceVersion: string }> {
+  // The version comes first: a save during the load then looks like a change, not like something already shown.
+  const sourceVersion = await readLiveVersion(getSourceTarget());
+
+  return { collection: await loadLiveCollection(getSourceTarget()), sourceVersion };
+}
 
 async function readStaticCollection(): Promise<ResolvedDiagramTourCollection> {
   /* c8 ignore next -- static generation always provides an explicit payload path */

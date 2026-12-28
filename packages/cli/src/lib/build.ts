@@ -4,7 +4,13 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
+import {
+  summarizeCollection,
+  summarizeTour,
+  type ResolvedDiagramTourCollection,
+  type ResolvedDiagramTourCollectionEntry
+} from "@diagram-tour/core";
+import { createMetadataTags, fillPageMetadata } from "./build-metadata.js";
 import type { BrowserOpener } from "./browser.js";
 import {
   formatCommand,
@@ -145,11 +151,12 @@ async function materializeTourRoutes(out: string, collection: ResolvedDiagramTou
   const html = await readFile(indexPath, "utf8");
   const serialized = JSON.stringify({ version: 1, collection }).replaceAll("<", "\\u003c");
   const payloadScript = `<script>globalThis.__DIAGRAM_TOUR_DATA__=${serialized};</script>`;
-  await writeFile(indexPath, addStaticPayload(html, payloadScript), "utf8");
+  const page = fillPageMetadata(html, summarizeCollection(collection.entries));
+  await writeFile(indexPath, addStaticPayload(page, payloadScript), "utf8");
   for (const entry of collection.entries) {
     const routeDir = resolve(out, entry.slug);
     await mkdir(routeDir, { recursive: true });
-    await writeFile(resolve(routeDir, "index.html"), createRouteRedirect(entry.slug), "utf8");
+    await writeFile(resolve(routeDir, "index.html"), createRouteRedirect(entry), "utf8");
   }
 }
 
@@ -160,14 +167,14 @@ function addStaticPayload(html: string, payloadScript: string): string {
 }
 
 // The player routes by hash, so /<slug>/?step=N forwards to the root page. Relative URLs keep subpaths working.
-export function createRouteRedirect(slug: string): string {
-  const depth = slug.split("/").length;
-  const hash = JSON.stringify(`#/${slug}`).replaceAll("<", "\\u003c");
+export function createRouteRedirect(entry: ResolvedDiagramTourCollectionEntry): string {
+  const depth = entry.slug.split("/").length;
+  const hash = JSON.stringify(`#/${entry.slug}`).replaceAll("<", "\\u003c");
 
   return [
     "<!doctype html>",
     '<meta charset="utf-8">',
-    "<title>Diagram Tour</title>",
+    createMetadataTags(summarizeTour(entry.tour)),
     "<script>",
     `var up = /\\/(index\\.html)?$/.test(location.pathname) ? ${depth} : ${depth - 1};`,
     'var page = location.protocol === "file:" ? "index.html" : "";',
