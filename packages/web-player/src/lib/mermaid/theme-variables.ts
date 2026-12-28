@@ -1,64 +1,64 @@
 import type { ResolvedDiagram } from "@diagram-tour/core";
 
-
-const MERMAID_FONT_STACK = "Geist, Inter, Segoe UI, system-ui, sans-serif";
+export const MERMAID_FONT_FAMILY = "Overpass Variable";
+const MERMAID_FONT_STACK = `"${MERMAID_FONT_FAMILY}", "Segoe UI", system-ui, sans-serif`;
 type MermaidThemeVariables = Record<string, string | Record<string, string>>;
 
 const MERMAID_THEME_DEFAULTS = {
-  background: "#0e1116",
+  background: "#eef0ef",
   fontFamily: MERMAID_FONT_STACK,
-  lineColor: "#30363d",
-  mainBkg: "#1c2128",
-  nodeBorder: "#30363d",
-  primaryBorderColor: "#30363d",
-  primaryColor: "#1c2128",
-  primaryTextColor: "#e6edf3",
-  secondaryBorderColor: "#30363d",
-  secondaryColor: "#161b22",
-  secondaryTextColor: "#e6edf3",
-  tertiaryBorderColor: "#30363d",
-  tertiaryColor: "#161b22",
-  tertiaryTextColor: "#e6edf3",
-  textColor: "#e6edf3"
+  lineColor: "#7f8884",
+  mainBkg: "#ffffff",
+  nodeBorder: "#7f8884",
+  primaryBorderColor: "#7f8884",
+  primaryColor: "#ffffff",
+  primaryTextColor: "#111111",
+  secondaryBorderColor: "#7f8884",
+  secondaryColor: "#ffffff",
+  secondaryTextColor: "#111111",
+  tertiaryBorderColor: "#7f8884",
+  tertiaryColor: "#ffffff",
+  tertiaryTextColor: "#111111",
+  textColor: "#111111"
 } satisfies MermaidThemeVariables;
 
 const SEQUENCE_THEME_VARIABLES = {
-  actorBkg: "var(--color-node-base-fill, #1c2128)",
-  actorBorder: "var(--color-node-base-stroke, #30363d)",
-  actorLineColor: "var(--color-node-base-stroke, #30363d)",
-  actorTextColor: "var(--color-node-base-text, #e6edf3)",
-  activationBkgColor: "var(--bg-surface, #161b22)",
-  activationBorderColor: "var(--border-subtle, #30363d)",
-  altSectionBkgColor: "var(--bg-surface, #161b22)",
-  labelBoxBkgColor: "var(--bg-surface, #161b22)",
-  labelBoxBorderColor: "var(--border-subtle, #30363d)",
-  labelTextColor: "var(--text-primary, #e6edf3)",
-  loopLineColor: "var(--border-subtle, #30363d)",
-  loopTextColor: "var(--text-primary, #e6edf3)",
-  noteBkgColor: "var(--bg-surface, #161b22)",
-  noteBorderColor: "var(--border-subtle, #30363d)",
-  noteTextColor: "var(--text-primary, #e6edf3)",
-  sectionBkgColor: "var(--bg-surface, #161b22)",
-  sectionBkgColor2: "var(--bg-base, #0e1116)",
-  sequenceNumberColor: "var(--text-secondary, #8b949e)",
-  signalColor: "var(--color-node-base-stroke, #30363d)",
-  signalTextColor: "var(--color-node-base-text, #e6edf3)"
+  actorBkg: "var(--color-node-base-fill, #ffffff)",
+  actorBorder: "var(--color-node-base-stroke, #7f8884)",
+  actorLineColor: "var(--color-node-base-stroke, #7f8884)",
+  actorTextColor: "var(--color-node-base-text, #111111)",
+  activationBkgColor: "var(--bg-surface, #ffffff)",
+  activationBorderColor: "var(--border-subtle, #7f8884)",
+  altSectionBkgColor: "var(--bg-surface, #ffffff)",
+  labelBoxBkgColor: "var(--bg-surface, #ffffff)",
+  labelBoxBorderColor: "var(--border-subtle, #7f8884)",
+  labelTextColor: "var(--text-primary, #111111)",
+  loopLineColor: "var(--border-subtle, #7f8884)",
+  loopTextColor: "var(--text-primary, #111111)",
+  noteBkgColor: "var(--bg-surface, #ffffff)",
+  noteBorderColor: "var(--border-subtle, #7f8884)",
+  noteTextColor: "var(--text-primary, #111111)",
+  sectionBkgColor: "var(--bg-surface, #ffffff)",
+  sectionBkgColor2: "var(--bg-base, #eef0ef)",
+  sequenceNumberColor: "var(--bg-surface, #ffffff)",
+  signalColor: "var(--color-node-base-stroke, #7f8884)",
+  signalTextColor: "var(--color-node-base-text, #111111)"
 } satisfies MermaidThemeVariables;
 
 const STATE_DIAGRAM_THEME_VARIABLES = {
-  compositeBackground: "var(--bg-surface, #161b22)",
-  compositeTitleBackground: "var(--color-node-base-fill, #1c2128)",
-  labelBackgroundColor: "var(--bg-surface, #161b22)",
-  stateBkg: "var(--color-node-base-fill, #1c2128)",
-  stateBorder: "var(--color-node-base-stroke, #30363d)",
-  stateLabelColor: "var(--color-node-base-text, #e6edf3)",
-  transitionColor: "var(--color-node-base-stroke, #30363d)"
+  compositeBackground: "var(--bg-surface, #ffffff)",
+  compositeTitleBackground: "var(--color-node-base-fill, #ffffff)",
+  labelBackgroundColor: "var(--bg-surface, #ffffff)",
+  stateBkg: "var(--color-node-base-fill, #ffffff)",
+  stateBorder: "var(--color-node-base-stroke, #7f8884)",
+  stateLabelColor: "var(--color-node-base-text, #111111)",
+  transitionColor: "var(--color-node-base-stroke, #7f8884)"
 } satisfies MermaidThemeVariables;
 
 const ARCHITECTURE_THEME_VARIABLES = {
-  archEdgeArrowColor: "var(--color-node-base-stroke, #30363d)",
-  archEdgeColor: "var(--color-node-base-stroke, #30363d)",
-  archGroupBorderColor: "var(--color-node-base-stroke, #30363d)",
+  archEdgeArrowColor: "var(--color-node-base-stroke, #7f8884)",
+  archEdgeColor: "var(--color-node-base-stroke, #7f8884)",
+  archGroupBorderColor: "var(--color-node-base-stroke, #7f8884)",
   archGroupBorderWidth: "1.4px"
 } satisfies MermaidThemeVariables;
 

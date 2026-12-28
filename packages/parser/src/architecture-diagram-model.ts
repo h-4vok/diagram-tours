@@ -13,7 +13,14 @@ export function createArchitectureDiagramModel(source: string): DiagramModel {
   const elements: DiagramElement[] = [];
   const state = { connectionOrder: 0, elements };
   source.split(/\r?\n/u).forEach((line) => readArchitectureLine(stripArchitectureComment(line), state));
+  elements.filter(({ kind }) => kind === "transition").forEach((connection) => {
+    connection.label = `${readEndpointLabel(connection.renderSourceId!, elements)} → ${readEndpointLabel(connection.renderTargetId!, elements)}`;
+  });
   return { elements, renderSource: source, type: "architecture" };
+}
+
+function readEndpointLabel(sourceId: string, elements: DiagramElement[]): string {
+  return elements.find(({ id }) => id === `service-${sourceId}` || id === `junction-${sourceId}`)?.label ?? sourceId;
 }
 
 export function hasArchitectureConnectionIdentityCollision(elements: DiagramElement[]): boolean {
@@ -105,7 +112,7 @@ function readConnection(match: ConnectionMatch, order: number): DiagramElement {
   return {
     id: `connection-${order}`,
     kind: "transition",
-    label: `${match[1]}:${match[3]} → ${match[7]}:${match[6]}`,
+    label: "",
     renderId,
     renderOrder: order,
     renderSourceId: match[1],

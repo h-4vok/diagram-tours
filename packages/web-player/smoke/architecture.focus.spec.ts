@@ -12,17 +12,11 @@ const FOCI = [
   ["connection", "connection-3", 1], ["connection", "connection-4", 1]
 ] as const;
 
-test("architecture-beta focuses real SVG targets and stays legible across themes", async ({ page }, testInfo) => {
+test("architecture-beta focuses real SVG targets and stays legible", async ({ page }, testInfo) => {
   test.setTimeout(120000);
-  await page.addInitScript(() => {
-    if (window.sessionStorage.getItem("architecture-smoke-theme-seeded") !== "true") {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-      window.sessionStorage.setItem("architecture-smoke-theme-seeded", "true");
-    }
-  });
   await page.setViewportSize({ width: 1280, height: 900 });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/architecture/platform-topology.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/architecture/platform-topology.tour.yaml"], port });
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-64");
   const measurements: Array<Record<string, unknown>> = [];
   await mkdir(artifactPath, { recursive: true });
@@ -37,34 +31,29 @@ test("architecture-beta focuses real SVG targets and stays legible across themes
     await expect(svg.locator(".architecture-services .architecture-junction #node-split")).toBeAttached();
     await expect(svg.locator(".architecture-edges path.edge")).toHaveCount(4);
     await expect(svg.locator('.architecture-edges path.edge[id="L_app_database_0"]')).toBeAttached();
-    await captureTheme(page, { artifactPath, measurements, theme: "dark" });
-    await rewind(page);
-    await page.getByTestId("theme-toggle").click();
-    await captureTheme(page, { artifactPath, measurements, theme: "light" });
+    await captureFoci(page, { artifactPath, measurements });
     await writeFile(resolve(artifactPath, "architecture-computed-styles.json"), JSON.stringify(measurements, null, 2));
     await page.reload();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
   } finally {
     await server.stop();
   }
 });
 
-async function captureTheme(page: Page, input: { artifactPath: string; measurements: Array<Record<string, unknown>>; theme: string }): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", input.theme);
+async function captureFoci(page: Page, input: { artifactPath: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
   for (const [index, [semantic, key, count]] of FOCI.entries()) {
-    await captureThemeFocus({ page, input, index, semantic, key, count });
+    await captureFocusAt({ page, input, index, semantic, key, count });
   }
 }
 
-async function captureThemeFocus(input: {
+async function captureFocusAt(input: {
   page: Page;
-  input: { artifactPath: string; measurements: Array<Record<string, unknown>>; theme: string };
+  input: { artifactPath: string; measurements: Array<Record<string, unknown>> };
   index: number;
   semantic: string;
   key: string;
   count: number;
 }): Promise<void> {
-  await advanceThemeFocus(input.page, input.index);
+  await advanceFocus(input.page, input.index);
   const targets = input.page.locator(`[data-testid="diagram-container"] [data-node-id="${input.key}"]`);
   await expect(targets).toHaveCount(input.count);
   await expect.poll(() => targets.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-focus-state"))))
@@ -73,10 +62,10 @@ async function captureThemeFocus(input: {
   await adjustGroupView(input.page, input.semantic);
   await expect.poll(() => targets.evaluateAll((elements) => elements.flatMap((element) => [element, ...Array.from(element.querySelectorAll("*"))])
     .every((element) => getComputedStyle(element).opacity === "1"))).toBe(true);
-  const measurement = await readMeasurement(input.page, { key: input.key, semantic: input.semantic, theme: input.input.theme });
+  const measurement = await readMeasurement(input.page, { key: input.key, semantic: input.semantic });
   input.input.measurements.push(measurement);
   await writeFile(resolve(input.input.artifactPath, "architecture-computed-styles.json"), JSON.stringify(input.input.measurements, null, 2));
-  await input.page.screenshot({ path: resolve(input.input.artifactPath, `architecture-${input.semantic}-${input.input.theme}-${input.index}.png`), fullPage: true });
+  await input.page.screenshot({ path: resolve(input.input.artifactPath, `architecture-${input.semantic}-${input.index}.png`), fullPage: true });
   if (measurement.textContrast !== null) { expect(measurement.textContrast).toBeGreaterThanOrEqual(4.5); }
   expect(measurement.figureContrast).toBeGreaterThanOrEqual(3);
   expect(measurement.focusContrast).toBeGreaterThanOrEqual(3);
@@ -88,20 +77,14 @@ async function adjustGroupView(page: Page, semantic: string): Promise<void> {
   if (semantic === "group") { await page.getByTestId("zoom-out-button").click(); }
 }
 
-async function advanceThemeFocus(page: Page, index: number): Promise<void> {
+async function advanceFocus(page: Page, index: number): Promise<void> {
   if (index === 0) { return; }
   await page.getByTestId("next-button").click();
   await expect(page.locator(`[data-testid="diagram-container"] [data-node-id="${FOCI[index - 1]![1]}"]`).first())
     .toHaveAttribute("data-focus-state", "dimmed");
 }
 
-async function rewind(page: Page): Promise<void> {
-  for (let index = 1; index < FOCI.length; index += 1) {
-    await page.getByTestId("previous-button").click();
-  }
-}
-
-async function readMeasurement(page: Page, input: { key: string; semantic: string; theme: string }): Promise<{
+async function readMeasurement(page: Page, input: { key: string; semantic: string }): Promise<{
   background: string; computed: Array<Record<string, string>>; effectiveOpacity: number;
   figureContrast: number; focusContrast: number; textContrast: number | null;
 }> {
@@ -109,7 +92,7 @@ async function readMeasurement(page: Page, input: { key: string; semantic: strin
   return target.evaluate(readArchitectureMeasurement, input);
 }
 
-function readArchitectureMeasurement(focusedTarget: Element, data: { key: string; semantic: string; theme: string }) {
+function readArchitectureMeasurement(focusedTarget: Element, data: { key: string; semantic: string }) {
   const targets = Array.from(document.querySelectorAll(`[data-node-id="${data.key}"]`));
   const elements = targets.flatMap((parent) => [parent, ...Array.from(parent.querySelectorAll("*"))]);
   const text = elements.find((element) => ["text", "tspan"].includes(element.tagName.toLowerCase()));
@@ -120,7 +103,7 @@ function readArchitectureMeasurement(focusedTarget: Element, data: { key: string
   const computed = elements.map(readComputedStyle);
   const boxes = targets.map((target) => target.getBoundingClientRect());
   const viewport = document.querySelector("[data-testid='diagram-container']")!.getBoundingClientRect();
-  const overlays = Array.from(document.querySelectorAll("[data-testid='teleprompter'], [data-testid='minimap-shell']"))
+  const overlays = Array.from(document.querySelectorAll("[data-testid='tour-column'], [data-testid='minimap-shell']"))
     .filter((element) => isVisibleOverlay(element)).map((element) => element.getBoundingClientRect());
   const figureOpacity = readFigurePaintOpacity(figure, svg);
   const textOpacity = readPaintOpacity(text, "fillOpacity", svg);
@@ -149,23 +132,21 @@ function readArchitectureMeasurement(focusedTarget: Element, data: { key: string
   }
 
   function readArchitectureBackdrop(input: { semantic: string; svg: Element; figure: Element | undefined; text: Element | undefined }): string {
-    const group = input.svg.querySelector(".architecture-groups #group-platform.node-bkg")!;
-    if (input.semantic === "connection") { return readConnectorBackdrop(input.figure, input.svg); }
+    if (input.semantic === "connection") { return readBackdropAtCenter(input.figure, input.svg); }
     if (input.semantic === "junction") {
       return getComputedStyle(document.querySelector("[data-testid='theme-root']")!).getPropertyValue("--bg-base").trim();
     }
-    const backdrop = readPaintedTextBackdrop(input.text, readFigureBackdrop(input.figure, group));
-    return getComputedStyle(backdrop).fill;
+    return readBackdropAtCenter(input.text, input.svg);
   }
 
-  function readConnectorBackdrop(connector: Element | undefined, svg: Element): string {
-    const shell = document.querySelector("[data-testid='diagram-shell']")!;
-    if (connector === undefined) { return getComputedStyle(shell).backgroundColor; }
+  function readBackdropAtCenter(connector: Element | undefined, svg: Element): string {
+    const canvas = getComputedStyle(document.querySelector("[data-testid='theme-root']")!).getPropertyValue("--bg-base").trim();
+    if (connector === undefined) { return canvas; }
     const center = readElementCenter(connector);
     const backdrop = Array.from(svg.querySelectorAll("rect"))
       .filter((rect) => hasPaintedFill(rect) && containsPoint(rect.getBoundingClientRect(), center))
       .sort((left, right) => area(left.getBoundingClientRect()) - area(right.getBoundingClientRect()))[0];
-    return backdrop === undefined ? getComputedStyle(shell).backgroundColor : getComputedStyle(backdrop).fill;
+    return backdrop === undefined ? canvas : getComputedStyle(backdrop).fill;
   }
 
   function readElementCenter(element: Element): { x: number; y: number } {
@@ -175,7 +156,7 @@ function readArchitectureMeasurement(focusedTarget: Element, data: { key: string
 
   function hasPaintedFill(element: Element): boolean {
     const style = getComputedStyle(element);
-    return style.fill !== "none" && Number(style.fillOpacity) > 0;
+    return !["none", "rgba(0, 0, 0, 0)"].includes(style.fill) && Number(style.fillOpacity) > 0;
   }
 
   function containsPoint(box: DOMRect, point: { x: number; y: number }): boolean {
@@ -184,24 +165,6 @@ function readArchitectureMeasurement(focusedTarget: Element, data: { key: string
 
   function area(box: DOMRect): number {
     return box.width * box.height;
-  }
-
-  function readPaintedTextBackdrop(textTarget: Element | undefined, fallback: Element): Element {
-    return readPaintedTextBackdropAncestor(readTextBackdropStart(textTarget)) ?? fallback;
-  }
-
-  function readPaintedTextBackdropAncestor(start: Element | null): Element | null {
-    if (start === null) { return null; }
-    const group = start.closest("g:has(rect.background)");
-    return group === null ? null : group.querySelector("rect.background");
-  }
-
-  function readTextBackdropStart(textTarget: Element | undefined): Element | null {
-    return textTarget === undefined ? null : textTarget.parentElement;
-  }
-
-  function readFigureBackdrop(figureTarget: Element | undefined, fallback: Element): Element {
-    return figureTarget?.parentElement ?? fallback;
   }
 
   function readComputedStyle(element: Element): Record<string, string> {

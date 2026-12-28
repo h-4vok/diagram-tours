@@ -18,26 +18,9 @@
   <title>{resolvedStatus} | Diagram Tour</title>
 </svelte:head>
 
-<section class="hero">
-  <p class="step-count">{resolvedStatus}</p>
+<section class="message-page">
+  <p class="message-page__code">{resolvedStatus}</p>
   <h1>Tour not found</h1>
-  <p class="lede">
-    We could not find the tour you requested. The docs shell is still available, and you can jump
-    back into a valid walkthrough from here.
-  </p>
-</section>
-
-<section class="page__content">
-  <div class="step-panel error-panel">
-    <p class="step-text error-panel__message">{resolvedMessage}</p>
-
-    <div class="controls error-actions">
-      <a
-        class="button error-actions__button error-actions__button--primary"
-        href={resolve(`/${fallbackTour.slug}`)}
-      >
-        Back to Tours
-      </a>
-    </div>
-  </div>
+  <p class="message-page__detail">{resolvedMessage}</p>
+  <a class="button" href={resolve(`/${fallbackTour.slug}`)}>Back to Tours</a>
 </section>

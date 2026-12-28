@@ -1,41 +1,23 @@
-.diagram {
-  block-size: 100%;
-  display: block;
-  height: 100%;
-  inline-size: 100%;
+.diagram-shell {
+  min-height: 0;
   min-width: 0;
-  overflow: auto scroll;
-  padding: 0;
-  scrollbar-gutter: stable;
+  overflow: clip;
+  position: relative;
+}
+
+.diagram {
+  height: 100%;
+  overflow: auto;
+  scrollbar-color: var(--rule-strong) transparent;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-border-strong, var(--color-border)) 82%, transparent)
-    color-mix(in srgb, var(--color-bg-soft) 76%, transparent);
-}
-
-.diagram::-webkit-scrollbar {
-  height: 0.8rem;
-  width: 0.8rem;
-}
-
-.diagram::-webkit-scrollbar-track {
-  background: color-mix(in srgb, var(--color-bg-soft) 76%, transparent);
-}
-
-.diagram::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-border-strong, var(--color-border)) 82%, transparent);
-  border: 2px solid color-mix(in srgb, var(--color-bg-soft) 76%, transparent);
-  border-radius: 999px;
 }
 
 .diagram-stage-inner {
-  box-sizing: border-box;
   display: grid;
   inline-size: max-content;
   min-block-size: 100%;
   min-inline-size: 100%;
-  padding:
-    clamp(10rem, 18vh, 13rem)
-    max(8rem, 16vw);
+  padding: clamp(3rem, 10vh, 8rem) clamp(3rem, 8vw, 10rem);
   place-items: center;
 }
 
@@ -44,751 +26,64 @@
   height: auto;
   inline-size: max-content;
   max-width: none;
-  transition: opacity 400ms ease;
 }
 
-.diagram .links .link {
-  mix-blend-mode: normal !important;
-}
-
-.diagram .links .link path {
-  filter:
-    saturate(var(--color-sankey-link-saturation, 1))
-    contrast(var(--color-sankey-link-contrast, 1));
-  stroke-opacity: var(--color-sankey-link-opacity, 0.72);
-}
-
-.diagram .node-labels text {
-  font-size: var(--color-sankey-label-size, 14px);
+.diagram-error {
+  background: var(--sign);
+  border-left: 0.625rem solid var(--ink);
+  font-size: 1.25rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  paint-order: stroke fill;
-  stroke-linejoin: round;
-  stroke-width: var(--color-sankey-label-stroke-width, 4px);
-}
-
-.diagram .node-labels text:not([data-focus-state="focused"]) {
-  fill: var(--color-sankey-label-text);
-  stroke: var(--color-sankey-label-outline);
-}
-
-.diagram .edgeLabel rect,
-.diagram .labelBkg {
-  backdrop-filter: blur(2px);
-  fill: var(--color-edge-label-bg) !important;
-  stroke: var(--color-edge-label-border) !important;
-  stroke-width: 1px;
-}
-
-.diagram .edgeLabel :is(text, span, p, div, tspan) {
-  color: var(--color-edge-label-text);
-  fill: var(--color-edge-label-text);
-  font-family: var(--font-mono);
-}
-
-.diagram .edgeLabel .label {
-  background: transparent;
-}
-
-.diagram svg[class~="requirementDiagram"] [class~="edgeLabel"],
-.diagram svg[class~="requirementDiagram"] [class~="edgeLabel"] :is(text, span, p, div, tspan) {
-  color: var(--color-edge-label-text) !important;
-  fill: var(--color-edge-label-text) !important;
-}
-
-.diagram .edgeLabel div {
-  background: var(--color-edge-label-bg) !important;
-  border: 1px solid var(--color-edge-label-border) !important;
-  border-radius: var(--edge-label-radius);
-  box-shadow: 0 1px 4px var(--color-edge-label-shadow);
-  color: var(--color-edge-label-text);
-  display: inline-flex;
-  font-size: var(--edge-label-font-size);
-  font-weight: var(--edge-label-font-weight);
-  line-height: 1.2;
-  margin: 0;
-  padding: var(--edge-label-padding-y) var(--edge-label-padding-x);
-  white-space: nowrap;
-}
-
-.diagram [data-connector-state="context"] div {
-  background: var(--color-connector-context-surface);
-  opacity: var(--color-connector-context-opacity);
-}
-
-.diagram .edgeLabel :is(p, span) {
-  background: transparent;
-  background-color: transparent !important;
-  border: 0;
-  color: inherit;
-  margin: 0;
-  padding: 0;
-}
-
-.diagram .warning:is(rect, path, polygon, circle, ellipse),
-.diagram .warning :is(rect, path, polygon, circle, ellipse) {
-  fill: var(--node-warning-fill);
-  stroke: var(--color-node-base-stroke);
-}
-
-.diagram .warning:is(text, tspan, foreignObject),
-.diagram .warning :is(text, tspan, foreignObject, div, span, p) {
-  color: var(--node-warning-text);
-  fill: var(--node-warning-text);
-}
-
-.theme-root[data-theme="dark"] .diagram .edgePath path,
-.theme-root[data-theme="dark"] .diagram .flowchart-link {
-  stroke: #fff !important;
-}
-
-[data-diagram-element-id] {
-  opacity: 1;
-  transition:
-    box-shadow 220ms ease,
-    filter 400ms ease,
-    opacity 400ms ease,
-    transform 260ms ease;
-  fill: var(--color-node-base-text);
-  stroke: var(--color-node-base-stroke);
-}
-
-[data-diagram-element-id]:is(rect, path, polygon, circle, ellipse, line),
-[data-diagram-element-id] :is(rect, path, polygon, circle, ellipse, line) {
-  fill: var(--color-node-base-fill);
-  stroke: var(--color-node-base-stroke);
-  stroke-width: 1.4px;
-  transition:
-    fill 180ms ease,
-    opacity 180ms ease,
-    stroke 180ms ease,
-    stroke-width 180ms ease,
-    filter 180ms ease;
-}
-
-[data-diagram-element-id]:is(text, foreignObject, tspan),
-[data-diagram-element-id] :is(text, foreignObject, tspan) {
-  fill: var(--color-node-base-text);
-  opacity: 1;
-  transition:
-    fill 180ms ease,
-    opacity 180ms ease,
-    stroke 180ms ease,
-    stroke-width 180ms ease,
-    filter 180ms ease;
-}
-
-[data-diagram-element-kind="relationship"]:is(text, tspan),
-[data-diagram-element-kind="relationship"] :is(text, tspan) {
-  stroke: none;
-  stroke-width: 0;
-}
-
-[data-diagram-element-kind="message"]:is(line, polyline),
-[data-diagram-element-kind="message"] :is(line, polyline) {
-  fill: none;
-  stroke: color-mix(in srgb, var(--color-node-base-text) 74%, var(--color-node-base-stroke));
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-[data-diagram-element-kind="message"]:is(path, polygon),
-[data-diagram-element-kind="message"] :is(path, polygon) {
-  fill: color-mix(in srgb, var(--color-node-base-text) 74%, var(--color-node-base-stroke));
-  stroke: color-mix(in srgb, var(--color-node-base-text) 74%, var(--color-node-base-stroke));
-}
-
-[data-diagram-element-kind="message"]:is(text, tspan),
-[data-diagram-element-kind="message"] :is(text, tspan) {
-  fill: color-mix(in srgb, var(--color-node-base-text) 90%, var(--color-node-base-stroke));
-}
-
-[data-diagram-element-kind="transition"]:is(path, line, polyline) {
-  fill: none;
-  stroke: var(--color-node-base-stroke);
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="transition"]:is(path, line, polyline) {
-  stroke: var(--color-node-focus-text);
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="relationship"]:is(path, line, polyline) {
-  stroke: var(--accent-primary);
-  stroke-width: 2.5px;
-  filter: drop-shadow(0 0 2px var(--color-node-focus-text)) drop-shadow(0 0 2px var(--color-node-base-fill));
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="transition"] :is(path.edge, polygon.arrow) {
-  fill: var(--color-node-focus-text);
-  stroke: var(--color-node-focus-text);
-  stroke-width: 2.5px;
-  filter: drop-shadow(0 0 2px var(--color-node-focus-text)) drop-shadow(0 0 2px var(--color-node-base-fill));
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="relationship"]:is(path, line),
-[data-focus-state="focused"][data-diagram-element-kind="relationship"] :is(path, line) {
-  stroke: var(--architecture-focus-stroke, var(--accent-primary)) !important;
-  stroke-width: 2.5px !important;
-}
-
-.architecture-edges [data-focus-state="focused"][data-diagram-element-kind="transition"] .edge {
-  stroke: var(--architecture-focus-stroke, var(--accent-primary)) !important;
-  stroke-width: 2.5px !important;
-}
-
-.architecture-edges [data-focus-state="focused"][data-diagram-element-kind="transition"] .arrow {
-  fill: var(--architecture-focus-stroke, var(--accent-primary)) !important;
-}
-
-[data-step-target="true"] {
-  cursor: pointer;
-}
-
-[data-step-target="true"]:hover:is(rect, path, polygon, circle, ellipse, line),
-[data-step-target-active="true"]:is(rect, path, polygon, circle, ellipse, line),
-[data-step-target="true"]:hover :is(rect, path, polygon, circle, ellipse, line),
-[data-step-target-active="true"] :is(rect, path, polygon, circle, ellipse, line) {
-  fill: url("#diagram-tour-node-hover-gradient");
-  filter:
-    drop-shadow(0 0 8px color-mix(in srgb, var(--color-node-hover-stroke) 24%, transparent))
-    drop-shadow(0 0 16px color-mix(in srgb, var(--color-node-hover-stroke) 16%, transparent));
-  stroke: var(--color-node-hover-stroke);
-  stroke-width: 3.6px;
-}
-
-[data-step-target-active="true"] rect.label-container {
-  fill: url("#diagram-tour-node-hover-gradient");
-}
-
-[data-step-target="true"]:hover:is(text, foreignObject, tspan),
-[data-step-target-active="true"]:is(text, foreignObject, tspan),
-[data-step-target="true"]:hover :is(text, foreignObject, tspan),
-[data-step-target-active="true"] :is(text, foreignObject, tspan) {
-  fill: var(--color-node-hover-text);
-  opacity: 1;
-}
-
-[data-focus-state="dimmed"] {
-  opacity: 0.35 !important;
-}
-
-[data-diagram-element-kind="node"]:has([data-diagram-element-kind="attribute"][data-focus-state="focused"]) {
-  opacity: 1 !important;
-}
-
-rect[data-diagram-element-kind="attribute"][data-focus-state="focused"] {
-  opacity: 1 !important;
-}
-
-[data-focus-state="dimmed"]:is(rect, path, polygon, circle, ellipse, line, text, foreignObject, tspan),
-[data-focus-state="dimmed"] :is(rect, path, polygon, circle, ellipse, line, text, foreignObject, tspan) {
-  opacity: 0.35 !important;
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="attribute"],
-[data-focus-state="focused"][data-diagram-element-kind="attribute"] :is(rect, path, polygon, circle, ellipse, line, text, foreignObject, tspan) {
-  opacity: 1 !important;
-}
-
-.diagram .node[data-focus-state="focused"] :is(.attribute-type, .attribute-name, .attribute-keys, .attribute-comment),
-.diagram .node[data-focus-state="focused"] :is(.attribute-type, .attribute-name, .attribute-keys, .attribute-comment) :is(rect, path, polygon, circle, ellipse, line, text, foreignObject, tspan) {
-  opacity: 1 !important;
-}
-
-.diagram .node-labels [data-focus-state="dimmed"] {
-  opacity: 0.48 !important;
-}
-
-[data-focus-state="focused"] {
-  opacity: 1;
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="node"],
-[data-focus-state="focused"][data-diagram-element-kind="participant"] {
-  filter:
-    drop-shadow(0 0 10px color-mix(in srgb, var(--accent-primary) 24%, transparent))
-    drop-shadow(0 0 20px color-mix(in srgb, var(--accent-primary) 14%, transparent));
-}
-
-[data-focus-state="focused"]:is(rect, path, polygon, circle, ellipse),
-[data-focus-state="focused"] :is(rect, path, polygon, circle, ellipse) {
-  stroke: var(--accent-primary) !important;
-  stroke-width: 3px !important;
-}
-
-.person-man[data-focus-state="focused"] > :is(rect, path:not([fill="none"])) {
-  fill: var(--color-node-focus-fill-strong) !important;
-  stroke: var(--color-node-focus-text) !important;
-}
-
-[data-diagram-element-id^="deployment-"][data-focus-state="focused"] :is(text, tspan) {
-  fill: var(--color-node-focus-text) !important;
-  stroke: none !important;
-  stroke-width: 0 !important;
-}
-
-.person-man[data-focus-state="focused"] :is(text, tspan) {
-  fill: var(--color-node-focus-text) !important;
-  stroke: var(--color-node-focus-text) !important;
-  stroke-width: 0 !important;
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="message"]:is(line, polyline),
-[data-focus-state="focused"][data-diagram-element-kind="message"] :is(line, polyline) {
-  fill: none;
-  stroke: var(--accent-primary);
-  stroke-width: 2.5px;
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="message"]:is(path, polygon),
-[data-focus-state="focused"][data-diagram-element-kind="message"] :is(path, polygon) {
-  fill: var(--accent-primary);
-  stroke: var(--accent-primary);
-  stroke-width: 2.5px;
-}
-
-[data-step-target="true"]:hover rect.label-container {
-  fill: url("#diagram-tour-node-hover-gradient");
-}
-
-[data-focus-state="focused"]:is(text, foreignObject, tspan),
-[data-focus-state="focused"] foreignObject,
-[data-focus-state="focused"] tspan {
-  fill: var(--color-node-focus-text);
-  opacity: 1;
-}
-
-.diagram .node-labels [data-focus-state="focused"] {
-  fill: var(--color-node-focus-text);
-  stroke: color-mix(in srgb, var(--accent-primary) 16%, var(--color-sankey-label-outline));
-}
-
-[data-focus-state="focused"][data-diagram-element-kind="message"]:is(text, tspan),
-[data-focus-state="focused"][data-diagram-element-kind="message"] :is(text, tspan) {
-  fill: var(--color-node-focus-text);
-  font-weight: 700;
-}
-
-.diagram .edgeLabel foreignObject {
-  overflow: visible;
-}
-
-.diagram svg[class~="requirementDiagram"] g.node foreignObject {
-  overflow: hidden !important;
-}
-
-.diagram svg[class~="requirementDiagram"] foreignObject [class~="nodeLabel"] {
-  font-size: 14px;
-}
-
-.diagram svg[class~="requirementDiagram"] g.node[data-requirement-context="true"][data-focus-state="dimmed"],
-.diagram svg[class~="requirementDiagram"] g.node[data-requirement-context="true"][data-focus-state="dimmed"] :is(rect, path, polygon, circle, ellipse, line, text, foreignObject, tspan) {
-  opacity: 1 !important;
-}
-
-.diagram [data-connector-role="label"] {
-  transition: opacity 400ms ease;
-}
-
-.diagram [data-connector-role="flow"],
-.diagram [data-connector-role="flow-marker"] {
-  transition:
-    opacity 0.4s ease,
-    filter 0.4s ease,
-    stroke 0.2s ease,
-    stroke-width 0.2s ease,
-    fill 0.2s ease;
-}
-
-.diagram [data-connector-state="context"][data-connector-role="flow"],
-.diagram [data-connector-state="context"][data-connector-role="flow-marker"] {
-  opacity: 0.35;
-}
-
-.diagram [data-connector-state="active"][data-connector-role="flow"],
-.diagram [data-connector-state="active"][data-connector-role="flow"] :is(path, line, polyline) {
-  fill: none !important;
-  opacity: 1;
-  stroke: var(--color-node-focus-text) !important;
-  stroke-width: 2.5px !important;
-  filter:
-    drop-shadow(1px 0 0 #0b1220)
-    drop-shadow(-1px 0 0 #0b1220)
-    drop-shadow(0 1px 0 #0b1220)
-    drop-shadow(0 -1px 0 #0b1220)
-    drop-shadow(2px 0 0 #fff)
-    drop-shadow(-2px 0 0 #fff)
-    drop-shadow(0 2px 0 #fff)
-    drop-shadow(0 -2px 0 #fff);
-}
-
-.diagram [data-connector-state="active"][data-connector-role="flow-marker"],
-.diagram [data-connector-state="active"][data-connector-role="flow-marker"] :is(path, polygon) {
-  fill: var(--color-node-focus-text) !important;
-  opacity: 1;
-  stroke: var(--color-node-focus-text) !important;
-  stroke-width: 2.5px !important;
-  filter:
-    drop-shadow(1px 0 0 #0b1220)
-    drop-shadow(-1px 0 0 #0b1220)
-    drop-shadow(0 1px 0 #0b1220)
-    drop-shadow(0 -1px 0 #0b1220)
-    drop-shadow(2px 0 0 #fff)
-    drop-shadow(-2px 0 0 #fff)
-    drop-shadow(0 2px 0 #fff)
-    drop-shadow(0 -2px 0 #fff);
-}
-
-.teleprompter {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 62%),
-    rgb(255 255 255 / 68%);
-  backdrop-filter: blur(16px) saturate(120%);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  bottom: 24px;
-  box-shadow: 0 20px 40px -8px rgb(15 23 42 / 18%);
-  display: flex;
-  flex-direction: column;
-  height: var(--floating-panel-height);
-  left: 24px;
-  max-width: none;
-  overflow: hidden;
-  padding: 0;
+  left: 2.5rem;
+  padding: 1.1rem 1.25rem 0.85rem;
   position: absolute;
-  right: calc(24px + 15.5rem + 24px);
-  width: auto;
-  z-index: 20;
+  right: 2.5rem;
+  top: 2.5rem;
 }
 
-.teleprompter__progress {
-  background: linear-gradient(
-    90deg,
-    var(--color-node-focus-stroke) 0%,
-    var(--accent-primary) 55%,
-    var(--color-node-focus-fill-strong) 100%
-  );
-  box-shadow: 0 0 16px color-mix(in srgb, var(--accent-primary) 34%, transparent);
-  height: 4px;
-  transition: width 0.3s ease-in-out;
-  width: 0;
-}
+.node-step-chooser {
+  --focus-ring: var(--sign);
 
-.teleprompter__content {
-  align-items: stretch;
-  display: flex;
-  flex: 1;
-  gap: 16px;
-  min-height: 0;
-  padding: 24px 32px;
-  position: relative;
-}
-
-.teleprompter__main {
-  display: grid;
-  flex: 1;
-  gap: 1.1rem;
-  grid-template-rows: auto minmax(0, 1fr);
-  justify-items: center;
-  min-height: 0;
-  min-width: 0;
-}
-
-.teleprompter__actions {
-  display: flex;
-  justify-content: flex-end;
+  background: var(--ink);
+  color: #fff;
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
   position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-  z-index: 1;
+  width: 20rem;
+  z-index: 30;
 }
 
-.teleprompter__paneltoggle {
-  align-items: center;
-  appearance: none;
-  background: color-mix(in srgb, var(--color-button-bg) 88%, var(--color-surface));
-  border: 1px solid color-mix(in srgb, var(--color-button-bg-hover) 80%, var(--color-border));
-  border-radius: 999px;
-  color: transparent;
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  font-size: 0;
+.node-step-chooser__title {
+  color: var(--sign);
   font-weight: 700;
-  height: 1.95rem;
-  justify-content: center;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-  width: 1.95rem;
+  overflow-wrap: anywhere;
+  padding: 0.9rem 1rem 0.45rem;
 }
 
-.teleprompter__paneltoggle::before {
-  color: var(--color-button-text);
-  content: "_";
-  font-size: 0.92rem;
-  line-height: 1;
-  transform: translateY(-0.18rem);
-}
-
-.teleprompter__paneltoggle:hover,
-.teleprompter__paneltoggle:focus-visible {
-  background: var(--color-button-bg-hover);
-  border-color: color-mix(in srgb, var(--color-button-bg-hover) 82%, var(--color-border));
-  box-shadow:
-    0 8px 18px color-mix(in srgb, var(--color-button-bg-hover) 22%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, white 18%, transparent);
-  outline: none;
-  transform: translateY(-1px);
-}
-
-.teleprompter .step-timeline {
-  align-items: center;
-  background: color-mix(in srgb, var(--color-bg-soft) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-border-strong, var(--color-border)) 34%, transparent);
-  border-radius: 999px;
-  display: flex;
-  gap: 0.25rem;
-  justify-content: center;
-  padding: 0.25rem;
-  width: fit-content;
-}
-
-.teleprompter .step-timeline__pill {
-  align-items: center;
-  appearance: none;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  color: var(--color-text-secondary, var(--color-muted));
-  cursor: pointer;
-  display: inline-flex;
-  font-family: var(--font-family-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  height: 1.65rem;
-  justify-content: center;
-  min-width: 1.65rem;
-  padding: 0 0.48rem;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.teleprompter .step-timeline__pill--complete {
-  color: color-mix(in srgb, var(--color-text) 82%, var(--color-text-secondary, var(--color-muted)));
-}
-
-.teleprompter .step-timeline__pill--current {
-  background: color-mix(in srgb, var(--color-node-focus-fill) 78%, var(--color-bg-soft));
-  border-color: color-mix(in srgb, var(--color-node-focus-stroke) 68%, var(--color-border));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--color-node-focus-stroke) 18%, transparent),
-    0 0 16px color-mix(in srgb, var(--color-node-focus-stroke) 14%, transparent);
-  color: var(--color-node-focus-text);
-}
-
-.teleprompter .step-timeline__pill:hover,
-.teleprompter .step-timeline__pill:focus-visible {
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-  border-color: color-mix(in srgb, var(--color-node-focus-stroke) 34%, var(--color-border));
-  color: var(--color-text);
-  outline: none;
-}
-
-.teleprompter__reader {
-  align-items: center;
+.node-step-chooser__option {
+  border-top: 1px solid #444;
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
-  min-height: 0;
+  gap: 0.1rem;
+  padding: 0.75rem 1rem 0.6rem;
+  text-align: left;
   width: 100%;
 }
 
-.teleprompter__textarea {
-  align-content: center;
-  display: grid;
-  max-height: 100%;
-  min-width: 0;
-  overflow-y: auto;
-  padding-inline: 0.35rem;
-  scrollbar-gutter: stable;
-  text-align: center;
+.node-step-chooser__option:hover,
+.node-step-chooser__option:focus-visible {
+  background: var(--sign);
+  color: var(--ink);
 }
 
-.teleprompter__stepinfo {
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  margin: 0 0 8px;
-  text-transform: none;
+.node-step-chooser__option:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
 }
 
-.teleprompter__text {
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 1.125rem;
-  line-height: 1.6;
-  margin: 0;
+.node-step-chooser__step {
+  font-weight: 800;
 }
 
-.teleprompter__code {
-  background: rgb(59 130 246 / 10%);
-  border-radius: 4px;
-  color: var(--accent-primary);
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  padding: 2px 4px;
-}
-
-.teleprompter__btn {
-  align-items: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  height: 40px;
-  justify-content: center;
-  opacity: 0.88;
-  padding: 0;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    opacity 0.2s ease,
-    transform 0.2s ease;
-  width: 40px;
-}
-
-.teleprompter__btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.3;
-}
-
-.teleprompter__btn:hover:not(:disabled) {
-  background: rgb(15 23 42 / 6%);
-  border-color: rgb(15 23 42 / 8%);
-  color: var(--text-primary);
-  opacity: 1;
-  transform: none;
-}
-
-.teleprompter__btn--cta {
-  background: color-mix(in srgb, var(--color-button-bg) 86%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-button-bg-hover) 80%, var(--color-border));
-  color: var(--color-button-text);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--color-button-bg) 18%, transparent);
-}
-
-.teleprompter__btn--cta:hover:not(:disabled),
-.teleprompter__btn--cta:focus-visible:not(:disabled) {
-  background: var(--color-button-bg-hover);
-  border-color: color-mix(in srgb, var(--color-button-bg-hover) 82%, var(--color-border));
-  box-shadow:
-    0 10px 22px color-mix(in srgb, var(--color-button-bg-hover) 24%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, white 18%, transparent);
-  color: var(--color-button-text);
-}
-
-.teleprompter__btnicon {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-:is(:root[data-theme="dark"] .theme-root, .theme-root[data-theme="dark"]) .teleprompter {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 4%), transparent 62%),
-    rgb(22 27 34 / 68%);
-  box-shadow: 0 20px 40px -8px rgb(0 0 0 / 50%);
-}
-
-:is(:root[data-theme="dark"] .theme-root, .theme-root[data-theme="dark"]) .teleprompter__btn:hover:not(:disabled) {
-  background: rgb(255 255 255 / 6%);
-  border-color: rgb(255 255 255 / 8%);
-}
-
-:is(:root[data-theme="dark"] .theme-root, .theme-root[data-theme="dark"]) .teleprompter__paneltoggle:hover,
-:is(:root[data-theme="dark"] .theme-root, .theme-root[data-theme="dark"]) .teleprompter__paneltoggle:focus-visible {
-  background: var(--color-button-bg-hover);
-  border-color: color-mix(in srgb, var(--color-button-bg-hover) 82%, var(--color-border));
-}
-
-:is(:root[data-theme="dark"] .theme-root, .theme-root[data-theme="dark"]) .teleprompter__btn--cta:hover:not(:disabled),
-:is(:root[data-theme="dark"] .theme-root, .theme-root[data-theme="dark"]) .teleprompter__btn--cta:focus-visible:not(:disabled) {
-  background: var(--color-button-bg-hover);
-  border-color: color-mix(in srgb, var(--color-button-bg-hover) 82%, var(--color-border));
-}
-
-.error-panel {
-  gap: var(--space-lg);
-}
-
-.error-panel__message {
-  max-height: none;
-  min-height: 0;
-}
-
-.error-actions {
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.error-actions__button {
-  border-radius: var(--radius-control);
-  min-height: 2.7rem;
-  padding: var(--button-padding-y) var(--button-padding-x);
-}
-
-.error-actions__button--primary {
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-button-bg) 18%, transparent);
-}
-
-.error-actions__button--primary:hover,
-.error-actions__button--primary:focus-visible {
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-button-bg-hover) 22%, transparent);
-}
-
-.error-actions__button--secondary {
-  background: color-mix(in srgb, var(--color-bg-surface) 34%, transparent);
-  border-color: color-mix(in srgb, var(--color-border) 92%, transparent);
-}
-
-.error-actions__button--secondary:hover,
-.error-actions__button--secondary:focus-visible {
-  background: color-mix(in srgb, var(--color-button-secondary-bg) 86%, transparent);
-  border-color: color-mix(in srgb, var(--color-button-secondary-text) 18%, var(--color-border));
-}
-
-.error-actions__button:active {
-  transform: translateY(1px);
-}
-
-@media (width >= 900px) {
-  .diagram {
-    block-size: 100%;
-  }
-}
-
-@media (width < 720px) {
-  .diagram {
-    block-size: 100%;
-  }
-
-  .diagram-stage-inner {
-    padding:
-      clamp(8rem, 16vh, 11rem)
-      max(5rem, 10vw);
-  }
-
-  .teleprompter {
-    left: 0.75rem;
-    right: 0.75rem;
-  }
+.node-step-chooser__preview {
+  font-size: 0.9375rem;
+  font-weight: 400;
 }

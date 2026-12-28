@@ -1,17 +1,19 @@
 version: 1
-title: Eligibility decision tree
+title: Who gets an emergency flood grant
 diagram: ./eligibility-flowchart.mmd
 
 steps:
-  - focus: [request]
-    text: "A {{request}} enters the eligibility process."
+  - focus: []
+    text: "After a flood, families need money in days, not months. Three questions, cheapest first, decide who can be paid without a visit."
   - focus: [eligibility]
-    text: "Evaluate the rules at {{eligibility}}."
-  - focus: [transition-eligibility-to-approved-yes]
-    text: "{{transition-eligibility-to-approved-yes}} leads to the approval outcome."
-  - focus: [transition-eligibility-to-documents-no]
-    text: "A no answer checks whether {{documents}} are complete."
-  - focus: [transition-documents-to-manual_review-yes]
-    text: "Complete documents lead to {{manual_review}}."
-  - focus: [transition-documents-to-rejected-no]
-    text: "Incomplete documents lead to {{rejected}}."
+    text: "The postcode answers this before a person reads the form. Asking it first keeps staff free for homes that were really hit."
+  - focus: [transition-eligibility-to-referred-no]
+    text: "A no here is not a dead end. The request moves to another fund with its data, so nobody fills in a second form."
+  - focus: [documents]
+    text: "Phone photos are enough. Asking for invoices would be stricter, but the paperwork is often what the water took."
+  - focus: [transition-amount-to-paid-yes]
+    text: "Small, documented claims are paid first and sampled later. A few wrong payments cost less than inspecting every kitchen."
+  - focus: [visit]
+    text: "Missing photos or a large sum lead to the same visit. Neither counts against the family; it only means someone should look."
+  - focus: [decision]
+    text: "Ten days is a promise with a deadline. If it is missed, the family receives an advance while the case stays open."

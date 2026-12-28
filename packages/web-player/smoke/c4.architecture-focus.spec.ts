@@ -37,12 +37,12 @@ const C4_VARIANT_STEPS: Record<number, string[]> = {
   11: ["  - focus: [deployment-host01]", "    text: Deployment host {{deployment-host01}}.", "  - focus: [container-api]", "    text: API container {{container-api}}."]
 };
 const C4_VARIANT_HANDLERS: Partial<Record<number, (page: Page, artifactPath: string) => Promise<void>>> = {
-  6: assertC4PrefixFocusBothThemes,
+  6: assertC4PrefixFocus,
   7: assertC4DeploymentRegression,
-  8: (page, artifactPath) => captureC4VariantThemes({ page, artifactPath, index: 8, keys: ["system-first", "container-second"] }),
-  9: (page, artifactPath) => captureC4VariantThemes({ page, artifactPath, index: 9, keys: ["relationship-2", "relationship-3"] }),
-  10: (page, artifactPath) => captureC4VariantThemes({ page, artifactPath, index: 10, keys: ["deployment-host01", "container-api"] }),
-  11: (page, artifactPath) => captureC4VariantThemes({ page, artifactPath, index: 11, keys: ["deployment-host01", "container-api"] })
+  8: (page, artifactPath) => captureC4Variant({ page, artifactPath, index: 8, keys: ["system-first", "container-second"] }),
+  9: (page, artifactPath) => captureC4Variant({ page, artifactPath, index: 9, keys: ["relationship-2", "relationship-3"] }),
+  10: (page, artifactPath) => captureC4Variant({ page, artifactPath, index: 10, keys: ["deployment-host01", "container-api"] }),
+  11: (page, artifactPath) => captureC4Variant({ page, artifactPath, index: 11, keys: ["deployment-host01", "container-api"] })
 };
 const C4_VARIANT_ASSERTIONS: Partial<Record<number, (svg: Locator) => Promise<void>>> = {
   8: assertNamedC4Variant,
@@ -51,16 +51,10 @@ const C4_VARIANT_ASSERTIONS: Partial<Record<number, (svg: Locator) => Promise<vo
   11: (svg) => assertDeploymentTypeMapping(svg, "node")
 };
 
-test("C4 deployment focuses real SVG targets and stays legible across themes", async ({ page }, testInfo) => {
+test("C4 deployment focuses real SVG targets and stays legible", async ({ page }, testInfo) => {
   test.setTimeout(360000);
-  await page.addInitScript(() => {
-    if (window.sessionStorage.getItem("c4-smoke-theme-seeded") !== "true") {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-      window.sessionStorage.setItem("c4-smoke-theme-seeded", "true");
-    }
-  });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/c4/platform-context.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/c4/shop-deployment.tour.yaml"], port });
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-62");
   const variantFixturePath = await mkdtemp(resolve(tmpdir(), "diagram-tours-c4-variants-"));
   const measurements: Array<Record<string, unknown>> = [];
@@ -80,16 +74,8 @@ test("C4 deployment focuses real SVG targets and stays legible across themes", a
       await expect(labels.filter({ hasText: technology })).toHaveCount(1);
       await expect(connector).toHaveCount(1);
     }
-    await captureTheme(page, { artifactPath, measurements, theme: "dark" });
-    await rewind(page);
-    await page.getByTestId("theme-toggle").click();
-    await captureTheme(page, { artifactPath, measurements, theme: "light" });
+    await captureFoci(page, { artifactPath, measurements });
     await writeFile(resolve(artifactPath, "computed-style-measurements.json"), JSON.stringify(measurements, null, 2));
-    await page.reload();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    await page.getByTestId("theme-toggle").click();
-    await page.reload();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
     await assertAllC4Variants({ artifactPath, page, testInfo, variantFixturePath });
   } finally {
     await server.stop();
@@ -97,13 +83,12 @@ test("C4 deployment focuses real SVG targets and stays legible across themes", a
   }
 });
 
-async function captureTheme(page: Page, input: { artifactPath: string; measurements: Array<Record<string, unknown>>; theme: string }): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", input.theme);
+async function captureFoci(page: Page, input: { artifactPath: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
   for (const [index, [semantic, key]] of FOCI.entries()) {
     await captureFocus(page, { ...input, index, key, semantic });
   }
   await page.getByTestId("previous-button").click();
-  await expectFocused(page, "boundary-company", { theme: input.theme });
+  await expectFocused(page, "boundary-company");
 }
 
 async function assertAllC4Variants(input: { artifactPath: string; page: Page; testInfo: { workerIndex: number }; variantFixturePath: string }): Promise<void> {
@@ -236,34 +221,20 @@ async function captureSpecialC4Variant(page: Page, artifactPath: string, index: 
   await C4_VARIANT_HANDLERS[index]?.(page, artifactPath);
 }
 
-async function captureC4VariantThemes(input: { page: Page; artifactPath: string; index: number; keys: string[] }): Promise<void> {
+async function captureC4Variant(input: { page: Page; artifactPath: string; index: number; keys: string[] }): Promise<void> {
   const measurements: Array<Record<string, unknown>> = [];
-  for (const theme of ["dark", "light"] as const) {
-    await captureC4VariantTheme({ ...input, measurements, theme });
-  }
+  await captureVariantSteps({ ...input, measurements });
   await writeFile(resolve(input.artifactPath, `variant-${input.index}-computed-style-measurements.json`), JSON.stringify(measurements, null, 2));
 }
 
-async function captureC4VariantTheme(input: { page: Page; artifactPath: string; index: number; keys: string[]; measurements: Array<Record<string, unknown>>; theme: "dark" | "light" }): Promise<void> {
-  await setC4Theme(input.page, input.theme);
-  if (input.theme === "light") { await rewindVariantSteps(input.page, input.keys.length - 1); }
-  await captureVariantSteps(input);
-  await reloadLightC4Variant(input.page, input.theme);
-}
-
-async function reloadLightC4Variant(page: Page, theme: "dark" | "light"): Promise<void> {
-  await page.reload();
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", theme);
-}
-
-async function captureVariantSteps(input: { page: Page; artifactPath: string; index: number; keys: string[]; measurements: Array<Record<string, unknown>>; theme: "dark" | "light" }): Promise<void> {
+async function captureVariantSteps(input: { page: Page; artifactPath: string; index: number; keys: string[]; measurements: Array<Record<string, unknown>> }): Promise<void> {
   for (const [step, key] of input.keys.entries()) {
     if (step > 0) { await input.page.getByTestId("next-button").click(); }
     const semantic = readC4Semantic(key);
-    await expectFocused(input.page, key, { theme: input.theme, targetCount: readVariantTargetCount(semantic) });
-    await waitForC4Focus(input.page, key, input.theme);
-    const measurement = await readMeasurement(input.page, { key, semantic, theme: input.theme });
-    const artifact = resolve(input.artifactPath, `variant-${input.index}-${key}-${input.theme}.png`);
+    await expectFocused(input.page, key, { targetCount: readVariantTargetCount(semantic) });
+    await waitForC4Focus(input.page, key);
+    const measurement = await readMeasurement(input.page, { key, semantic });
+    const artifact = resolve(input.artifactPath, `variant-${input.index}-${key}.png`);
     const screenshot = await input.page.screenshot({ path: artifact, fullPage: true });
     const raster = await readRasterTextContrast(input.page, key, screenshot);
     measurement.rasterText = raster;
@@ -382,10 +353,6 @@ async function readRasterTextContrast(page: Page, key: string, screenshot: Buffe
   }, { targetKey: key, base64: screenshot.toString("base64") });
 }
 
-async function rewindVariantSteps(page: Page, count: number): Promise<void> {
-  for (let step = 0; step < count; step += 1) { await page.getByTestId("previous-button").click(); }
-}
-
 async function assertC4DeploymentRegression(page: Page, artifactPath: string): Promise<void> {
   const svg = page.getByTestId("diagram-container").locator("svg");
   const rendered = await svg.evaluate(readDeploymentMappings, [["a", "cloud"], ["b", undefined], ["c", "region"], ["d", "host"]]);
@@ -394,8 +361,7 @@ async function assertC4DeploymentRegression(page: Page, artifactPath: string): P
   await expect(svg.locator('[data-node-id="system-first"]')).toHaveCount(1);
   await expect(svg.locator('text[data-node-id="relationship-1"]')).toHaveText("Reads [cache]");
   const measurements: Array<Record<string, unknown>> = [];
-  await captureDeploymentTheme({ page, artifactPath, measurements, theme: "light" });
-  await captureDeploymentTheme({ page, artifactPath, measurements, theme: "dark" });
+  await captureDeploymentSteps({ page, artifactPath, measurements });
   await writeFile(resolve(artifactPath, "variant-7-computed-style-measurements.json"), JSON.stringify(measurements, null, 2));
 }
 
@@ -419,34 +385,23 @@ function isWithinVerticalBounds(scope: DOMRect, target: DOMRect): boolean {
   return scope.top <= target.top && scope.bottom >= target.bottom;
 }
 
-async function captureDeploymentTheme(input: { page: Page; artifactPath: string; measurements: Array<Record<string, unknown>>; theme: "light" | "dark" }): Promise<void> {
-  await setC4Theme(input.page, input.theme);
-  if (input.theme === "dark") { await rewindDeploymentSteps(input.page); }
-  await captureDeploymentSteps(input);
-}
-
-async function captureDeploymentSteps(input: { page: Page; artifactPath: string; measurements: Array<Record<string, unknown>>; theme: "light" | "dark" }): Promise<void> {
+async function captureDeploymentSteps(input: { page: Page; artifactPath: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
   for (const [index, key] of ["container-a", "system-first", "relationship-1"].entries()) {
     if (index > 0) { await input.page.getByTestId("next-button").click(); }
     await captureDeploymentFocus({ ...input, key });
   }
 }
 
-async function rewindDeploymentSteps(page: Page): Promise<void> {
-  await page.getByTestId("previous-button").click();
-  await page.getByTestId("previous-button").click();
-}
-
-async function captureDeploymentFocus(input: { page: Page; artifactPath: string; key: string; measurements: Array<Record<string, unknown>>; theme: "light" | "dark" }): Promise<void> {
-  await expectFocused(input.page, input.key, { theme: input.theme, targetCount: readDeploymentTargetCount(input.key) });
+async function captureDeploymentFocus(input: { page: Page; artifactPath: string; key: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
+  await expectFocused(input.page, input.key, { targetCount: readDeploymentTargetCount(input.key) });
   await input.page.getByRole("button", { name: "Fit diagram to view" }).click();
   const semantic = readDeploymentSemantic(input.key);
-  await waitForC4Focus(input.page, input.key, input.theme);
-  const measurement = await readMeasurement(input.page, { key: input.key, semantic, theme: input.theme });
+  await waitForC4Focus(input.page, input.key);
+  const measurement = await readMeasurement(input.page, { key: input.key, semantic });
   input.measurements.push(measurement);
   await writeFile(resolve(input.artifactPath, "variant-7-computed-style-measurements.json"), JSON.stringify(input.measurements, null, 2));
   assertC4Legibility(measurement);
-  await input.page.screenshot({ path: resolve(input.artifactPath, `variant-7-${input.key}-${input.theme}.png`), fullPage: true });
+  await input.page.screenshot({ path: resolve(input.artifactPath, `variant-7-${input.key}.png`), fullPage: true });
 }
 
 function readDeploymentTargetCount(key: string): number {
@@ -475,43 +430,35 @@ async function assertC4PrefixIdentities(svg: Locator): Promise<void> {
   ]);
 }
 
-async function assertC4PrefixFocusBothThemes(page: Page, artifactPath: string): Promise<void> {
+async function assertC4PrefixFocus(page: Page, artifactPath: string): Promise<void> {
   const measurements: Array<Record<string, unknown>> = [];
-  for (const theme of ["light", "dark"] as const) {
-    await setC4Theme(page, theme);
-    if (theme === "dark") { await rewindC4Prefix(page); }
-    await captureC4PrefixKeys({ page, artifactPath, measurements, theme });
-  }
+  await captureC4PrefixKeys({ page, artifactPath, measurements });
   await writeFile(resolve(artifactPath, "variant-6-computed-style-measurements.json"), JSON.stringify(measurements, null, 2));
 }
 
-async function rewindC4Prefix(page: Page): Promise<void> {
-  for (let step = 0; step < 3; step += 1) { await page.getByTestId("previous-button").click(); }
-}
-
-async function captureC4PrefixKeys(input: { page: Page; artifactPath: string; measurements: Array<Record<string, unknown>>; theme: "light" | "dark" }): Promise<void> {
+async function captureC4PrefixKeys(input: { page: Page; artifactPath: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
   for (const [index, key] of ["system-a", "system-b", "system-ext", "relationship-1"].entries()) {
     if (index > 0) { await input.page.getByTestId("next-button").click(); }
     await captureC4PrefixKey({ ...input, key });
   }
 }
 
-async function captureC4PrefixKey(input: { page: Page; artifactPath: string; key: string; measurements: Array<Record<string, unknown>>; theme: "light" | "dark" }): Promise<void> {
-  await expectFocused(input.page, input.key, { theme: input.theme });
+async function captureC4PrefixKey(input: { page: Page; artifactPath: string; key: string; measurements: Array<Record<string, unknown>> }): Promise<void> {
+  await expectFocused(input.page, input.key);
   await input.page.getByRole("button", { name: "Fit diagram to view" }).click();
-  await waitForC4Focus(input.page, input.key, input.theme);
-  const measurement = await readMeasurement(input.page, { key: input.key, semantic: readC4Semantic(input.key), theme: input.theme });
+  await waitForC4Focus(input.page, input.key);
+  const measurement = await readMeasurement(input.page, { key: input.key, semantic: readC4Semantic(input.key) });
   input.measurements.push(measurement);
   await writeFile(resolve(input.artifactPath, "variant-6-computed-style-measurements.json"), JSON.stringify(input.measurements, null, 2));
   assertC4Legibility(measurement);
-  await input.page.screenshot({ path: resolve(input.artifactPath, `variant-6-${input.key}-${input.theme}.png`), fullPage: true });
+  await input.page.screenshot({ path: resolve(input.artifactPath, `variant-6-${input.key}.png`), fullPage: true });
 }
 
 function readC4Semantic(key: string): string {
   return C4_SEMANTICS[key.slice(0, key.indexOf("-"))] ?? "system";
 }
 
-async function waitForC4Focus(page: Page, key: string, theme: string): Promise<void> {
+async function waitForC4Focus(page: Page, key: string): Promise<void> {
   await page.waitForFunction((targetKey) => {
     const target = document.querySelector(`[data-testid="diagram-container"] [data-node-id="${targetKey}"]`);
     if (target === null) { return false; }
@@ -519,32 +466,9 @@ async function waitForC4Focus(page: Page, key: string, theme: string): Promise<v
     return transitions.every((animation) => animation.playState === "finished");
   }, key, { timeout: 15_000 });
   await expect.poll(async () => {
-    const measurement = await readMeasurement(page, { key, semantic: readC4Semantic(key), theme });
+    const measurement = await readMeasurement(page, { key, semantic: readC4Semantic(key) });
     return measurement.focusState === "focused" && (measurement.effectiveOpacity as number) >= 0.9;
   }).toBe(true);
-}
-
-async function setC4Theme(page: Page, theme: "light" | "dark"): Promise<void> {
-  const themeRoot = page.getByTestId("theme-root");
-  if (await themeRoot.getAttribute("data-theme") !== theme) { await page.getByTestId("theme-toggle").click(); }
-  await expect.poll(() => readC4ThemeState(page)).toEqual(readC4ExpectedTheme(theme));
-}
-
-function readC4ExpectedTheme(theme: "light" | "dark"): { theme: string; background: string; toggle: string } {
-  if (theme === "light") { return { theme, background: "#fafafa", toggle: "Dark mode" }; }
-  return { theme, background: "#0e1116", toggle: "Light mode" };
-}
-
-async function readC4ThemeState(page: Page): Promise<{ theme: string | null; background: string; toggle: string }> {
-  return page.evaluate(() => {
-    const themeRoot = document.querySelector<HTMLElement>("[data-testid='theme-root']")!;
-    const toggle = document.querySelector<HTMLButtonElement>("[data-testid='theme-toggle']")!;
-    return {
-      theme: themeRoot.getAttribute("data-theme"),
-      background: getComputedStyle(themeRoot).getPropertyValue("--bg-base").trim(),
-      toggle: toggle.textContent?.trim() ?? ""
-    };
-  });
 }
 
 async function assertDuplicateC4Identities(svg: Locator): Promise<void> {
@@ -586,25 +510,25 @@ async function assertC4PlainLabels(labels: Locator, label: string, technology: s
   await expect(labels.filter({ hasText: technology })).toHaveCount(1);
 }
 
-async function captureFocus(page: Page, input: { artifactPath: string; index: number; key: string; measurements: Array<Record<string, unknown>>; semantic: string; theme: string }): Promise<void> {
+async function captureFocus(page: Page, input: { artifactPath: string; index: number; key: string; measurements: Array<Record<string, unknown>>; semantic: string }): Promise<void> {
   if (input.index > 0) {
     await page.getByTestId("next-button").click();
     await expectNotFocused(page, FOCI[input.index - 1]![1]);
   }
-  await expectFocused(page, input.key, { theme: input.theme });
+  await expectFocused(page, input.key);
   await page.getByRole("button", { name: "Fit diagram to view" }).click();
-  await waitForC4Focus(page, input.key, input.theme);
-  const measurement = await readMeasurement(page, { key: input.key, semantic: input.semantic, theme: input.theme });
+  await waitForC4Focus(page, input.key);
+  const measurement = await readMeasurement(page, { key: input.key, semantic: input.semantic });
   input.measurements.push(measurement);
   await writeFile(resolve(input.artifactPath, "computed-style-measurements.json"), JSON.stringify(input.measurements, null, 2));
-  await page.screenshot({ path: resolve(input.artifactPath, `c4-${input.semantic}-${input.theme}.png`), fullPage: true });
+  await page.screenshot({ path: resolve(input.artifactPath, `c4-${input.semantic}.png`), fullPage: true });
   assertC4Legibility(measurement);
 }
 
 function assertC4Legibility(measurement: Record<string, unknown>): void {
-  expect(measurement.textContrast, `${measurement.semantic} (${measurement.key}) text contrast in ${measurement.theme}`).toBeGreaterThanOrEqual(4.5);
-  expect(measurement.figureContrast, `${measurement.semantic} figure contrast in ${measurement.theme}`).toBeGreaterThanOrEqual(3);
-  expect(measurement.effectiveOpacity, `${measurement.semantic} effective opacity in ${measurement.theme}`).toBeGreaterThanOrEqual(0.9);
+  expect(measurement.textContrast, `${measurement.semantic} (${measurement.key}) text contrast`).toBeGreaterThanOrEqual(4.5);
+  expect(measurement.figureContrast, `${measurement.semantic} figure contrast`).toBeGreaterThanOrEqual(3);
+  expect(measurement.effectiveOpacity, `${measurement.semantic} effective opacity`).toBeGreaterThanOrEqual(0.9);
   if (measurement.semantic === "relationship" || measurement.semantic === "deployment") {
     assertNoTextStroke(measurement);
   }
@@ -612,17 +536,17 @@ function assertC4Legibility(measurement: Record<string, unknown>): void {
 
 function assertNoTextStroke(measurement: Record<string, unknown>): void {
   for (const text of measurement.textMeasurements as Array<{ stroke: string }>) {
-    expect(text.stroke, `${measurement.semantic} text stroke in ${measurement.theme}`).toBe("none");
+    expect(text.stroke, `${measurement.semantic} text stroke`).toBe("none");
   }
 }
 
-async function expectFocused(page: Page, key: string, input: { theme: string; targetCount?: number }): Promise<void> {
+async function expectFocused(page: Page, key: string, input: { targetCount?: number } = {}): Promise<void> {
   const targets = page.locator(`[data-testid="diagram-container"] [data-node-id="${key}"]`);
   const targetCount = input.targetCount ?? readFocusTargetCount(key);
   await expect(targets).toHaveCount(targetCount);
   await expect.poll(() => targets.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-focus-state"))))
     .toEqual(Array.from({ length: targetCount }, () => "focused"));
-  await expect.poll(() => readFocusCue(targets.first(), key)).toBe(readExpectedFocusCue(key, input.theme));
+  await expect.poll(() => readFocusCue(targets.first(), key)).toBe("rgb(17, 17, 17)");
 }
 
 function readFocusTargetCount(key: string): number {
@@ -636,40 +560,17 @@ async function expectNotFocused(page: Page, key: string): Promise<void> {
 
 async function readFocusCue(target: Locator, key: string): Promise<string | null> {
   const cueSelector = readFocusCueSelector(key);
-  if (cueSelector === null) { return readDropShadowCue(target); }
   return target.evaluate((element, selector) => {
     const shape = element.matches(selector) ? element : element.querySelector(selector);
     return shape === null ? null : getComputedStyle(shape).stroke;
   }, cueSelector);
 }
 
-async function readDropShadowCue(target: Locator): Promise<string | null> {
-  const filter = await target.evaluate((element) => getComputedStyle(element).filter);
-  return filter.includes("drop-shadow") ? "drop-shadow" : null;
+function readFocusCueSelector(key: string): string {
+  return /^relationship-/.test(key) ? "path, line" : "rect, path";
 }
 
-function readFocusCueSelector(key: string): string | null {
-  if (/^relationship-/.test(key)) { return "path, line"; }
-  return /^(container|boundary|deployment)-/.test(key) ? "rect" : null;
-}
-
-function readExpectedFocusCue(key: string, theme: string): string {
-  const cues: Record<string, Record<string, string>> = {
-    relationship: { light: "rgb(29, 78, 216)", dark: "rgb(147, 197, 253)" },
-    container: { light: "rgb(11, 18, 32)", dark: "rgb(255, 255, 255)" },
-    boundary: { light: "rgb(59, 130, 246)", dark: "rgb(59, 130, 246)" },
-    deployment: { light: "rgb(59, 130, 246)", dark: "rgb(59, 130, 246)" },
-  };
-  return cues[key.split("-")[0]]?.[theme] ?? "drop-shadow";
-}
-
-async function rewind(page: Page): Promise<void> {
-  for (let step = 0; step < FOCI.length - 2; step += 1) {
-    await page.getByTestId("previous-button").click();
-  }
-}
-
-async function readMeasurement(page: Page, input: { key: string; semantic: string; theme: string }): Promise<Record<string, unknown>> {
+async function readMeasurement(page: Page, input: { key: string; semantic: string }): Promise<Record<string, unknown>> {
   const target = page.locator(`[data-testid="diagram-container"] [data-node-id="${input.key}"]`).first();
   return target.evaluate((element, data) => {
     const targets = Array.from(document.querySelectorAll(`[data-node-id="${data.key}"]`));
@@ -833,7 +734,12 @@ async function readMeasurement(page: Page, input: { key: string; semantic: strin
     }
 
     function readTextShape(text: Element): Element | undefined {
-      return findDirectTextShape(readTextShapeGroup(text));
+      return findFocusedPlate(text) ?? findDirectTextShape(readTextShapeGroup(text));
+    }
+
+    function findFocusedPlate(text: Element): Element | undefined {
+      return Array.from(text.parentElement!.querySelectorAll('.label-plate[data-focus-state="focused"]'))
+        .find((plate) => plate.getAttribute("data-diagram-element-id") === text.getAttribute("data-diagram-element-id"));
     }
 
     function readTextShapeGroup(text: Element): Element | null {

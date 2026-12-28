@@ -1,0 +1,8 @@
+version: 1
+title: Author colors
+diagram: ./author-colors.mmd
+steps:
+  - focus: []
+    text: At rest.
+  - focus: [dark]
+    text: "{{dark}} is focused and {{styled}} is dimmed."

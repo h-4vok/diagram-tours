@@ -205,9 +205,13 @@ describe("@diagram-tour/parser tour collection", () => {
 
     expect(entry.tour.diagram.type).toBe("zenuml");
     expect(entry.tour.diagram.elements.map((element) => element.id)).toContain(
-      "block-while-cart-has-items-order-service-submit-if-inventory-available"
+      "block-checkout-place-order-if-paid"
     );
-    expect(entry.tour.steps[0]?.focus.map((element) => element.id)).toEqual(["actor-customer", "actor-ui"]);
+    expect(entry.tour.diagram.elements.slice(0, 2).map((element) => element.id)).toEqual(["actor-customer", "actor-checkout"]);
+    expect(entry.tour.steps[4]?.focus.map((element) => element.id)).toEqual([
+      "interaction-checkout-place-order-if-paid-warehouse-ship",
+      "interaction-checkout-place-order-if-paid-return-receipt"
+    ]);
   });
 
   it("builds generated fallback steps from a raw class diagram file target", async () => {
@@ -293,12 +297,12 @@ describe("@diagram-tour/parser tour collection", () => {
       diagnostics: [
         {
           code: null,
-          location: { column: 10, line: 6 },
+          location: { column: 9, line: 7 },
           message: 'step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"'
         },
         {
           code: null,
-          location: { column: 12, line: 7 },
+          location: { column: 11, line: 8 },
           message: 'step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"'
         }
       ],

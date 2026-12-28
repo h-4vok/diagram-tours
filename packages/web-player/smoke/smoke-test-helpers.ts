@@ -58,21 +58,21 @@ export async function expectFocusedNodeToStayAwayFromCanvasOrigin(
     .toBeGreaterThan(48);
 }
 
-export async function expectCameraPanelToContainControls(page: Page): Promise<void> {
-  const panelBox = await page.getByTestId("camera-control-panel").boundingBox();
+export async function expectColumnToContainControls(page: Page): Promise<void> {
+  const columnBox = await page.getByTestId("tour-column").boundingBox();
   const minimapBox = await page.getByTestId("minimap-shell").boundingBox();
   const toolbarBox = await page.getByTestId("viewport-toolbar").boundingBox();
 
-  assertLayoutBox(panelBox);
+  assertLayoutBox(columnBox);
   assertLayoutBox(minimapBox);
   assertLayoutBox(toolbarBox);
-  expect(minimapBox.x).toBeGreaterThanOrEqual(panelBox.x);
-  expect(minimapBox.y).toBeGreaterThanOrEqual(panelBox.y);
-  expect(minimapBox.x + minimapBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
-  expect(toolbarBox.x).toBeGreaterThanOrEqual(panelBox.x);
+  expect(minimapBox.x).toBeGreaterThanOrEqual(columnBox.x);
+  expect(minimapBox.y).toBeGreaterThanOrEqual(columnBox.y);
+  expect(minimapBox.x + minimapBox.width).toBeLessThanOrEqual(columnBox.x + columnBox.width);
+  expect(toolbarBox.x).toBeGreaterThanOrEqual(columnBox.x);
   expect(toolbarBox.y).toBeGreaterThan(minimapBox.y);
-  expect(toolbarBox.x + toolbarBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width);
-  expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+  expect(toolbarBox.x + toolbarBox.width).toBeLessThanOrEqual(columnBox.x + columnBox.width);
+  expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(columnBox.y + columnBox.height);
 }
 
 export async function readDiagramScrollPosition(page: Page): Promise<{
@@ -198,7 +198,7 @@ async function readCenterDistance(
 
   return axis === "x"
     ? Math.abs(areaBounds.x + areaBounds.width / 2 - (diagramBox.x + diagramBox.width / 2))
-    : Math.abs(areaBounds.y + areaBounds.height / 2 - (diagramBox.y + diagramBox.height * 0.38));
+    : Math.abs(areaBounds.y + areaBounds.height / 2 - (diagramBox.y + diagramBox.height / 2));
 }
 
 async function readNodeOffsetFromCanvasOrigin(
@@ -244,7 +244,7 @@ function expectCanvasWidth(
     width: number;
   }
 ): void {
-  expect(canvasBox.width).toBeGreaterThan(viewport.width * 0.9);
+  expect(canvasBox.width).toBeGreaterThan(viewport.width * 0.65);
 }
 
 function assertViewport(input: {

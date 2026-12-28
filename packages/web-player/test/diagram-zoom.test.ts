@@ -6,9 +6,10 @@ import {
   canZoomOut,
   createCenteredContentScrollPosition,
   createContentZoomToFitScale,
+  createInitialZoomScale,
   createNextZoomScale,
   createPreservedZoomScrollPosition,
-  createZoomToFitScale,
+  createStepZoomScale,
   DEFAULT_ZOOM_SCALE,
   formatZoomPercentage,
 } from "../src/lib/diagram-zoom";
@@ -70,41 +71,26 @@ describe("diagram zoom helpers", () => {
     });
   });
 
-  it("creates a zoom scale that fits the viewport within the supported bounds", () => {
-    expect(
-      createZoomToFitScale({
-        currentScale: 1,
-        metrics: createMetrics({
-          contentHeight: 1000,
-          contentWidth: 2000,
-          viewportHeight: 500,
-          viewportWidth: 600,
-        }),
-      }),
-    ).toBe(0.5);
-
-    expect(
-      createZoomToFitScale({
-        currentScale: 1.5,
-        metrics: createMetrics({
-          contentHeight: 600,
-          contentWidth: 800,
-          viewportHeight: 1200,
-          viewportWidth: 1600,
-        }),
-      }),
-    ).toBe(2);
+  it("moves from a fitted scale to the nearest manual zoom step", () => {
+    expect(createNextZoomScale(0.62, "in")).toBe(0.75);
+    expect(createNextZoomScale(0.62, "out")).toBe(0.5);
+    expect(createNextZoomScale(0.3, "in")).toBe(0.5);
+    expect(createNextZoomScale(0.745, "in")).toBe(1);
   });
 
-  it("returns null when fit metrics are unstable", () => {
-    expect(
-      createZoomToFitScale({
-        currentScale: 1,
-        metrics: createMetrics({
-          contentHeight: 0,
-        }),
-      }),
-    ).toBeNull();
+  it("opens a diagram fitted when it is almost readable at that size, and at 100 percent otherwise", () => {
+    expect(createInitialZoomScale(0.82)).toBe(0.82);
+    expect(createInitialZoomScale(1.6)).toBe(1);
+    expect(createInitialZoomScale(0.4)).toBe(1);
+    expect(createInitialZoomScale(null)).toBe(1);
+  });
+
+  it("shrinks a step so its focus fits, without enlarging past the preferred zoom", () => {
+    expect(createStepZoomScale({ fitScale: 0.8, isOverview: false, preferredScale: 1 })).toBe(0.8);
+    expect(createStepZoomScale({ fitScale: 0.2, isOverview: false, preferredScale: 1 })).toBe(0.5);
+    expect(createStepZoomScale({ fitScale: 0.2, isOverview: true, preferredScale: 1 })).toBe(0.2);
+    expect(createStepZoomScale({ fitScale: 1.8, isOverview: false, preferredScale: 1 })).toBe(1);
+    expect(createStepZoomScale({ fitScale: null, isOverview: true, preferredScale: 1.25 })).toBe(1.25);
   });
 
   it("returns null when zoom preservation metrics are unstable", () => {
@@ -149,7 +135,7 @@ describe("diagram zoom helpers", () => {
         viewportHeight: 480,
         viewportWidth: 720,
       }),
-    ).toBe(0.5);
+    ).toBeCloseTo(0.469, 3);
   });
 
   it("returns null when real-content fit inputs are unstable", () => {
@@ -263,9 +249,8 @@ describe("diagram zoom helpers", () => {
     expect(svg.dataset.zoomScale).toBe("2");
   });
 
-  it("formats out-of-range zoom percentages using the supported bounds", () => {
-    expect(formatZoomPercentage(5)).toBe("200%");
-    expect(formatZoomPercentage(0.1)).toBe("50%");
+  it("formats fitted scales that fall between the manual steps", () => {
+    expect(formatZoomPercentage(0.336)).toBe("34%");
   });
 
   it("does not apply zoom when intrinsic svg dimensions are missing", () => {

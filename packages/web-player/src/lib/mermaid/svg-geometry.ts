@@ -20,13 +20,13 @@ export function readFlowchartNodeBounds(container: HTMLElement): SvgNodeBounds[]
   return Array.from(container.querySelectorAll<RenderedDiagramElement>('[data-diagram-element-kind="node"]'))
     .flatMap((element) => {
       const elementId = readDiagramElementId(element);
-      const bounds = readSvgNodeBounds(element);
+      const bounds = readSvgBox(element);
 
       return bounds === null ? [] : [{ elementId, ...bounds }];
     });
 }
 
-function readSvgNodeBounds(
+export function readSvgBox(
   element: RenderedDiagramElement
 ): Omit<SvgNodeBounds, "elementId"> | null {
   if (!isSvgGraphicsElement(element)) {

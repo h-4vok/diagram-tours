@@ -8,5 +8,5 @@ service database(database)[Database] in data
 service cache(database)[Database] in runtime
 app:R --> L:split
 split:B -- T:cache
-app{group}:R --> L:database{group}
+app {group} : R --> L : database {group}
 cache:L <--> R:app

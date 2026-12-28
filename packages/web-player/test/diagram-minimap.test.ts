@@ -16,6 +16,7 @@ describe("diagram minimap helpers", () => {
         connectors: [
           {
             arrowhead: { angle: 0, x: 360, y: 300 },
+            isFocused: true,
             segments: [{ x1: 270, y1: 300, x2: 360, y2: 300 }]
           }
         ],
@@ -32,6 +33,7 @@ describe("diagram minimap helpers", () => {
       connectors: [
         {
           arrowhead: { angle: 0, x: 48, y: 40 },
+          isFocused: true,
           segments: [{ x1: 36, y1: 40, x2: 48, y2: 40 }]
         }
       ],
@@ -72,6 +74,7 @@ describe("diagram minimap helpers", () => {
         connectors: [
           {
             arrowhead: { angle: 45, x: 1340, y: 1040 },
+            isFocused: false,
             segments: [
               { x1: Number.NaN, y1: 260, x2: 300, y2: 260 },
               { x1: 1160, y1: 900, x2: 1340, y2: 1040 }
@@ -91,6 +94,7 @@ describe("diagram minimap helpers", () => {
       connectors: [
         {
           arrowhead: { angle: 45, x: 178.67, y: 138.67 },
+          isFocused: false,
           segments: [{ x1: 154.67, y1: 120, x2: 178.67, y2: 138.67 }]
         }
       ],
@@ -181,6 +185,7 @@ describe("diagram minimap helpers", () => {
         connectors: [
           {
             arrowhead: { angle: 180, x: 40, y: 20 },
+            isFocused: false,
             segments: [
               { x1: -40, y1: -20, x2: -10, y2: -5 },
               { x1: 1300, y1: 1100, x2: 5000, y2: 1900 }
@@ -203,6 +208,7 @@ describe("diagram minimap helpers", () => {
       connectors: [
         {
           arrowhead: { angle: 180, x: 5.33, y: 2.67 },
+          isFocused: false,
           segments: [{ x1: 173.33, y1: 146.67, x2: 197.33, y2: 160 }]
         }
       ],
@@ -260,6 +266,7 @@ describe("diagram minimap helpers", () => {
     ).toEqual([
       expect.objectContaining({
         arrowhead: { angle: 56.31, x: 640, y: 360 },
+        isFocused: false,
         segments: expect.arrayContaining([
           expect.objectContaining({ x1: 420, y1: 300 }),
           expect.objectContaining({ x2: 640, y2: 360 })
@@ -268,21 +275,15 @@ describe("diagram minimap helpers", () => {
     ]);
   });
 
-  it("scales sampled connector geometry with the rendered svg zoom", () => {
+  it("projects connectors through the zoom and transforms of the rendered svg", () => {
     const fixture = createFixture();
-    const svg = readSvg(fixture.content) as SVGSVGElement & {
-      dataset: Record<string, string>;
-    };
-
-    svg.dataset = {
-      intrinsicHeight: "600",
-      intrinsicWidth: "740"
-    };
-    mockRect(svg, { height: 1200, left: 40, top: 30, width: 1480 });
-    mockConnector(fixture, ".flowchart-link", createPathConnectorStub([
+    const connector = createPathConnectorStub([
       { x: 120, y: 80 },
       { x: 220, y: 80 }
-    ]));
+    ]);
+
+    mockScreenMatrix(connector, { a: 2, d: 2, e: 40, f: 30 });
+    mockConnector(fixture, ".flowchart-link", connector);
 
     expect(
       readDiagramMinimapConnectors({
@@ -291,26 +292,21 @@ describe("diagram minimap helpers", () => {
     ).toEqual([
       {
         arrowhead: { angle: 0, x: 480, y: 190 },
+        isFocused: false,
         segments: expect.arrayContaining([{ x1: 280, y1: 190, x2: 320, y2: 190 }])
       }
     ]);
   });
 
-  it("falls back to unscaled connector geometry when rendered svg bounds collapse", () => {
+  it("keeps the connector coordinates when the svg has no screen matrix", () => {
     const fixture = createFixture();
-    const svg = readSvg(fixture.content) as SVGSVGElement & {
-      dataset: Record<string, string>;
-    };
-
-    svg.dataset = {
-      intrinsicHeight: "600",
-      intrinsicWidth: "740"
-    };
-    mockRect(svg, { height: 0, left: 40, top: 30, width: 0 });
-    mockConnector(fixture, ".flowchart-link", createPathConnectorStub([
+    const connector = createPathConnectorStub([
       { x: 120, y: 80 },
       { x: 220, y: 80 }
-    ]));
+    ]);
+
+    mockScreenMatrix(connector, null);
+    mockConnector(fixture, ".flowchart-link", connector);
 
     expect(
       readDiagramMinimapConnectors({
@@ -318,10 +314,35 @@ describe("diagram minimap helpers", () => {
       })
     ).toEqual([
       {
-        arrowhead: { angle: 0, x: 260, y: 110 },
-        segments: expect.arrayContaining([{ x1: 160, y1: 110, x2: 180, y2: 110 }])
+        arrowhead: { angle: 0, x: 220, y: 80 },
+        isFocused: false,
+        segments: expect.arrayContaining([{ x1: 120, y1: 80, x2: 140, y2: 80 }])
       }
     ]);
+  });
+
+  it("marks active connectors and connectors inside a focused element as focused", () => {
+    const fixture = createFixture();
+    const points = [{ x: 120, y: 80 }, { x: 220, y: 80 }];
+    const active = createPathConnectorStub(points) as SVGElement;
+    const insideFocus = createPathConnectorStub(points);
+
+    active.dataset.connectorState = "active";
+    insideFocus.closest = () => active;
+    readConnectorMap(fixture.content).set(".flowchart-link", [active, insideFocus, createPathConnectorStub(points)]);
+
+    expect(readDiagramMinimapConnectors({ content: fixture.content }).map(({ isFocused }) => isFocused))
+      .toEqual([true, true, false]);
+  });
+
+  it("leaves out the elements that match the excluded selector", () => {
+    const content = document.createElement("div");
+
+    content.innerHTML = '<div data-node-id="group" class="group"></div><div data-node-id="node"></div>';
+
+    expect(
+      readDiagramMinimapNodeRects({ content, excludedSelector: ".group", focusedNodeIds: ["group", "node"] })
+    ).toHaveLength(1);
   });
 
   it("defaults connector geometry to an empty list when connectors are omitted", () => {
@@ -407,6 +428,7 @@ describe("diagram minimap helpers", () => {
       fixture,
       ".flowchart-link",
       {
+        closest: () => null,
         dataset: {},
         ownerSVGElement: readSvg(fixture.content)
       } as unknown as Element
@@ -419,7 +441,7 @@ describe("diagram minimap helpers", () => {
     ).toEqual([]);
   });
 
-  it("filters duplicate, auxiliary, and zero-length sampled connectors", () => {
+  it("filters auxiliary and zero-length sampled connectors", () => {
     const fixture = createFixture();
     const validConnector = createPathConnectorStub([
       { x: 120, y: 80 },
@@ -430,6 +452,7 @@ describe("diagram minimap helpers", () => {
       { x: 260, y: 120 }
     ]) as Element & { dataset: Record<string, string> };
     const zeroLengthConnector = {
+      closest: () => null,
       dataset: {},
       getPointAtLength() {
         return { x: 0, y: 0 };
@@ -443,7 +466,6 @@ describe("diagram minimap helpers", () => {
     auxiliaryConnector.dataset.diagramElementAuxiliary = "true";
     readConnectorMap(fixture.content).set(".flowchart-link", [
       validConnector,
-      validConnector,
       auxiliaryConnector,
       zeroLengthConnector
     ]);
@@ -455,6 +477,7 @@ describe("diagram minimap helpers", () => {
     ).toEqual([
       {
         arrowhead: { angle: 0, x: 220, y: 80 },
+        isFocused: false,
         segments: expect.arrayContaining([{ x1: 160, y1: 80, x2: 180, y2: 80 }])
       }
     ]);
@@ -466,10 +489,12 @@ describe("diagram minimap helpers", () => {
         connectors: [
           {
             arrowhead: null,
+            isFocused: false,
             segments: [{ x1: 40, y1: 60, x2: 180, y2: 60 }]
           },
           {
             arrowhead: null,
+            isFocused: false,
             segments: [{ x1: 25, y1: 25, x2: 25, y2: 25 }]
           }
         ],
@@ -483,6 +508,7 @@ describe("diagram minimap helpers", () => {
       connectors: [
         {
           arrowhead: null,
+          isFocused: false,
           segments: [{ x1: 5.33, y1: 8, x2: 24, y2: 8 }]
         }
       ],
@@ -501,6 +527,7 @@ describe("diagram minimap helpers", () => {
     try {
       const fixture = createFixture();
       const connector = Object.assign(new FakeSvgLineElement(), {
+        closest: () => null,
         dataset: {},
         ownerSVGElement: readSvg(fixture.content),
         x1: { baseVal: { value: 120 } },
@@ -517,8 +544,9 @@ describe("diagram minimap helpers", () => {
         })
       ).toEqual([
         {
-          arrowhead: { angle: 0, x: 300, y: 110 },
-          segments: [{ x1: 160, y1: 110, x2: 300, y2: 110 }]
+          arrowhead: { angle: 0, x: 260, y: 80 },
+          isFocused: false,
+          segments: [{ x1: 120, y1: 80, x2: 260, y2: 80 }]
         }
       ]);
     } finally {
@@ -535,6 +563,7 @@ describe("diagram minimap helpers", () => {
     try {
       const fixture = createFixture();
       const connector = Object.assign(new FakeSvgPolylineElement(), {
+        closest: () => null,
         dataset: {},
         points: [{ x: 12, y: 18 }, { x: 42, y: 18 }, { x: 42, y: 54 }]
       }) as unknown as Element;
@@ -548,6 +577,7 @@ describe("diagram minimap helpers", () => {
       ).toEqual([
         {
           arrowhead: { angle: 90, x: 42, y: 54 },
+          isFocused: false,
           segments: [
             { x1: 12, y1: 18, x2: 42, y2: 18 },
             { x1: 42, y1: 18, x2: 42, y2: 54 }
@@ -568,6 +598,7 @@ describe("diagram minimap helpers", () => {
     try {
       const fixture = createFixture();
       const connector = Object.assign(new FakeSvgPolylineElement(), {
+        closest: () => null,
         dataset: {},
         points: [{ x: 12, y: 18 }, { x: Number.NaN, y: 18 }, { x: 42, y: 54 }]
       }) as unknown as Element;
@@ -589,12 +620,14 @@ describe("diagram minimap helpers", () => {
 
     readConnectorMap(fixture.content).set(".flowchart-link", [
       {
+        closest: () => null,
         dataset: {},
         getTotalLength() {
           return 48;
         }
       } as unknown as Element,
       {
+        closest: () => null,
         dataset: {},
         getPointAtLength() {
           return { x: 24, y: 24 };
@@ -625,6 +658,7 @@ describe("diagram minimap helpers", () => {
         fixture,
         ".flowchart-link",
         {
+          closest: () => null,
           dataset: {},
           ownerSVGElement: readSvg(fixture.content)
         } as unknown as Element
@@ -707,7 +741,10 @@ function createFixture(input?: {
     writable: true
   });
   Object.defineProperty(content, "querySelectorAll", {
-    value: (selector: string) => connectorMap.get(selector) ?? readMappedNodes(nodeMap, selector),
+    value: (selector: string) => [
+      ...selector.split(", ").flatMap((entry) => connectorMap.get(entry) ?? []),
+      ...readMappedNodes(nodeMap, selector)
+    ],
     writable: true
   });
   Object.assign(content, { __connectorMap: connectorMap, __nodeMap: nodeMap, __svg: svg });
@@ -752,6 +789,10 @@ function mockConnector(
 ): void {
   Object.assign(element, { ownerSVGElement: readSvg(fixture.content) });
   readConnectorMap(fixture.content).set(selector, [element]);
+}
+
+function mockScreenMatrix(element: Element, matrix: { a: number; d: number; e: number; f: number } | null): void {
+  Object.assign(element, { getScreenCTM: () => matrix });
 }
 
 function mockRect(element: Element, input: RectInput): void {
@@ -838,6 +879,7 @@ function createPathConnectorStub(points: Array<{ x: number; y: number }>): Eleme
   const totalLength = distances.at(-1) ?? 0;
 
   return {
+    closest: () => null,
     dataset: {},
     getPointAtLength(distance: number) {
       return readConnectorPointAtDistance({ distance, distances, points, totalLength });

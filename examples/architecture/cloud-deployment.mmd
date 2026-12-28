@@ -1,14 +1,14 @@
 architecture-beta
-group cloud(cloud)[AWS Cloud]
-group region(cloud)[Europe West 2] in cloud
-group vpc(cloud)[Production VPC] in region
-service api(server)[API Gateway] in vpc
-service app(server)[Application] in vpc
-service database_primary(database)[Database] in vpc
-service database_replica(database)[Database] in vpc
-junction split in vpc
-api:R --> L:app
-app:R --> L:split
-split:B -- T:database_primary
-app:B --> T:database_replica
-database_primary:L <--> R:database_replica
+group region(cloud)[London region]
+group zone_a(server)[Data centre A] in region
+group zone_b(server)[Data centre B] in region
+service balancer(internet)[Load balancer] in region
+service booking(server)[Booking app] in zone_a
+service primary(database)[Main database] in zone_a
+service calendar(server)[Calendar app] in zone_b
+service replica(database)[Live copy] in zone_b
+balancer:R --> L:booking
+balancer:B --> L:calendar
+booking:R --> L:primary
+calendar:R --> L:replica
+primary:B --> T:replica

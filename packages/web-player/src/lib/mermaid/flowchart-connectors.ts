@@ -236,6 +236,9 @@ function annotateConnectorMarkerChild(element: RenderedDiagramElement, connector
 
 function assignConnectorDataset(element: RenderedDiagramElement, connectorElement: SVGElement): void {
   element.dataset.connectorRole = "flow-marker";
+  if (connectorElement.dataset.diagramElementId !== undefined) {
+    element.dataset.diagramElementId = connectorElement.dataset.diagramElementId;
+  }
   element.dataset.connectorId = readConnectorDatasetValue(connectorElement, "connectorId");
   element.dataset.connectorSourceId = readConnectorDatasetValue(connectorElement, "connectorSourceId");
   element.dataset.connectorTargetId = readConnectorDatasetValue(connectorElement, "connectorTargetId");

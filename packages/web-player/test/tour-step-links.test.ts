@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   createNodeStepChoices,
   createNodeStepIndex,
+  createStepLabel,
+  createStepTextSegments,
   hasNodeStepMatches,
   readNodeStepMatches
 } from "../src/lib/tour-step-links";
@@ -67,4 +69,31 @@ describe("tour-step-links", () => {
       }
     ]);
   });
+
+  it("names a stop after the elements that its step focuses", () => {
+    expect(createStepLabel(createStep("", ["Order<br/>service", "Payments"]))).toBe("Order service, Payments");
+    expect(createStepLabel(createStep("", []))).toBe("Full diagram");
+  });
+
+  it("splits step text into code, focus labels, and plain text", () => {
+    const step = createStep(" Send `POST /pay` to API Gateway (v2).<br>API waits, APIs do not. ", ["API", "API Gateway (v2)", " "]);
+
+    expect(createStepTextSegments(step)).toEqual([
+      { content: "Send ", kind: "text" },
+      { content: "POST /pay", kind: "code" },
+      { content: " to ", kind: "text" },
+      { content: "API Gateway (v2)", kind: "label" },
+      { content: ".\n", kind: "text" },
+      { content: "API", kind: "label" },
+      { content: " waits, APIs do not.", kind: "text" }
+    ]);
+  });
 });
+
+function createStep(text: string, labels: string[]) {
+  return {
+    focus: labels.map((label) => ({ id: label, kind: "node" as const, label })),
+    index: 1,
+    text
+  };
+}

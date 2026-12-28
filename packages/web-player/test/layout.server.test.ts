@@ -71,35 +71,35 @@ describe("+layout.server", () => {
     const result = await loadExamplesCollection();
 
     expect(result.collection.entries.map((entry) => entry.title)).toEqual([
-      "Cloud deployment with architecture-beta",
-      "Platform topology",
+      "Clinic bookings across two data centres",
+      "Selling out a stadium in ten minutes",
       "Card payment hub",
-      "Platform context",
+      "Where is my parcel?",
       "Browser Extension Data Pipeline",
       "E-commerce order processing data flow",
-      "Eligibility decision tree",
-      "Eligibility decision tree topics",
+      "Who gets an emergency flood grant",
+      "Refunds for late trains",
       "Order Fulfillment Data Model",
       "Payment Flow",
-      "Cloud deployment with styled Flowchart",
-      "Component platform",
+      "Exam results day on Azure",
+      "What happens to an uploaded photo",
       "Flowchart Addressability",
       "Payments Platform Overview",
       "Data center migration plan",
       "Mobile app release",
       "Opening a business account",
-      "Release planning",
+      "Planning a museum audio guide",
       "Smart meter reading frame",
       "Where the cloud bill goes",
       "What the platform team builds next",
-      "Payment authorization requirements",
+      "Proving that every payment was approved",
       "Interview Offers Pipeline",
       "Order Sequence",
-      "Review Lifecycle",
+      "How a press statement gets published",
       "Open banking rollout",
       "Expense claims use cases",
       "How support got its response time back",
-      "Checkout with inventory reservation"
+      "Checkout that never oversells"
     ]);
     expect(result.collection.skipped).toEqual([]);
     expect(result.sourceTarget.kind).toBe("directory");
@@ -126,13 +126,14 @@ describe("+layout.server", () => {
     expect(readPrimaryFocusIds(steps)).toEqual([
       "plan",
       "research",
-      "mindmap-plan-research-interviews",
-      "validation",
-      "design",
-      "prototype",
-      "mindmap-plan-measure-adoption",
-      "outcomes"
+      "dropoff",
+      "scope",
+      "languages",
+      "later",
+      "launch",
+      "measure"
     ]);
+    expect(steps[1]?.focus.map(({ id }) => id)).toEqual(["research", "mindmap-plan-research-interviews"]);
   });
 
   it("loads the authored ER example with entity, attribute, and relationship focus", async () => {

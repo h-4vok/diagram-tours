@@ -7,13 +7,8 @@ import { resolveSmokeServerPort } from "./smoke-port";
 test.setTimeout(60_000);
 
 test("authored decision tree mindmap focuses topics and keeps hierarchy as context", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    if (window.localStorage.getItem("diagram-tour-theme") === null) {
-      window.localStorage.setItem("diagram-tour-theme", "dark");
-    }
-  });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/decision-tree/eligibility-mindmap.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/decision-tree/eligibility-mindmap.tour.yaml"], port });
 
   try {
     await page.goto(server.baseUrl);
@@ -25,15 +20,7 @@ test("authored decision tree mindmap focuses topics and keeps hierarchy as conte
       "focused"
     );
     await expect(diagram.locator(".edge[data-focus-state]")).toHaveCount(0);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-    const darkColors = await readTopicColors(page);
-    await page.getByTestId("theme-toggle").click();
-    await page.reload();
-    await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-    const lightColors = await readTopicColors(page);
-    expect(lightColors.fill).not.toBe(darkColors.fill);
-    expect(lightColors.label).not.toBe(darkColors.label);
+    await expect.poll(() => readTopicColors(page)).toEqual({ fill: "rgb(255, 201, 23)", label: "rgb(17, 17, 17)" });
 
     await page.getByTestId("next-button").click();
     await expect(page).toHaveURL(/\/eligibility-mindmap\?step=2$/);

@@ -8,26 +8,18 @@ import {
 
 export function annotateZenUmlElements(container: HTMLElement, elements: DiagramElement[]): void {
   const renderedTexts = Array.from(container.querySelectorAll<RenderedDiagramElement>("text, foreignObject"));
-  const nextMatch = new Map<DiagramElement["kind"], number>([
-    ["node", 0], ["participant", 0], ["message", 0], ["group", 0]
-  ]);
 
-  elements.forEach((element) => annotateZenUmlElement(renderedTexts, nextMatch, element));
+  elements.forEach((element) => annotateZenUmlElement(renderedTexts, element));
 }
 
-function annotateZenUmlElement(
-  renderedTexts: RenderedDiagramElement[],
-  nextMatch: Map<DiagramElement["kind"], number>,
-  element: DiagramElement
-): void {
-  const matchIndex = readZenUmlMatchIndex(renderedTexts, nextMatch.get(element.kind)!, element);
+function annotateZenUmlElement(renderedTexts: RenderedDiagramElement[], element: DiagramElement): void {
+  // ZenUML draws returns after later calls, so take the first unclaimed match instead of reading in source order.
+  const text = renderedTexts.find((candidate) =>
+    candidate.dataset.diagramElementId === undefined && isZenUmlLabelMatch(candidate, element));
 
-  if (matchIndex === -1) {
+  if (text === undefined) {
     return;
   }
-
-  const text = renderedTexts[matchIndex]!;
-  nextMatch.set(element.kind, matchIndex + 1);
   setDiagramElementDataset(readZenUmlTarget(text), element);
   setDiagramElementDataset(text, element);
 }
@@ -35,14 +27,6 @@ function annotateZenUmlElement(
 function readZenUmlTarget(text: RenderedDiagramElement): RenderedDiagramElement {
   const group = text.closest("g");
   return group === null ? text : group;
-}
-
-function readZenUmlMatchIndex(
-  renderedTexts: RenderedDiagramElement[],
-  start: number,
-  element: DiagramElement
-): number {
-  return renderedTexts.findIndex((text, index) => index >= start && isZenUmlLabelMatch(text, element));
 }
 
 function isZenUmlLabelMatch(text: RenderedDiagramElement, element: DiagramElement): boolean {

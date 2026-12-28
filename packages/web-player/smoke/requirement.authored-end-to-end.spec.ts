@@ -9,10 +9,9 @@ import { resolveSmokeServerPort } from "./smoke-port";
 type FocusTarget = {
   id: string;
   kind: "requirement" | "element" | "relationship";
-  theme: "dark" | "light";
 };
 type RequirementRowEvidence = {
-  fontCheckInter: boolean;
+  fontCheckOverpass: boolean;
   fontStatus: FontFaceSetLoadStatus;
   labelFontFamily: string;
   labelFontSize: string;
@@ -36,20 +35,14 @@ type RequirementBadgeEvidence = {
   rootDivBounds: { left: number; right: number; top: number; bottom: number };
   foreignObjectBounds: { left: number; right: number; top: number; bottom: number };
   textBounds: { left: number; right: number; top: number; bottom: number };
-  padding: { left: number; right: number };
-  borderRadius: number;
+  boxShadow: string;
 };
 
 test.setTimeout(60_000);
 
 test("authored requirement tours focus requirements, elements, and typed relations", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
-    if (localStorage.getItem("diagram-tour-theme") === null) {
-      localStorage.setItem("diagram-tour-theme", "dark");
-    }
-  });
   const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}` });
-  const server = await startDevServer({ args: ["./examples/requirement/payment-security-requirements.tour.yaml"], port });
+  const server = await startDevServer({ args: ["./packages/web-player/test/fixtures/requirement/payment-security-requirements.tour.yaml"], port });
   const artifacts = resolve(process.cwd(), "../../.loopard/artifacts/issue-61");
   mkdirSync(artifacts, { recursive: true });
   const evidence: object[] = [];
@@ -57,11 +50,10 @@ test("authored requirement tours focus requirements, elements, and typed relatio
     await page.goto(server.baseUrl);
     await expectDiagramVisible(page);
     await expect(page.locator("svg.requirementDiagram")).toBeVisible();
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "dark");
-    await captureTarget({ page, artifacts, evidence, target: { theme: "dark", kind: "requirement", id: "REQ_AUTH" } });
+    await captureTarget({ page, artifacts, evidence, target: { kind: "requirement", id: "REQ_AUTH" } });
 
     await page.getByTestId("next-button").click();
-    await captureTarget({ page, artifacts, evidence, target: { theme: "dark", kind: "element", id: "IDENTITY_PROVIDER" } });
+    await captureTarget({ page, artifacts, evidence, target: { kind: "element", id: "IDENTITY_PROVIDER" } });
 
     await page.getByTestId("next-button").click();
     const relation = "relationship-identity-provider-satisfies-req-auth";
@@ -70,7 +62,7 @@ test("authored requirement tours focus requirements, elements, and typed relatio
     const label = page.locator(`[data-testid="diagram-container"] .edgeLabels > .edgeLabel[data-node-id="${relation}"]`);
     await expect(label.locator('.label[data-id="diagram-tour-requirement-edge-1"]')).toBeVisible();
     await expect(label).toContainText("satisfies");
-    await captureTarget({ page, artifacts, evidence, target: { theme: "dark", kind: "relationship", id: relation } });
+    await captureTarget({ page, artifacts, evidence, target: { kind: "relationship", id: relation } });
 
     await page.getByTestId("next-button").click();
     const parallelRelation = "relationship-identity-provider-verifies-req-auth";
@@ -78,12 +70,10 @@ test("authored requirement tours focus requirements, elements, and typed relatio
     await page.getByTestId("previous-button").click();
     await expectRequirementRelation(page, relation, "diagram-tour-requirement-edge-1");
 
-    await page.getByTestId("theme-toggle").click();
     await page.reload();
     await expectDiagramVisible(page);
-    await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
     await expectRequirementRelation(page, relation, "diagram-tour-requirement-edge-1");
-    await captureLightTargets({ page, artifacts, evidence, relation, baseUrl: server.baseUrl });
+    await captureReloadedTargets({ page, artifacts, evidence, relation, baseUrl: server.baseUrl });
     writeFileSync(resolve(artifacts, "measurements.json"), `${JSON.stringify(evidence, null, 2)}\n`);
     await verifyRequirementRenderRegressions(page, testInfo);
   } finally {
@@ -91,7 +81,7 @@ test("authored requirement tours focus requirements, elements, and typed relatio
   }
 });
 
-async function captureLightTargets(input: {
+async function captureReloadedTargets(input: {
   page: Page;
   artifacts: string;
   evidence: object[];
@@ -109,7 +99,7 @@ async function captureLightTargets(input: {
       page: input.page,
       artifacts: input.artifacts,
       evidence: input.evidence,
-      target: { theme: "light", kind, id }
+      target: { kind, id }
     });
   }
 }
@@ -135,7 +125,7 @@ async function captureTarget(input: {
   const style = computeFocusEvidence(browserStyle);
   const endpointEvidence = await readTargetEndpoints(page, target);
   const badgeEvidence = target.kind === "relationship" ? await readRelationshipBadge(page, target) : undefined;
-  const screenshot = resolve(artifacts, `${target.theme}-${target.kind}.png`);
+  const screenshot = resolve(artifacts, `${target.kind}.png`);
   await page.screenshot({ path: screenshot, fullPage: true });
   expect(style.textOpacity, JSON.stringify(style.textAncestors)).toBeGreaterThan(0.99);
   expect(style.shapeOpacity, JSON.stringify(style.shapeAncestors)).toBeGreaterThan(0.99);
@@ -154,9 +144,7 @@ async function readRelationshipBadge(page: Page, target: FocusTarget): Promise<R
   expect(evidence.foreignObjectOverflow).toBe("visible");
   expect(evidence.textWithinRootDiv, JSON.stringify(evidence)).toBe(true);
   expect(evidence.backgroundColor, JSON.stringify(evidence)).not.toBe("rgba(0, 0, 0, 0)");
-  expect(evidence.padding.left, JSON.stringify(evidence)).toBeGreaterThanOrEqual(2);
-  expect(evidence.padding.right, JSON.stringify(evidence)).toBeGreaterThanOrEqual(2);
-  expect(evidence.borderRadius, JSON.stringify(evidence)).toBeGreaterThanOrEqual(3);
+  expect(evidence.boxShadow, "the plate extends 4px past the text").toContain("rgb(255, 201, 23) 0px 0px 0px 4px");
   return evidence;
 }
 
@@ -179,11 +167,7 @@ function readRelationshipBadgeInBrowser(badge: Element): RequirementBadgeEvidenc
     rootDivBounds: rect(rootBounds),
     foreignObjectBounds: rect(foreignBounds),
     textBounds: rect(textBounds),
-    padding: {
-      left: Number.parseFloat(rootStyle.paddingLeft),
-      right: Number.parseFloat(rootStyle.paddingRight)
-    },
-    borderRadius: Number.parseFloat(rootStyle.borderTopLeftRadius)
+    boxShadow: rootStyle.boxShadow
   };
   function isRectWithin(container: DOMRect, content: DOMRect): boolean {
     const tolerance = 1;
@@ -311,7 +295,7 @@ async function verifyRequirementRenderRegressions(page: Page, testInfo: { worker
     await page.goto(server.baseUrl);
     await expectDiagramVisible(page);
     const longLabelRows = await page.locator('svg.requirementDiagram g.node[id="A <- X"]').evaluate(readRowGeometry);
-    expectRequirementRows({ id: "A <- X", kind: "requirement", theme: "dark" }, longLabelRows);
+    expectRequirementRows({ id: "A <- X", kind: "requirement" }, longLabelRows);
     await expectRequirementRelation(page, "relationship-a-x-verifies-b", "diagram-tour-requirement-edge-0");
     await page.getByTestId("next-button").click();
     await expectRequirementRelation(page, "relationship-b-verifies-a-x", "diagram-tour-requirement-edge-1");
@@ -456,7 +440,7 @@ function readRowGeometry(element: Element): RequirementRowEvidence[] {
       foreignObjectBounds: readBounds(box),
       foreignObjectSvgBounds: readSvgBounds(foreignObject),
       textRects: textRects.map(readBounds),
-      fontCheckInter: document.fonts.check("12px Inter"),
+      fontCheckOverpass: document.fonts.check("12px \"Overpass Variable\""),
       fontStatus: document.fonts.status,
       labelFontFamily: labelStyle.fontFamily,
       labelFontSize: labelStyle.fontSize,

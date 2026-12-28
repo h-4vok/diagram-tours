@@ -45,11 +45,11 @@ export function annotateFlowchartElements(container: HTMLElement, elements: Diag
   });
 }
 
-// Mermaid icon shapes ignore `class` statements, so they are matched by their DOM id.
-function readFlowchartNode(container: HTMLElement, id: string): RenderedDiagramElement | null {
-  return container.querySelector<RenderedDiagramElement>(
-    `.${createNodeClass(id)}, g.icon-shape[id*="flowchart-${id}-"]`
-  );
+/* Mermaid drops class names from some shapes, such as icons and framed circles, but not the node id. */
+function readFlowchartNode(container: HTMLElement, nodeId: string): RenderedDiagramElement | null {
+  return container.querySelector<RenderedDiagramElement>(`.${createNodeClass(nodeId)}`) ??
+    Array.from(container.querySelectorAll<RenderedDiagramElement>('g[id*="flowchart-"]'))
+      .find((element) => element.id.replace(/^.*?flowchart-(.+)-\d+$/u, "$1") === nodeId) ?? null;
 }
 
 function readFlowchartCluster(

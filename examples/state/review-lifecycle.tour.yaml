@@ -1,34 +1,21 @@
 version: 1
-title: Review Lifecycle
+title: How a press statement gets published
 diagram: ./review-lifecycle.mmd
+
 steps:
+  - focus: []
+    text: "A press statement cannot be taken back once it is out. This lifecycle puts the slow, careful part before publication."
   - focus: [state-draft]
-    text: "A change begins in {{state-draft}}."
-  - focus: [state-still, state-moving, state-decision, state-queue-a-shared]
-    text: "Standalone states, bracket pseudostates, and a shared state can be focused too."
-  - focus: [transition-state-draft-to-state-in-review-submit-complete]
-    text: "Submitting a complete change moves it from draft to review."
-  - focus: [transition-state-draft-to-state-draft-edit]
-    text: "A change can be edited while it is still a draft."
-  - focus: [transition-state-draft-to-state-in-review-retry]
-    text: "A retry is a separate transition, even though it shares endpoints with submission."
+    text: "Only one person edits a {{state-draft}}. Shared editing was tried, and nobody could say who had approved which sentence."
   - focus: [state-in-review]
-    text: "{{state-in-review}} is a composite state with its own review steps."
-  - focus: [transition-state-in-review-assign-reviewers-to-state-in-review-reviewing-reviewers-assigned]
-    text: "Review starts after reviewers have been assigned."
-  - focus: [transition-state-in-review-reviewing-to-state-in-review-reviewing-retry]
-    text: "A reviewer can retry the same review state."
-  - focus: [state-in-review-review-fork]
-    text: "{{state-in-review-review-fork}} splits independent legal and security review."
-  - focus: [state-in-review-review-join]
-    text: "{{state-in-review-review-join}} waits for both reviews to finish."
-  - focus: [state-in-review-review-decision]
-    text: "The {{state-in-review-review-decision}} pseudostate selects a review outcome."
-  - focus: [transition-state-in-review-review-decision-to-state-in-review-approved-changes-accepted, transition-state-in-review-review-decision-to-state-in-review-changes-requested-changes-required]
-    text: "The choice leads to {{state-in-review-approved}} or {{state-in-review-changes-requested}}."
-  - focus: [transition-state-in-review-changes-requested-to-state-in-review-reviewing-revised]
-    text: "A revised change returns to review."
-  - focus: [transition-state-in-review-to-state-published-merge]
-    text: "Merging the reviewed change publishes it."
-  - focus: [transition-state-in-review-to-state-in-review-reopen]
-    text: "The composite review can be reopened."
+    text: "Submitting freezes the text. Reviewers comment but cannot edit, so everyone judges the same version."
+  - focus: [state-in-review-legal, state-in-review-facts]
+    text: "Lawyers and fact checkers work at the same time. One after the other took two days, longer than most news stays news."
+  - focus: [state-in-review-both-finished]
+    text: "Both must finish before anything moves. A quick legal yes says nothing about whether the numbers are right."
+  - focus: [state-in-review-outcome, state-in-review-cleared, state-in-review-returned]
+    text: "There is no third way out. A statement approved with remarks is a returned statement, whatever the remarks say."
+  - focus: [transition-state-in-review-to-state-draft-rewrite]
+    text: "After a rewrite both reviews start again, even for one word. Most past mistakes came in through a last small fix."
+  - focus: [transition-state-published-to-state-corrected-error-found]
+    text: "Errors still happen. The page stays online with a dated correction, because silently editing it would cost more trust than the mistake."

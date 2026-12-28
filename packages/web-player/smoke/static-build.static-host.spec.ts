@@ -84,7 +84,7 @@ async function assertFileUrlBehavior(page: Page, output: string): Promise<void> 
 }
 
 function isStaticRequest(url: string, baseUrl: string): boolean {
-  return url.startsWith(baseUrl) || url.startsWith("https://fonts.googleapis.com") || url.startsWith("https://fonts.gstatic.com");
+  return url.startsWith(baseUrl);
 }
 
 async function readFreePort(): Promise<number> {

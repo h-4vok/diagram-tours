@@ -1,8 +1,9 @@
 flowchart TD
-  request([Request received]) --> eligibility{Eligible?}
-  eligibility -->|Yes| approved([Approved])
-  eligibility -->|No| documents{Documents complete?}
-  documents -->|Yes| manual_review[Manual review]
-  documents -->|No| rejected([Rejected])
-
-  click eligibility "https://example.com/eligibility" "Eligibility rules"
+  request([Grant request]) --> eligibility{Home in the flood zone?}
+  eligibility -->|No| referred([Sent to the council fund])
+  eligibility -->|Yes| documents{Photos of the damage?}
+  documents -->|Yes| amount{Under 5,000 euros?}
+  documents -->|No| visit[Inspector visits]
+  amount -->|Yes| paid([Paid within 48 hours])
+  amount -->|No| visit
+  visit --> decision([Decided in ten days])

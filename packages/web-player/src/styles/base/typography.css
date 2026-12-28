@@ -1,79 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap");
-
 :root {
-  --font-sans:
-    "Geist",
-    "Inter",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
-  --font-mono:
-    "Geist Mono",
-    "JetBrains Mono",
-    "SFMono-Regular",
-    "Cascadia Code",
-    "Fira Code",
-    monospace;
-  --font-family-sans: var(--font-sans);
-  --font-family-mono: var(--font-mono);
+  --font-sans: "Overpass Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  font-weight: 400;
-  line-height: 1.6;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 h1,
-p {
+h2,
+p,
+ol {
   margin: 0;
+  padding: 0;
 }
 
-.theme-root {
-  color: var(--color-text);
+ol {
+  list-style: none;
 }
 
-code,
-kbd,
-pre,
-samp {
-  font-family: var(--font-mono);
-}
-
-.hero h1 {
-  color: var(--color-text);
-  font-size: clamp(3rem, 5vw, 5.4rem);
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  line-height: 0.9;
-}
-
-.lede,
-.step-text {
-  font-size: 0.9688rem;
-  line-height: 1.68;
-}
-
-.lede {
-  color: var(--color-text-secondary, var(--color-muted));
-  max-width: 42rem;
-}
-
-.step-count {
-  color: var(--color-accent-muted);
-  font-family: var(--font-family-mono);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-.step-text {
-  color: var(--color-text-secondary, var(--color-text));
-}
-
-.diagram-error {
-  color: var(--color-danger);
-  font-size: 0.88rem;
-  line-height: 1.45;
+code {
+  font-family: inherit;
 }

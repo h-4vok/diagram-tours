@@ -238,7 +238,7 @@ describe("mermaid diagram helpers", () => {
         theme: "base",
         themeVariables: expect.objectContaining({
           background: "#101820",
-          fontFamily: "Geist, Inter, Segoe UI, system-ui, sans-serif",
+          fontFamily: '"Overpass Variable", "Segoe UI", system-ui, sans-serif',
           lineColor: "#324152",
           mainBkg: "#18212c",
           primaryTextColor: "#eef4ff",
@@ -251,8 +251,6 @@ describe("mermaid diagram helpers", () => {
     expect(container.querySelector('[data-node-id="api_gateway"]')).not.toBeNull();
     expect(container.querySelector('[data-node-label="API Gateway"]')).not.toBeNull();
     expect(container.querySelector('[data-connector-role="label"]')).not.toBeNull();
-    expect(container.querySelector("#diagram-tour-node-focus-gradient")).not.toBeNull();
-    expect(container.querySelector("#diagram-tour-node-hover-gradient")).not.toBeNull();
     expectSvgState(container, {
       height: "960",
       intrinsicHeight: "960",
@@ -289,9 +287,9 @@ describe("mermaid diagram helpers", () => {
     expect(hasArrow(edge)).toBe(true);
     expect(mermaidInitialize).toHaveBeenCalledWith(expect.objectContaining({
       themeVariables: expect.objectContaining({
-        archEdgeColor: "var(--color-node-base-stroke, #30363d)",
-        archEdgeArrowColor: "var(--color-node-base-stroke, #30363d)",
-        archGroupBorderColor: "var(--color-node-base-stroke, #30363d)"
+        archEdgeColor: "var(--color-node-base-stroke, #7f8884)",
+        archEdgeArrowColor: "var(--color-node-base-stroke, #7f8884)",
+        archGroupBorderColor: "var(--color-node-base-stroke, #7f8884)"
       })
     }));
 
@@ -834,7 +832,7 @@ describe("mermaid diagram helpers", () => {
     expect(container.querySelector('#diagram-tour-requirement-edge-4[data-node-id="relationship-a-x-verifies-b-2"]')).not.toBeNull();
   });
 
-  it("binds state diagram theme variables to the active light and dark theme", async () => {
+  it("binds state diagram theme variables to the theme tokens", async () => {
     const tour = await loadResolvedTour(resolve(process.cwd(), "test/fixtures/state/review-lifecycle.tour.yaml"));
 
     await renderMermaidDiagram({ container: document.createElement("div"), diagram: tour.diagram });
@@ -842,11 +840,11 @@ describe("mermaid diagram helpers", () => {
     expect(mermaidInitialize).toHaveBeenCalledWith(
       expect.objectContaining({
         themeVariables: expect.objectContaining({
-          compositeBackground: "var(--bg-surface, #161b22)",
-          stateBkg: "var(--color-node-base-fill, #1c2128)",
-          stateBorder: "var(--color-node-base-stroke, #30363d)",
-          stateLabelColor: "var(--color-node-base-text, #e6edf3)",
-          transitionColor: "var(--color-node-base-stroke, #30363d)"
+          compositeBackground: "var(--bg-surface, #ffffff)",
+          stateBkg: "var(--color-node-base-fill, #ffffff)",
+          stateBorder: "var(--color-node-base-stroke, #7f8884)",
+          stateLabelColor: "var(--color-node-base-text, #111111)",
+          transitionColor: "var(--color-node-base-stroke, #7f8884)"
         })
       })
     );
@@ -885,16 +883,16 @@ describe("mermaid diagram helpers", () => {
     expect(mermaidInitialize).toHaveBeenCalledWith(
       expect.objectContaining({
         themeVariables: expect.objectContaining({
-          lineColor: "#30363d",
-          primaryColor: "#1c2128",
-          primaryTextColor: "#e6edf3"
+          lineColor: "#7f8884",
+          primaryColor: "#ffffff",
+          primaryTextColor: "#111111"
         })
       })
     );
     expect(mermaidRender).toHaveBeenCalledWith(expect.any(String), diagram.source);
   });
 
-  it("binds sequence colors to live light and dark theme tokens", async () => {
+  it("binds sequence colors to the theme tokens", async () => {
     const container = document.createElement("div");
 
     await renderMermaidDiagram({ container, diagram: createSequenceDiagram() });
@@ -902,10 +900,10 @@ describe("mermaid diagram helpers", () => {
     expect(mermaidInitialize).toHaveBeenCalledWith(
       expect.objectContaining({
         themeVariables: expect.objectContaining({
-          actorTextColor: "var(--color-node-base-text, #e6edf3)",
-          noteBkgColor: "var(--bg-surface, #161b22)",
-          noteTextColor: "var(--text-primary, #e6edf3)",
-          signalTextColor: "var(--color-node-base-text, #e6edf3)"
+          actorTextColor: "var(--color-node-base-text, #111111)",
+          noteBkgColor: "var(--bg-surface, #ffffff)",
+          noteTextColor: "var(--text-primary, #111111)",
+          signalTextColor: "var(--color-node-base-text, #111111)"
         })
       })
     );
@@ -950,6 +948,22 @@ describe("mermaid diagram helpers", () => {
     expect(container.querySelector('[data-node-id="interaction-missing"]')).toBeNull();
     expect((container.querySelector(".participant-box") as SVGElement).style.fill).toBe("var(--color-node-base-fill)");
     expect(mermaidRender).toHaveBeenCalledWith(expect.any(String), diagram.source);
+  });
+
+  it("tags a ZenUML call that is drawn before an earlier return, and repeated labels in order", async () => {
+    mermaidRender.mockResolvedValueOnce({
+      svg: '<svg><g id="first"><text>ship()</text></g><g id="second"><text>ship()</text></g><g id="else"><text>release()</text></g><g id="return"><text>receipt</text></g></svg>'
+    });
+    const container = document.createElement("div");
+    await renderMermaidDiagram({ container, diagram: {
+      elements: [
+        { id: "ship", kind: "message", label: "ship()" }, { id: "receipt", kind: "message", label: "receipt" },
+        { id: "release", kind: "message", label: "release()" }, { id: "ship-2", kind: "message", label: "ship()" }
+      ], path: "./zenuml.mmd", source: "zenuml", type: "zenuml"
+    } });
+
+    expect(["#first", "#second", "#else", "#return"].map((selector) => readNodeId(container, selector)))
+      .toEqual(["ship", "ship-2", "release", "receipt"]);
   });
 
   it("renders and tags class diagram nodes", async () => {
@@ -1502,8 +1516,9 @@ describe("mermaid diagram helpers", () => {
     mermaidRender.mockResolvedValueOnce({
       svg: [
         '<svg width="100%" style="max-width: 960px;" viewBox="0 0 960 640">',
-        '<g class="nodes"><g class="node"><rect></rect></g><g class="node"><rect></rect></g></g>',
+        '<g class="nodes"><g class="node"><rect fill="#111"></rect></g><g class="node"><rect fill="#222"></rect></g></g>',
         '<g class="node-labels"><text>Checkout</text><text>Gateway</text></g>',
+        '<g class="links"><linearGradient><stop stop-color="#111"></stop><stop stop-color="#222"></stop></linearGradient></g>',
         "</svg>"
       ].join("")
     });
@@ -1525,12 +1540,21 @@ describe("mermaid diagram helpers", () => {
 
     expect(container.querySelector('.nodes .node[data-diagram-element-id="Checkout"]')).not.toBeNull();
     expect(container.querySelector('.node-labels text[data-diagram-element-id="Gateway"]')).not.toBeNull();
+    expect(container.querySelector(".links + .nodes + .node-labels")).not.toBeNull();
+    expect(Array.from(container.querySelectorAll("rect"), (bar) => bar.style.getPropertyValue("--series-color"))).toEqual([
+      "var(--chart-1)",
+      "var(--chart-2)"
+    ]);
+    expect(Array.from(container.querySelectorAll("stop"), (stop) => stop.style.getPropertyValue("stop-color"))).toEqual([
+      "var(--chart-1)",
+      "var(--chart-2)"
+    ]);
     expect(mermaidInitialize).toHaveBeenCalledWith(
       expect.objectContaining({
         sankey: {
           height: 860,
           useMaxWidth: false,
-          width: 1560
+          width: 1900
         }
       })
     );
@@ -1779,10 +1803,10 @@ describe("mermaid diagram helpers", () => {
     expect(mermaidInitialize).toHaveBeenCalledWith(
       expect.objectContaining({
         themeVariables: expect.objectContaining({
-          background: "#0e1116",
-          lineColor: "#30363d",
-          mainBkg: "#1c2128",
-          primaryTextColor: "#e6edf3"
+          background: "#eef0ef",
+          lineColor: "#7f8884",
+          mainBkg: "#ffffff",
+          primaryTextColor: "#111111"
         })
       })
     );
@@ -1809,28 +1833,147 @@ describe("mermaid diagram helpers", () => {
     });
   });
 
-  it("reuses existing svg defs and gradients when Mermaid already provides them", async () => {
-    mermaidRender.mockResolvedValueOnce({
-      svg: [
-        '<svg width="100%" style="max-width: 720px;" viewBox="0 0 720 480">',
-        "<defs>",
-        '<linearGradient id="diagram-tour-node-focus-gradient"></linearGradient>',
-        '<linearGradient id="diagram-tour-node-hover-gradient"></linearGradient>',
-        "</defs>",
-        '<g class="diagram_tour_node_api_gateway"></g>',
-        "</svg>"
-      ].join("")
-    });
+  it("keeps connector markers at their own size when a focused connector gets thicker", async () => {
+    const markers = '<defs><marker id="arrow" markerUnits="strokeWidth"></marker></defs></svg>';
+    const container = document.createElement("div");
 
+    mermaidRender.mockResolvedValueOnce({ svg: `<svg viewBox="0 0 720 480">${markers}` });
+    await renderMermaidDiagram({ container, diagram: resolvedPaymentFlowTour.diagram });
+    expect(container.querySelector("marker")?.getAttribute("markerUnits")).toBe("userSpaceOnUse");
+
+    mermaidRender.mockResolvedValueOnce({
+      svg: `<svg aria-roledescription="sequence" viewBox="0 0 720 480">${markers}`
+    });
+    await renderMermaidDiagram({ container, diagram: resolvedPaymentFlowTour.diagram });
+    expect(container.querySelector("marker")?.getAttribute("markerUnits")).toBe("strokeWidth");
+  });
+
+  it("waits for the diagram font, so Mermaid measures labels with it", async () => {
+    const load = vi.fn(() => Promise.resolve([]));
+
+    Object.defineProperty(document, "fonts", { configurable: true, value: { load } });
+
+    try {
+      await renderMermaidDiagram({ container: document.createElement("div"), diagram: resolvedPaymentFlowTour.diagram });
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+    }
+
+    expect(load).toHaveBeenCalledWith('800 16px "Overpass Variable"', resolvedPaymentFlowTour.diagram.source);
+    expect(load.mock.invocationCallOrder[0]).toBeLessThan(mermaidRender.mock.invocationCallOrder[0]);
+  });
+
+  it.each([
+    ["is blocked", () => Promise.reject(new Error("blocked"))],
+    ["never answers", () => new Promise(() => undefined)]
+  ])("renders the diagram with the system font when the font %s", async (_case, load) => {
+    vi.useFakeTimers();
+    Object.defineProperty(document, "fonts", { configurable: true, value: { load } });
+    const container = document.createElement("div");
+
+    try {
+      const rendering = renderMermaidDiagram({ container, diagram: resolvedPaymentFlowTour.diagram });
+
+      await vi.advanceTimersByTimeAsync(3000);
+      await rendering;
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+      vi.useRealTimers();
+    }
+
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+
+  it("finds flowchart nodes by their id when Mermaid drops the class name", async () => {
+    mermaidRender.mockResolvedValueOnce({
+      svg: '<svg viewBox="0 0 720 480"><g class="icon-shape" id="flowchart-api-2-7"></g><g class="icon-shape" id="flowchart-api-8"></g></svg>'
+    });
     const container = document.createElement("div");
 
     await renderMermaidDiagram({
       container,
-      diagram: resolvedPaymentFlowTour.diagram
+      diagram: {
+        elements: [{ id: "api", kind: "node", label: "API" }, { id: "gone", kind: "node", label: "Gone" }],
+        path: "./icons.mmd",
+        source: "flowchart LR\n  api@{ icon: \"fa:user\" }",
+        type: "flowchart"
+      }
     });
 
-    expect(container.querySelectorAll("#diagram-tour-node-focus-gradient")).toHaveLength(1);
-    expect(container.querySelectorAll("#diagram-tour-node-hover-gradient")).toHaveLength(1);
+    expect(readNodeId(container, "#flowchart-api-8")).toBe("api");
+    expect(readNodeId(container, "#flowchart-api-2-7")).toBeUndefined();
+  });
+
+  it("puts a plate behind sequence message labels, so a focused label stays readable", async () => {
+    await withLabelBounds(async () => {
+      mermaidRender.mockResolvedValueOnce({
+        svg: [
+          '<svg viewBox="0 0 960 640">',
+          '<line class="messageLine0"></line>',
+          '<text class="messageText">[request_sent] Send request</text>',
+          "</svg>"
+        ].join("")
+      });
+      const container = document.createElement("div");
+
+      await renderMermaidDiagram({ container, diagram: createSequenceDiagram() });
+
+      expect(container.querySelector(".label-plate + .messageText")).not.toBeNull();
+      expect(container.querySelector<SVGElement>(".label-plate")?.dataset).toMatchObject({
+        diagramElementAuxiliary: "true",
+        diagramElementId: "request_sent"
+      });
+    });
+  });
+
+  it("puts the plates of a two-line C4 label behind both lines", async () => {
+    await withLabelBounds(async () => {
+      mermaidRender.mockResolvedValueOnce({
+        svg: [
+          '<svg viewBox="0 0 960 640"><g>',
+          '<line marker-end="url(#arrow)"></line><text>Uses</text><text>[HTTPS]</text>',
+          "</g></svg>"
+        ].join("")
+      });
+      const container = document.createElement("div");
+
+      await renderMermaidDiagram({
+        container,
+        diagram: {
+          elements: [{
+            id: "relationship-user-to-shop",
+            kind: "relationship",
+            label: "User → Shop: Uses [HTTPS]",
+            renderOrder: 1,
+            renderTechnology: "HTTPS"
+          }],
+          path: "./context.mmd",
+          source: "C4Context",
+          type: "c4"
+        }
+      });
+
+      expect(Array.from(container.querySelectorAll("line ~ *"), ({ nodeName }) => nodeName)).toEqual([
+        "rect",
+        "rect",
+        "text",
+        "text"
+      ]);
+    });
+  });
+
+  it("centers the C4 kind label instead of squeezing it", async () => {
+    mermaidRender.mockResolvedValueOnce({
+      svg: '<svg viewBox="0 0 960 640"><text x="20" textLength="60">&lt;&lt;person&gt;&gt;</text></svg>'
+    });
+    const container = document.createElement("div");
+
+    await renderMermaidDiagram({
+      container,
+      diagram: { elements: [], path: "./context.mmd", source: "C4Context", type: "c4" }
+    });
+
+    expect(container.querySelector('text[x="50"][text-anchor="middle"]:not([textLength])')).not.toBeNull();
   });
 
   it("tolerates Mermaid output that does not contain an svg root", async () => {
@@ -2000,9 +2143,10 @@ describe("mermaid diagram helpers", () => {
     mermaidRender.mockResolvedValueOnce({
       svg: [
         '<svg width="100%" style="max-width: 960px;" viewBox="0 0 960 640">',
+        '<defs><marker id="arrow"><path></path></marker></defs>',
         '<g class="diagram_tour_node_decision"></g>',
         '<g class="diagram_tour_node_approved"></g>',
-        '<path class="flowchart-link" data-id="L_decision_approved_0"></path>',
+        '<path class="flowchart-link" data-id="L_decision_approved_0" marker-end="url(#arrow)"></path>',
         '<g class="edgeLabel" id="label-wrapper"><foreignObject><div data-id="L_decision_approved_0">Yes</div></foreignObject></g>',
         '<path class="flowchart-link" data-id="L_decision_review_0"></path>',
         "</svg>"
@@ -2020,6 +2164,7 @@ describe("mermaid diagram helpers", () => {
     expect(branch.getAttribute("data-diagram-element-kind")).toBe("transition");
     expect(branch.getAttribute("data-focus-state")).toBe("focused");
     expect(branch.getAttribute("data-connector-state")).toBe("active");
+    expect(container.querySelector('marker[data-focus-state="focused"][data-connector-state="active"]')).not.toBeNull();
     expect(branchLabel.getAttribute("data-diagram-element-id")).toBe("transition-decision-to-approved-yes");
     expect(branchLabel.getAttribute("data-focus-state")).toBe("focused");
     expect(branchLabel.getAttribute("data-connector-state")).toBe("active");
@@ -2724,6 +2869,35 @@ describe("mermaid diagram helpers", () => {
     expect(container.querySelector(".noteText")!.hasAttribute("data-focus-state")).toBe(false);
   });
 
+  it("marks the participants at both ends of a focused message", async () => {
+    mermaidRender.mockResolvedValueOnce({
+      svg: [
+        '<svg viewBox="0 0 960 640">',
+        '<rect class="actor-top" name="user"></rect><rect class="actor-top" name="api"></rect>',
+        '<rect class="actor-top" name="db"></rect>',
+        '<line class="actor-line" name="db" x1="500"></line>',
+        '<line class="actor-line" name="user" x1="100"></line><line class="actor-line" name="api" x1="300"></line>',
+        '<line class="messageLine0" x1="101" x2="296"></line>',
+        '<text class="messageText">[request_sent] Send request</text>',
+        "</svg>"
+      ].join("")
+    });
+    const container = document.createElement("div");
+    const diagram = createSequenceDiagram();
+
+    diagram.elements.push({ id: "db", kind: "participant", label: "Database" });
+    await renderMermaidDiagram({ container, diagram });
+    applyFocusState({ container, focusGroup: createFocusGroup(["request_sent"]) });
+
+    const readEndpoints = () =>
+      Array.from(container.querySelectorAll("rect[data-focus-endpoint]"), (element) => element.getAttribute("name"));
+
+    expect(readEndpoints()).toEqual(["user", "api"]);
+
+    applyFocusState({ container, focusGroup: createFocusGroup([]) });
+    expect(readEndpoints()).toEqual([]);
+  });
+
   it("uses explicit message ids to disambiguate duplicate labels and removes tags from split text", async () => {
     mermaidRender.mockResolvedValueOnce({
       svg: [
@@ -3306,6 +3480,18 @@ async function withFlowchartGeometryMocks(run: () => Promise<void>): Promise<voi
     await run();
   } finally {
     restoreFlowchartGeometryMocks(svgGraphicsPrototype, original);
+  }
+}
+
+async function withLabelBounds(run: () => Promise<void>): Promise<void> {
+  const svgPrototype = SVGElement.prototype as SVGElement & { getBBox?: () => SVGRect };
+
+  svgPrototype.getBBox = () => ({ height: 16, width: 80, x: 10, y: 20 }) as SVGRect;
+
+  try {
+    await run();
+  } finally {
+    Reflect.deleteProperty(svgPrototype, "getBBox");
   }
 }
 

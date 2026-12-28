@@ -1,0 +1,181 @@
+.camera-control-panel {
+  border-top: 3px solid var(--ink);
+  flex: none;
+}
+
+.minimap-shell {
+  display: grid;
+  height: 9.5rem;
+  padding-bottom: 4px;
+  place-items: end center;
+  position: relative;
+}
+
+.minimap-shell__label {
+  font-size: 0.875rem;
+  font-weight: 800;
+  left: 1.5rem;
+  position: absolute;
+  top: 0.4rem;
+}
+
+.minimap-surface {
+  background: var(--paper);
+  box-shadow: 0 0 0 1.5px var(--rule-strong);
+  cursor: crosshair;
+  overflow: hidden;
+  position: relative;
+}
+
+.minimap-node-marker,
+.minimap-focus-marker,
+.minimap-edge-marker,
+.minimap-viewport-rect {
+  position: absolute;
+}
+
+.minimap-node-marker {
+  background: var(--rule-strong);
+}
+
+.minimap-edge-marker {
+  background: var(--color-node-dim-stroke);
+  height: 1px;
+  transform-origin: left center;
+}
+
+.minimap-edge-marker--focused {
+  background: var(--ink);
+  height: 2.5px;
+}
+
+.minimap-focus-marker {
+  background: var(--sign);
+  min-height: 4px;
+  min-width: 4px;
+  outline: 1.5px solid var(--ink);
+}
+
+.minimap-viewport-rect {
+  border: 2px solid var(--ink);
+  cursor: grab;
+}
+
+.minimap-viewport-rect:active {
+  cursor: grabbing;
+}
+
+.minimap-viewport-rect:focus-visible {
+  outline-offset: -5px;
+}
+
+.viewport-toolbar {
+  border-top: 2px solid var(--ink);
+  display: flex;
+  font-weight: 700;
+  height: 3.25rem;
+}
+
+.viewport-toolbar__actions {
+  display: contents;
+}
+
+.viewport-toolbar__value,
+.viewport-toolbar__button {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+}
+
+.viewport-toolbar__value {
+  background: var(--paper);
+  font-size: 0.875rem;
+  padding-top: 2px;
+}
+
+.viewport-toolbar__button {
+  gap: 0.4rem;
+}
+
+.viewport-toolbar__button + .viewport-toolbar__button,
+.viewport-toolbar__actions + .viewport-toolbar__button {
+  border-left: 2px solid var(--ink);
+}
+
+.viewport-toolbar__button .icon {
+  font-size: 1.375rem;
+}
+
+.viewport-toolbar__button:hover {
+  background: var(--sign);
+}
+
+.viewport-toolbar__button:focus-visible {
+  outline-offset: -4px;
+}
+
+.viewport-toolbar__button:disabled {
+  background: none;
+  color: #6b726f;
+  cursor: default;
+}
+
+/* Column hidden: the same controls stack in the black rail, so they still cover nothing. */
+.tour-column--collapsed .camera-control-panel {
+  border-top: 0;
+  margin-top: auto;
+}
+
+.tour-column--collapsed .viewport-toolbar {
+  border: solid #5a5a5a;
+  border-width: 1px 0;
+  color: #fff;
+  flex-direction: column;
+  font-size: 0.875rem;
+  height: auto;
+  margin-bottom: 1.25rem;
+}
+
+.tour-column--collapsed :is(.viewport-toolbar__value, .viewport-toolbar__button) {
+  flex: none;
+  height: 2.75rem;
+}
+
+.tour-column--collapsed .viewport-toolbar__value {
+  background: #2b2b2b;
+  height: 2rem;
+}
+
+.tour-column--collapsed .viewport-toolbar__button {
+  border: 0;
+  flex-direction: column;
+  gap: 0;
+}
+
+.tour-column--collapsed .viewport-toolbar__button + .viewport-toolbar__button,
+.tour-column--collapsed .viewport-toolbar__actions + .viewport-toolbar__button {
+  border-top: 1px solid #5a5a5a;
+}
+
+.tour-column--collapsed .viewport-toolbar__button[data-testid="zoom-fit-button"] {
+  height: 3.5rem;
+}
+
+.tour-column--collapsed .viewport-toolbar__button:hover {
+  background: var(--sign);
+  color: var(--ink);
+}
+
+.tour-column--collapsed .viewport-toolbar__button:disabled {
+  background: none;
+  color: #9a9a9a;
+}
+
+/* Short windows, such as 200% zoom or a phone on its side: the step text needs the room more than the map. */
+@media (height < 640px) {
+  .minimap-shell,
+  .tour-column--collapsed .viewport-toolbar {
+    display: none;
+  }
+}

@@ -1,15 +1,16 @@
-C4Deployment
-title Shop platform deployment
-Person(visitor, "Shopper", "Uses the storefront")
-System(shop, "Shop platform", "Online sales")
-System_Ext(payments, "Payment provider", "External service")
-SystemDb_Ext(records, "Order records", "PostgreSQL")
-Enterprise_Boundary(company, "Acme") {
-  Deployment_Node(cloud, "Cloud region", "Cloud provider", "UK region") {
-  Container(storefront, "Storefront", "Svelte", "Customer experience")
-    Component(checkout, "Checkout", "TypeScript", "Order workflow")
-  }
+C4Container
+title Parcel tracking platform
+Person(recipient, "Recipient", "Waiting for a parcel")
+System_Boundary(tracking, "Parcel tracking") {
+  Container(site, "Tracking page", "Web app", "One link per parcel")
+  ContainerDb(events, "Parcel history", "PostgreSQL", "Every scan, in order")
+  Container(collector, "Scan collector", "Service", "Cleans carrier data")
 }
-Rel(visitor, shop, "Browses and buys", "HTTPS")
-Rel(shop, payments, "Authorizes payment", "HTTPS")
-Rel(shop, records, "Stores orders", "SQL")
+System_Ext(carriers, "Carriers", "Eleven delivery firms")
+System_Ext(texts, "Text message provider", "Delivery alerts")
+Rel(recipient, site, "Checks status")
+Rel(site, events, "Reads")
+Rel(collector, events, "Appends scans")
+Rel(carriers, collector, "Send scans")
+Rel(collector, texts, "Requests alerts")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

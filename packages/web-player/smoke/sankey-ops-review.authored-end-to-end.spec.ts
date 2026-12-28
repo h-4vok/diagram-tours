@@ -27,13 +27,6 @@ test("authored sankey tour stays usable end to end", async ({ page }) => {
     await expect(
       page.locator('[data-testid="diagram-container"] .nodes .node[data-node-id="Recruiter Screen"]')
     ).toHaveAttribute("data-focus-state", "focused");
-
-    const themeRoot = page.getByTestId("theme-root");
-    const beforeToggle = await themeRoot.getAttribute("data-theme");
-
-    await page.getByTestId("theme-toggle").click();
-    await expect(themeRoot).toHaveAttribute("data-theme", beforeToggle === "dark" ? "light" : "dark");
-    await expect(page.getByTestId("step-text-container")).toBeVisible();
   } finally {
     await server.stop();
   }

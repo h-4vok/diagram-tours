@@ -1,9 +1,53 @@
-import type { ResolvedDiagramTour } from "@diagram-tour/core";
+import type { ResolvedDiagramTour, ResolvedTourStep } from "@diagram-tour/core";
 
 export interface NodeStepChoice {
   preview: string;
   stepIndex: number;
   stepNumber: number;
+}
+
+export interface StepTextSegment {
+  content: string;
+  kind: "code" | "label" | "text";
+}
+
+const LINE_BREAK_PATTERN = /<br\s*\/?>/giu;
+
+export function createStepLabel(step: ResolvedTourStep): string {
+  const label = step.focus.map((element) => element.label.replace(LINE_BREAK_PATTERN, " ")).join(", ");
+
+  return label.length > 0 ? label : "Full diagram";
+}
+
+export function createStepTextSegments(step: ResolvedTourStep): StepTextSegment[] {
+  const labels = step.focus.map((element) => element.label).filter((label) => label.trim().length > 0);
+
+  return step.text
+    .replace(LINE_BREAK_PATTERN, "\n")
+    .trim()
+    .split(createStepTextPattern(labels))
+    .filter((content) => content.length > 0)
+    .map((content) => createStepTextSegment(content, labels));
+}
+
+function createStepTextPattern(labels: string[]): RegExp {
+  const labelPatterns = [...labels]
+    .sort((left, right) => right.length - left.length)
+    .map((label) => `(?<![\\p{L}\\p{N}])${escapePattern(label)}(?![\\p{L}\\p{N}])`);
+
+  return new RegExp(`(${["`[^`]+`", ...labelPatterns].join("|")})`, "u");
+}
+
+function escapePattern(value: string): string {
+  return value.replace(/[\\^$.*+?()[\]{}|/]/gu, "\\$&");
+}
+
+function createStepTextSegment(content: string, labels: string[]): StepTextSegment {
+  if (/^`[^`]+`$/u.test(content)) {
+    return { content: content.slice(1, -1), kind: "code" };
+  }
+
+  return { content, kind: labels.includes(content) ? "label" : "text" };
 }
 
 export function createDiagramElementStepIndex(tour: ResolvedDiagramTour): Record<string, number[]> {

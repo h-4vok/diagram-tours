@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { afterNavigateMock, gotoMock, pageState, resetNavigationMocks, setPageUrl } = vi.hoisted(() => {
@@ -55,7 +56,6 @@ describe("+layout.svelte", () => {
     gotoMock.mockClear();
     resetNavigationMocks();
     window.localStorage.clear();
-    document.documentElement.removeAttribute("data-theme");
     setPageUrl("https://example.test/payment-flow");
     Object.assign(navigator, {
       clipboard: {
@@ -81,7 +81,7 @@ describe("+layout.svelte", () => {
     expect(screen.queryByTestId("browse-panel")).toBeNull();
   });
 
-  it("opens a centered command palette from the search hint and keeps theme toggle available", async () => {
+  it("opens the command palette from the search hint", async () => {
     render(Layout, {
       data: {
         collection: nestedTourCollection,
@@ -101,12 +101,29 @@ describe("+layout.svelte", () => {
     expect(screen.getByTestId("browse-recent-row")).toBeDefined();
     expect(screen.getByText("All Diagrams")).toBeDefined();
     expect(screen.queryByTestId("browse-folder-row")).toBeNull();
-    expect(screen.getByTestId("theme-toggle").textContent).toContain("Light mode");
+  });
 
-    await fireEvent.click(screen.getByTestId("theme-toggle"));
+  it("keeps the palette open when a step navigation settles in a static build", async () => {
+    vi.stubGlobal("__DIAGRAM_TOUR_DATA__", {});
+    window.location.hash = "#/payment-flow?step=2";
+    setPageUrl("file:///dist/index.html#/payment-flow?step=2");
 
-    expect(screen.getByTestId("theme-root").getAttribute("data-theme")).toBe("light");
-    expect(window.localStorage.getItem("diagram-tour-theme")).toBe("light");
+    try {
+      render(Layout, {
+        data: {
+          collection: nestedTourCollection,
+          sourceTarget: directorySourceTarget
+        }
+      });
+      await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+      setPageUrl("file:///dist/index.html#/payment-flow?step=2");
+      await tick();
+
+      expect(screen.getByTestId("browse-panel")).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+      window.location.hash = "";
+    }
   });
 
   it("shows favorites and recents as separate sections above all diagrams", async () => {
@@ -143,7 +160,7 @@ describe("+layout.svelte", () => {
     });
 
     expect(screen.getByText("Payments Platform Overview")).toBeDefined();
-    expect(screen.queryByText("Payment Flow")).toBeNull();
+    expect(within(screen.getByTestId("browse-panel")).queryByText("Payment Flow")).toBeNull();
 
     await fireEvent.input(screen.getByTestId("browse-search-input"), {
       currentTarget: { value: "missing" },
@@ -362,7 +379,6 @@ describe("+layout.svelte", () => {
     expect((await screen.findByTestId("diagnostics-summary")).textContent).toContain(
       "2 issues across 1 source file in current workspace."
     );
-    expect(screen.getByTestId("diagnostics-panel-count").textContent).toBe("2");
 
     const diagnosticsGroup = await screen.findByTestId("diagnostics-group");
     const diagnosticsItems = await screen.findAllByTestId("diagnostics-item");
@@ -385,8 +401,8 @@ describe("+layout.svelte", () => {
     expect(screen.getByTestId("diagnostics-count").textContent).toBe("0");
     await fireEvent.click(screen.getByTestId("diagnostics-trigger"));
 
-    expect(await screen.findByTestId("diagnostics-empty-state")).toBeDefined();
-    expect(screen.getByText("All clear")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "All clear" })).toBeDefined();
+    expect(screen.queryByTestId("diagnostics-group")).toBeNull();
   });
 });
 

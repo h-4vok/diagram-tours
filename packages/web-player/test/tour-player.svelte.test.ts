@@ -119,26 +119,44 @@ describe("tour-player.svelte", () => {
     );
   });
 
-  it("renders the step card as an overlay inside the diagram shell", async () => {
-    const { container } = render(TourPlayer, {
+  it("docks the tour column beside the diagram, so nothing covers it", async () => {
+    render(TourPlayer, {
       initialStepIndex: 0,
       selectedSlug: "payment-flow",
       tour: resolvedPaymentFlowTour,
     });
 
-    await screen.findByTestId("step-text");
+    const column = await screen.findByTestId("tour-column");
 
-    const stepPanel = container.querySelector('[data-testid="step-overlay"]');
-    const diagramShell = container.querySelector(
-      '[data-testid="diagram-shell"]',
-    );
-
-    expect(stepPanel).not.toBeNull();
-    expect(diagramShell).not.toBeNull();
-    expect(diagramShell?.contains(stepPanel as Node)).toBe(true);
+    expect(column.contains(screen.getByTestId("step-text"))).toBe(true);
+    expect(column.contains(screen.getByTestId("minimap-shell"))).toBe(true);
+    expect(screen.getByTestId("diagram-shell").contains(column)).toBe(false);
   });
 
-  it("renders inline code references inside the teleprompter text", async () => {
+  it("lists every step as a stop and moves the sign when a stop is clicked", async () => {
+    render(TourPlayer, {
+      initialStepIndex: 0,
+      selectedSlug: "payment-flow",
+      tour: resolvedPaymentFlowTour,
+    });
+
+    await screen.findByTestId("tour-column");
+    expect(readStopStates()).toEqual(["current", "next", "next", "next"]);
+
+    await fireEvent.click(screen.getAllByTestId("timeline-step-button")[1]);
+
+    await waitFor(() => {
+      expect(gotoMock).toHaveBeenLastCalledWith("/payment-flow?step=3", {
+        invalidateAll: false,
+        keepFocus: true,
+        noScroll: true,
+      });
+      expect(readStopStates()).toEqual(["past", "past", "current", "next"]);
+      expect(document.activeElement).toBe(screen.getByTestId("step-text-container"));
+    });
+  });
+
+  it("renders inline code references and focus labels inside the step text", async () => {
     render(TourPlayer, {
       initialStepIndex: 0,
       selectedSlug: "payment-flow",
@@ -147,19 +165,20 @@ describe("tour-player.svelte", () => {
         steps: [
           {
             ...resolvedPaymentFlowTour.steps[0],
-            text: "Focus `API Gateway` before continuing."
+            text: "Focus API Gateway with `GET /pay` before continuing."
           },
           ...resolvedPaymentFlowTour.steps.slice(1)
         ]
       }
     });
 
-    expect(await screen.findByText("API Gateway", { selector: "code" })).toBeDefined();
-    expect(screen.getAllByTestId("timeline-step-button")).toHaveLength(4);
+    expect(await screen.findByText("GET /pay", { selector: "code" })).toBeDefined();
+    expect(screen.getByText("API Gateway", { selector: "strong" })).toBeDefined();
+    expect(screen.getAllByTestId("timeline-step-button")).toHaveLength(3);
   });
 
-  it("renders the minimap on desktop, shows focused nodes, and groups controls in a camera cluster", async () => {
-    const { container } = render(TourPlayer, {
+  it("renders the minimap on desktop and shows the focused nodes", async () => {
+    render(TourPlayer, {
       initialStepIndex: 0,
       selectedSlug: "payment-flow",
       tour: resolvedPaymentFlowTour,
@@ -172,25 +191,6 @@ describe("tour-player.svelte", () => {
       expect(screen.getAllByTestId("minimap-node-marker")).toHaveLength(6);
       expect(screen.getAllByTestId("minimap-focus-marker")).toHaveLength(1);
     });
-
-    const cameraCluster = container.querySelector(
-      '[data-testid="camera-control-cluster"]',
-    );
-
-    expect(cameraCluster).not.toBeNull();
-    expect((cameraCluster as HTMLElement).firstElementChild).toBe(
-      screen.getByTestId("camera-control-panel"),
-    );
-    expect(screen.getByTestId("camera-control-panel").firstElementChild).toBe(
-      screen.getByTestId("minimap-shell"),
-    );
-    expect(screen.getByTestId("camera-control-panel").lastElementChild).toBe(
-      screen.getByTestId("viewport-toolbar"),
-    );
-    expect(screen.getByTestId("zoom-one-hundred-button")).toBeDefined();
-    expect(
-      container.querySelector('[data-testid="step-overlay"]'),
-    ).not.toBeNull();
   });
 
   it("clicking the minimap surface recenters the diagram viewport", async () => {
@@ -234,33 +234,31 @@ describe("tour-player.svelte", () => {
     expect(screen.queryByTestId("minimap-shell")).toBeNull();
   });
 
-  it("restores the persisted hidden minimap state and can be reopened from the dock", async () => {
-    window.localStorage.setItem("diagram-tour:minimap-collapsed", "true");
-
+  it("collapses the column, keeps the navigation, and restores it", async () => {
     render(TourPlayer, {
       initialStepIndex: 0,
       selectedSlug: "payment-flow",
       tour: resolvedPaymentFlowTour,
     });
 
-    await screen.findByTestId("step-text");
-    expect(screen.queryByTestId("camera-control-panel")).toBeNull();
-    expect(screen.getByTestId("floating-panel-dock")).toBeDefined();
-    expect(screen.getByTestId("restore-minimap-button")).toBeDefined();
+    await fireEvent.click(await screen.findByRole("button", { name: "Hide tour steps" }));
 
-    await fireEvent.click(screen.getByTestId("restore-minimap-button"));
+    expect(screen.queryByTestId("step-timeline")).toBeNull();
+    expect(screen.queryByTestId("minimap-shell")).toBeNull();
+    expect(screen.getByTestId("next-button")).toBeDefined();
+    expect(window.localStorage.getItem("diagram-tour:column-collapsed")).toBe("true");
+
+    await fireEvent.click(screen.getByRole("button", { name: "Show tour steps" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("camera-control-panel")).toBeDefined();
+      expect(screen.getByTestId("step-timeline")).toBeDefined();
       expect(screen.getByTestId("minimap-surface")).toBeDefined();
     });
-    expect(window.localStorage.getItem("diagram-tour:minimap-collapsed")).toBe(
-      "false",
-    );
+    expect(window.localStorage.getItem("diagram-tour:column-collapsed")).toBe("false");
   });
 
-  it("restores the persisted hidden teleprompter state and can be reopened from the dock", async () => {
-    window.localStorage.setItem("diagram-tour:teleprompter-hidden", "true");
+  it("restores the persisted collapsed column", async () => {
+    window.localStorage.setItem("diagram-tour:column-collapsed", "true");
 
     render(TourPlayer, {
       initialStepIndex: 0,
@@ -268,88 +266,8 @@ describe("tour-player.svelte", () => {
       tour: resolvedPaymentFlowTour,
     });
 
-    await screen.findByTestId("camera-control-panel");
-    expect(screen.queryByTestId("teleprompter")).toBeNull();
-    expect(screen.getByTestId("floating-panel-dock")).toBeDefined();
-    expect(screen.getByTestId("restore-teleprompter-button")).toBeDefined();
-
-    await fireEvent.click(screen.getByTestId("restore-teleprompter-button"));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("teleprompter")).toBeDefined();
-    });
-    expect(window.localStorage.getItem("diagram-tour:teleprompter-hidden")).toBe(
-      "false",
-    );
-  });
-
-  it("hides the minimap panel and lets the teleprompter take that space", async () => {
-    render(TourPlayer, {
-      initialStepIndex: 0,
-      selectedSlug: "payment-flow",
-      tour: resolvedPaymentFlowTour,
-    });
-
-    const teleprompter = await screen.findByTestId("teleprompter");
-    const initialStyle = teleprompter.getAttribute("style") ?? "";
-
-    expect(screen.getByTestId("camera-control-panel")).toBeDefined();
-    expect(initialStyle).toContain("15.5rem");
-
-    await fireEvent.click(screen.getByTestId("minimap-toggle"));
-
-    await waitFor(() => {
-      expect(screen.queryByTestId("camera-control-panel")).toBeNull();
-      expect(screen.getByTestId("restore-minimap-button")).toBeDefined();
-      expect(screen.getByTestId("teleprompter").getAttribute("style")).toContain("right: 24px");
-      expect(screen.getByTestId("floating-panel-dock").getAttribute("style")).toContain(
-        "var(--floating-panel-height)",
-      );
-    });
-  });
-
-  it("can hide and restore the teleprompter from the dock", async () => {
-    render(TourPlayer, {
-      initialStepIndex: 0,
-      selectedSlug: "payment-flow",
-      tour: resolvedPaymentFlowTour,
-    });
-
-    expect(await screen.findByTestId("teleprompter")).toBeDefined();
-
-    await fireEvent.click(screen.getByTestId("teleprompter-toggle"));
-
-    await waitFor(() => {
-      expect(screen.queryByTestId("teleprompter")).toBeNull();
-      expect(screen.getByTestId("restore-teleprompter-button")).toBeDefined();
-    });
-
-    expect(window.localStorage.getItem("diagram-tour:teleprompter-hidden")).toBe(
-      "true",
-    );
-
-    await fireEvent.click(screen.getByTestId("restore-teleprompter-button"));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("teleprompter")).toBeDefined();
-    });
-    expect(window.localStorage.getItem("diagram-tour:teleprompter-hidden")).toBe(
-      "false",
-    );
-  });
-
-  it("uses underscore minimize affordances for both panels", async () => {
-    render(TourPlayer, {
-      initialStepIndex: 0,
-      selectedSlug: "payment-flow",
-      tour: resolvedPaymentFlowTour,
-    });
-
-    expect(await screen.findByTestId("teleprompter-toggle")).toBeDefined();
-    expect(screen.getByTestId("minimap-toggle").textContent?.trim()).toContain("_");
-    expect(screen.getByTestId("teleprompter-toggle").getAttribute("title")).toBe(
-      "Hide teleprompter",
-    );
+    expect(await screen.findByRole("button", { name: "Show tour steps" })).toBeDefined();
+    expect(screen.queryByTestId("step-timeline")).toBeNull();
   });
 
   it("zooms the rendered svg, keeps the visible percentage separate, and enables the explicit 100 percent reset", async () => {
@@ -366,14 +284,6 @@ describe("tour-player.svelte", () => {
     expect(svg?.getAttribute("width")).toBe("960");
     expect(screen.getByTestId("zoom-value").textContent).toContain(
       "100%",
-    );
-    expect(
-      Array.from(screen.getByTestId("viewport-toolbar").children).map(
-        (element) => element.getAttribute("data-testid") ?? element.textContent?.trim(),
-      ),
-    ).toEqual(["zoom-primary-controls", "zoom-value", "zoom-one-hundred-button"]);
-    expect(screen.getByTestId("zoom-primary-controls").textContent?.replace(/\s+/gu, "")).toBe(
-      "-Fit+",
     );
     expect(
       (screen.getByTestId("zoom-one-hundred-button") as HTMLButtonElement)
@@ -423,8 +333,8 @@ describe("tour-player.svelte", () => {
     await fireEvent.click(screen.getByTestId("zoom-fit-button"));
 
     await waitFor(() => {
-      expect(svg?.getAttribute("width")).toBe("720");
-      expect(svg?.getAttribute("height")).toBe("480");
+      expect(svg?.getAttribute("width")).toBe("715.64");
+      expect(svg?.getAttribute("height")).toBe("477.09");
       expect(screen.getByTestId("zoom-value").textContent).toContain(
         "75%",
       );
@@ -443,8 +353,8 @@ describe("tour-player.svelte", () => {
     await fireEvent.click(screen.getByTestId("zoom-fit-button"));
 
     await waitFor(() => {
-      expect(svg?.getAttribute("width")).toBe("720");
-      expect(svg?.getAttribute("height")).toBe("480");
+      expect(svg?.getAttribute("width")).toBe("715.64");
+      expect(svg?.getAttribute("height")).toBe("477.09");
       expect(diagramContainer.scrollLeft).toBe(fittedScrollLeft);
       expect(diagramContainer.scrollTop).toBe(fittedScrollTop);
     });
@@ -472,7 +382,7 @@ describe("tour-player.svelte", () => {
     });
   });
 
-  it("navigates between teleprompter steps and updates the URL", async () => {
+  it("navigates between steps and updates the URL", async () => {
     render(TourPlayer, {
       initialStepIndex: 0,
       selectedSlug: "payment-flow",
@@ -792,9 +702,7 @@ describe("tour-player.svelte", () => {
 
     const stepText = await screen.findByTestId("step-text");
 
-    expect(stepText.innerHTML).toContain("<br>");
-    expect(stepText.textContent).toContain("Line one");
-    expect(stepText.textContent).toContain("Line two");
+    expect(stepText.textContent).toContain("Line one\nLine two");
     expect(stepText.textContent).not.toContain("<br");
   });
 });
@@ -923,6 +831,12 @@ function setFocusStateForTest(input: {
   }
 
   input.element.dataset.focusState = input.isFocused ? "focused" : "dimmed";
+}
+
+function readStopStates(): (string | undefined)[] {
+  return screen
+    .getAllByTestId("timeline-step")
+    .map((stop) => /route__stop--(\w+)/u.exec(stop.className)?.[1]);
 }
 
 function readButtonState(testId: string): boolean {

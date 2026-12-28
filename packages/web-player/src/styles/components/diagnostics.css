@@ -1,0 +1,84 @@
+.diagnostics-panel {
+  background: #fff;
+  border-left: 4px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  inset: 0 0 0 auto;
+  max-width: 100%;
+  position: absolute;
+  width: 35rem;
+  z-index: 50;
+}
+
+.diagnostics-panel__header {
+  border-bottom: 3px solid var(--ink);
+  padding: 1.75rem 1.5rem 1rem;
+}
+
+.diagnostics-panel__title {
+  font-size: 1.6875rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.diagnostics-panel__copy {
+  color: var(--text-secondary);
+  padding-top: 0.4rem;
+}
+
+.diagnostics-list {
+  overflow-y: auto;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.diagnostics-group__summary {
+  align-items: start;
+  background: #fff;
+  border-bottom: 2px solid var(--ink);
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 1.25rem 0 0.6rem;
+  position: sticky;
+  top: 0;
+}
+
+.diagnostics-group__path {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-item {
+  border-bottom: 1px solid var(--rule);
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 0 0.8rem;
+}
+
+.diagnostics-item__error {
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-item__detail,
+.diagnostics-item__path {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-item__code {
+  background: var(--sign);
+  color: var(--ink);
+  font-weight: 700;
+  justify-self: start;
+  padding: 0.2rem 0.45rem 0.05rem;
+}
+
+@media (width < 720px) {
+  .diagnostics-panel {
+    border-left: 0;
+    width: 100%;
+  }
+}

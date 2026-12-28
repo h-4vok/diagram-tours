@@ -1,0 +1,6 @@
+version: 1
+title: Author colors in entities
+diagram: ./author-colors-er.mmd
+steps:
+  - focus: []
+    text: At rest.

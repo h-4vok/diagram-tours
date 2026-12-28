@@ -8,14 +8,14 @@ import { resolveSmokeServerPort } from "./smoke-port";
 
 const STRATEGIES = [
   {
-    path: "./examples/architecture/cloud-deployment.tour.yaml",
+    path: "./packages/web-player/test/fixtures/architecture/cloud-deployment.tour.yaml",
     name: "architecture-beta",
     stepKeys: ["group-cloud", "group-region", "group-vpc", "service-api", "service-database_primary", "service-database_replica", "connection-1", "connection-5"],
     previousKey: "connection-1",
     focuses: [["group", "group-cloud", 0], ["service", "service-api", 3], ["connection", "connection-5", 7]]
   },
   {
-    path: "./examples/flowchart/cloud-deployment.tour.yaml",
+    path: "./packages/web-player/test/fixtures/flowchart/cloud-deployment.tour.yaml",
     name: "flowchart",
     stepKeys: ["group-cloud", "group-region", "group-network", "group-subnet", "api", "transition-gateway-to-api-routes-requests", "transition-primary-to-replica-unlabeled"],
     previousKey: "transition-gateway-to-api-routes-requests",
@@ -30,7 +30,7 @@ const FLOWCHART_NATIVE_PATH_IDS = {
   "transition-primary-to-replica-unlabeled": "L_primary_replica_0"
 } as const;
 
-test("cloud deployment tours resolve real targets, styles, arrows, and both themes", async ({ page }, testInfo) => {
+test("cloud deployment tours resolve real targets, styles, and arrows", async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   page.setDefaultTimeout(10_000);
   page.setDefaultNavigationTimeout(15_000);
@@ -38,22 +38,13 @@ test("cloud deployment tours resolve real targets, styles, arrows, and both them
   const artifactPath = resolve(process.cwd(), "../../.loopard/artifacts/issue-78");
   const measurements: Array<Record<string, unknown>> = [];
   await mkdir(artifactPath, { recursive: true });
-  await page.addInitScript(() => {
-    if (localStorage.getItem("diagram-tour-theme") === null) { localStorage.setItem("diagram-tour-theme", "dark"); }
-  });
-
   for (const strategy of STRATEGIES) {
     const port = await resolveSmokeServerPort({ worktreePath: `${process.cwd()}-${testInfo.workerIndex}-${strategy.name}` });
     const server = await startDevServer({ args: [strategy.path], port });
     try {
       await page.goto(server.baseUrl);
       await assertRenderedTargets(page, strategy.name);
-      await captureTheme(page, { artifactPath, measurements, strategy, theme: "dark" });
-      await page.getByTestId("theme-toggle").click();
-      await page.reload();
-      await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", "light");
-      await rewindTour({ page, steps: strategy.stepKeys.length });
-      await captureTheme(page, { artifactPath, measurements, strategy, theme: "light" });
+      await captureFoci(page, { artifactPath, measurements, strategy });
     } finally {
       await server.stop();
     }
@@ -117,14 +108,13 @@ function readMarkerGeometry(path: Element, side: "start" | "end"): string {
   return document.getElementById(marker)!.querySelector("path")!.getAttribute("d")!;
 }
 
-async function captureTheme(page: Page, input: {
-  artifactPath: string; measurements: Array<Record<string, unknown>>; strategy: (typeof STRATEGIES)[number]; theme: string;
+async function captureFoci(page: Page, input: {
+  artifactPath: string; measurements: Array<Record<string, unknown>>; strategy: (typeof STRATEGIES)[number];
 }): Promise<void> {
-  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-theme", input.theme);
   let currentStep = 0;
   for (const [semantic, key, step] of input.strategy.focuses) {
     currentStep = await advanceToStep({ page, currentStep, destination: step, stepKeys: input.strategy.stepKeys });
-    await test.step(`${input.strategy.name} ${input.theme}: ${semantic} ${key}`, () => captureFocus(page, { ...input, semantic, key }));
+    await test.step(`${input.strategy.name}: ${semantic} ${key}`, () => captureFocus(page, { ...input, semantic, key }));
   }
   const finalKey = input.strategy.focuses[input.strategy.focuses.length - 1]![1];
   await page.getByTestId("previous-button").click();
@@ -143,24 +133,15 @@ async function advanceToStep(input: { page: Page; currentStep: number; destinati
   return input.currentStep;
 }
 
-async function rewindTour(input: { page: Page; steps: number }): Promise<void> {
-  for (let index = 0; index < input.steps; index += 1) {
-    const previous = input.page.getByTestId("previous-button");
-    if (await previous.isDisabled()) { return; }
-    await previous.click();
-  }
-}
-
 async function captureFocus(page: Page, input: {
   artifactPath: string; key: string; measurements: Array<Record<string, unknown>>;
-  semantic: string; strategy: (typeof STRATEGIES)[number]; theme: string;
+  semantic: string; strategy: (typeof STRATEGIES)[number];
 }): Promise<void> {
   const target = page.locator(`[data-testid="diagram-container"] [data-node-id="${input.key}"]`).first();
   await test.step(`wait for focused target ${input.key}`, async () => {
     await expect(target).toHaveAttribute("data-focus-state", "focused", { timeout: 8_000 });
   }, { timeout: 9_000 });
   await assertFocusedArrows(page, target, input.key);
-  await page.getByTestId("teleprompter-toggle").click();
   await test.step(`adjust camera for ${input.key}`, async () => {
     await page.getByRole("button", { name: "Fit diagram to view" }).click();
     if (input.semantic === "group") { await zoomOutForGroup(page); }
@@ -171,12 +152,12 @@ async function captureFocus(page: Page, input: {
   }, { timeout: 2_000 });
   const snapshot = await target.evaluate(readFocusSnapshot, { key: input.key });
   const measurement = await measureFlowchartConnection({
-    page, target, input, measurement: measureFocus(snapshot, { key: input.key, semantic: input.semantic, theme: input.theme })
+    page, target, input, measurement: measureFocus(snapshot, { key: input.key, semantic: input.semantic })
   });
   input.measurements.push(measurement);
   await writeFile(resolve(input.artifactPath, "cloud-deployment-computed-styles.json"), JSON.stringify(input.measurements, null, 2));
-  await test.step(`capture ${input.strategy.name} ${input.semantic} screenshot (${input.theme})`, async () => {
-    await page.screenshot({ path: resolve(input.artifactPath, `${input.strategy.name}-${input.semantic}-${input.theme}.png`), fullPage: true, timeout: 10_000 });
+  await test.step(`capture ${input.strategy.name} ${input.semantic} screenshot`, async () => {
+    await page.screenshot({ path: resolve(input.artifactPath, `${input.strategy.name}-${input.semantic}.png`), fullPage: true, timeout: 10_000 });
   }, { timeout: 11_000 });
   expect(measurement.effectiveOpacity).toBeGreaterThan(0);
   expect(measurement.focusVisible, JSON.stringify(measurement)).toBe(true);
@@ -184,7 +165,6 @@ async function captureFocus(page: Page, input: {
   if (measurement.textContrast !== null) { expect(measurement.textContrast, JSON.stringify(measurement)).toBeGreaterThanOrEqual(4.5); }
   expect(measurement.figureContrast).toBeGreaterThanOrEqual(3);
   expect(measurement.focusContrast).toBeGreaterThanOrEqual(3);
-  await page.getByTestId("restore-teleprompter-button").click();
   await assertProviderStyle(target, input);
   await assertTooltip(target, input.key);
 }
@@ -195,14 +175,14 @@ function isFlowchartConnection(input: { strategy: (typeof STRATEGIES)[number]; s
 
 async function measureFlowchartConnection(input: {
   page: Page; target: Locator;
-  input: { artifactPath: string; key: string; strategy: (typeof STRATEGIES)[number]; semantic: string; theme: string };
+  input: { artifactPath: string; key: string; strategy: (typeof STRATEGIES)[number]; semantic: string };
   measurement: ReturnType<typeof measureFocus>;
 }): Promise<ReturnType<typeof measureFocus>> {
   const { page, target, measurement } = input;
   const data = input.input;
   if (!isFlowchartConnection(data)) { return measurement; }
   const raster = await readRasterFocusContrast(page, target, await page.screenshot({
-    path: resolve(data.artifactPath, `flowchart-connection-${data.key}-${data.theme}-viewport.png`),
+    path: resolve(data.artifactPath, `flowchart-connection-${data.key}-viewport.png`),
     scale: "device"
   }));
   return { ...measurement, rasterFocus: raster, figureContrast: Number(raster.contrast), focusContrast: Number(raster.contrast) };
@@ -262,8 +242,8 @@ function readFocusSnapshot(target: Element, data: { key: string }) {
     .filter((element) => element.contains(figure))
     .map((element) => ({ opacity: getComputedStyle(element).opacity }));
   return {
-    background, computed, focusBoxes, viewport,
-    accent: getComputedStyle(theme).getPropertyValue("--accent-primary").trim(),
+    background, computed, focusBoxes, viewport, labelSurface: readLabelSurface(text),
+    accent: getComputedStyle(theme).getPropertyValue("--color-node-focus-stroke").trim(),
     text: { value: text.textContent!.trim(), visible: isVisibleText(text),
       tag: text.tagName.toLowerCase(), fill: getComputedStyle(text).fill, color: getComputedStyle(text).color,
       fillOpacity: getComputedStyle(text).fillOpacity },
@@ -273,16 +253,26 @@ function readFocusSnapshot(target: Element, data: { key: string }) {
     figureAncestors
   };
 
+  function readLabelSurface(element: Element): string | null {
+    const surface = Array.from(document.querySelectorAll("foreignObject *"))
+      .find((candidate) => candidate.contains(element) && getComputedStyle(candidate).backgroundColor !== "rgba(0, 0, 0, 0)");
+    return surface === undefined ? null : getComputedStyle(surface).backgroundColor;
+  }
+
   function isVisibleText(element: Element): boolean {
     return Boolean(element.textContent?.trim()) && getComputedStyle(element).visibility !== "hidden";
   }
 }
 
-function measureFocus(snapshot: ReturnType<typeof readFocusSnapshot>, data: { key: string; semantic: string; theme: string }) {
+function readFigureSurface(fill: string, base: string): string {
+  return ["none", "rgba(0, 0, 0, 0)"].includes(fill) ? base : fill;
+}
+
+function measureFocus(snapshot: ReturnType<typeof readFocusSnapshot>, data: { key: string; semantic: string }) {
   const base = snapshot.background;
   const textOpacity = readTextOpacity(snapshot.text, snapshot.textAncestors);
   const figure = readFigurePaint(snapshot.figure, snapshot.figureAncestors);
-  const textBackground = snapshot.figure.fill !== "none" ? snapshot.figure.fill : base;
+  const textBackground = snapshot.labelSurface ?? readFigureSurface(snapshot.figure.fill, base);
   return {
     ...data, ...snapshot, effectiveOpacity: Math.min(textOpacity, figure.opacity),
     focusVisible: snapshot.focusBoxes.some((box) => isVisible(box, snapshot.viewport)),
