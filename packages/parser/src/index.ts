@@ -11,3 +11,4 @@ export type {
 } from "./parser-contracts.js";
 export { readDiscoverySummary } from "./discovery-summary.js";
 export type { DiscoveryCandidate, DiscoverySummary } from "./discovery-summary.js";
+export { readSourceVersion } from "./source-version.js";

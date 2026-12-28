@@ -15,6 +15,7 @@ describe("runInitCommand generated entry handling", () => {
     vi.doMock("@diagram-tour/parser", () => {
       return {
         loadResolvedTourCollection: vi.fn().mockResolvedValue({
+          skipped: [],
           entries: [
             {
               sourcePath: null,
@@ -53,12 +54,13 @@ describe("runInitCommand generated entry handling", () => {
     }
   });
 
-  it("includes the plain target path in the no-entry error when no fragment is present", async () => {
+  it("reports the problem when the source has no usable diagram", async () => {
     vi.resetModules();
     vi.doMock("@diagram-tour/parser", () => {
       return {
         loadResolvedTourCollection: vi.fn().mockResolvedValue({
-          entries: []
+          entries: [],
+          skipped: [{ diagnostics: [{ code: null, location: null, message: "Broken." }], sourceId: "flow.mmd", sourcePath: "flow.mmd" }]
         })
       };
     });
@@ -74,7 +76,7 @@ describe("runInitCommand generated entry handling", () => {
 
       await expect(
         runInitCommand({ overwrite: false, target: "./checkout/payment-flow.mmd" }, createIo())
-      ).rejects.toThrow('Expected exactly one scaffoldable diagram entry for init target');
+      ).rejects.toThrow("✗ flow.mmd\n  Broken.\nNothing was created.");
     } finally {
       vi.doUnmock("@diagram-tour/parser");
       vi.resetModules();

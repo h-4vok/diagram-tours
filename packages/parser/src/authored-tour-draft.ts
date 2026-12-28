@@ -21,7 +21,6 @@ import type {
 import {
   appendDiagnostic,
   createSourceLineCounter,
-  createStepFieldMessage,
   createStepMessage,
   createTourMessage,
   createTourValidationCollector,
@@ -45,17 +44,20 @@ export function parseTourDocument(input: {
   context: TourContext;
   source: string;
 }): AuthoredTourDraft {
-  const parsedDocument = parseDocument<ParsedNode>(input.source);
+  const lineCounter = createSourceLineCounter(input.source);
+  // Plain errors: pretty ones repeat the location and a source excerpt inside the message.
+  const parsedDocument = parseDocument<ParsedNode>(input.source, { prettyErrors: false });
+  const syntaxError = parsedDocument.errors.at(0);
 
-  if (parsedDocument.errors.length > 0) {
-    throw parsedDocument.errors[0];
+  if (syntaxError !== undefined) {
+    const { col, line } = lineCounter.linePos(syntaxError.pos[0]);
+
+    throw createTourValidationError(input.context, [
+      { code: syntaxError.code, location: { column: col, line }, message: `Invalid YAML: ${syntaxError.message}` }
+    ]);
   }
 
-  return validateParsedTourDocument({
-    context: input.context,
-    lineCounter: createSourceLineCounter(input.source),
-    parsedDocument
-  });
+  return validateParsedTourDocument({ context: input.context, lineCounter, parsedDocument });
 }
 
 export function toDiagramTour(draft: AuthoredTourDraft): DiagramTour {
@@ -159,7 +161,7 @@ function readTitleField(
     collector,
     context: input.context,
     lineCounter: input.lineCounter,
-    message: createTourMessage(input.context, "title is required"),
+    message: createTourMessage(input.context, "Add a title, for example: title: Payment flow"),
     node,
     parsedDocument: input.parsedDocument
   });
@@ -174,7 +176,7 @@ function readDiagramField(
     collector,
     context: input.context,
     lineCounter: input.lineCounter,
-    message: createTourMessage(input.context, "diagram path is required"),
+    message: createTourMessage(input.context, "Add the diagram path, for example: diagram: ./payment-flow.mmd"),
     node,
     parsedDocument: input.parsedDocument
   });
@@ -206,7 +208,7 @@ function readTourRootMap(
 
   appendDiagnostic(collector, {
     location: readDocumentLocation(input.parsedDocument, input.lineCounter),
-    message: createTourMessage(input.context, "document must be an object")
+    message: createTourMessage(input.context, "A tour file needs four fields: version, title, diagram, and steps.")
   });
 
   return null;
@@ -247,10 +249,16 @@ function readVersionField(
 
   appendDiagnostic(collector, {
     location: readFieldLocation(node, input.parsedDocument, input.lineCounter),
-    message: createTourMessage(input.context, `unsupported tour version "${String(readNodeValue(node))}"`)
+    message: createTourMessage(input.context, createVersionMessage(readNodeValue(node)))
   });
 
   return null;
+}
+
+function createVersionMessage(value: unknown): string {
+  return ["string", "number"].includes(typeof value)
+    ? `Set version: 1. Found "${String(value)}".`
+    : "Add this line: version: 1";
 }
 
 function readRequiredStringField(input: {
@@ -287,7 +295,7 @@ node: unknown
 
   appendDiagnostic(collector, {
     location: readFieldLocation(node, input.parsedDocument, input.lineCounter),
-    message: createTourMessage(input.context, "steps must be a non-empty array")
+    message: createTourMessage(input.context, "Add at least one step under steps.")
   });
 
   return null;
@@ -368,7 +376,7 @@ function readStepMapNode(input: {
 
   appendDiagnostic(input.collector, {
     location: readFieldLocation(input.node, input.parsedDocument, input.lineCounter),
-    message: createStepMessage(input, "must be an object")
+    message: createStepMessage(input, "needs a focus list and a text.")
   });
 
   return null;
@@ -422,11 +430,7 @@ function appendFocusValue(
   if (!isNonEmptyScalarString(item)) {
     appendDiagnostic(input.collector, {
       location: readFieldLocation(item, input.parsedDocument, input.lineCounter),
-      message: createStepFieldMessage(
-        input,
-        "focus",
-        "must contain only non-empty diagram element ids"
-      )
+      message: createStepMessage(input, "has a focus item that is not an ID. Put numbers in quotes and remove empty items.")
     });
     return;
   }
@@ -451,7 +455,7 @@ function readFocusSequenceNode(
 
   appendDiagnostic(input.collector, {
     location: readFieldLocation(node, input.parsedDocument, input.lineCounter),
-    message: createStepFieldMessage(input, "focus", "must be an array")
+    message: createStepMessage(input, "needs a focus list, for example: focus: [some_id]. Use focus: [] for an overview.")
   });
 
   return null;
@@ -470,7 +474,7 @@ function readTextField(
   if (!isNonEmptyScalarString(node)) {
     appendDiagnostic(input.collector, {
       location: readFieldLocation(node, input.parsedDocument, input.lineCounter),
-      message: createStepFieldMessage(input, "text", "is required")
+      message: createStepMessage(input, "needs a text.")
     });
 
     return null;

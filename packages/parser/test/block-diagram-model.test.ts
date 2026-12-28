@@ -98,7 +98,7 @@ describe("Block Diagram model", () => {
       diagramPath: "./block.mmd",
       diagramSource: "block-beta\n  a",
       rawTour: { diagram: "./block.mmd", steps: [{ focus: ["missing"], text: "Missing" }], title: "Block", version: 1 }
-    })).toThrow('references unknown Mermaid block ID or connector key "missing"');
+    })).toThrow('"missing", which is not in');
   });
 
   it("decodes Mermaid entities and keeps quotes, hashes, and percent signs in labels", () => {

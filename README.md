@@ -55,20 +55,23 @@ Then tell your assistant: `Read .diagram-tours/instructions.md and suggest which
 
 Fastest path to first value: point `diagram-tours` at any Mermaid file, Markdown file with fenced Mermaid blocks, or a directory that contains them. Authored `*.tour.yaml` files are optional enrichment, not a prerequisite.
 
+With more than one tour, the player opens on a home page that lists them and lets you continue a tour where you left it. A single tour opens directly. Search looks inside step texts and diagram labels too, and `?` shows the keyboard shortcuts.
+
 If discovery finds invalid authored tours, the valid tours still load and the player surfaces the skipped authored files through the `Issues` panel with actionable diagnostics, including line and column when available.
 
 Discover commands and usage:
 
 ```bash
-diagram-tours help
+diagram-tours --help
 ```
 
-The current directory must already contain at least one supported input such as `.mmd`, `.mermaid`, `.md` with fenced Mermaid, or `*.tour.yaml`. If nothing valid is found, startup fails with a clear error instead of opening an empty browser session.
+The current directory must already contain at least one supported input such as `.mmd`, `.mermaid`, `.md` with fenced Mermaid, or `*.tour.yaml`. If nothing valid is found, startup stops and prints the command that creates a first tour.
 
-Open a directory directly:
+Open a directory directly (`serve` is optional when the path exists):
 
 ```bash
 diagram-tours serve ./docs/architecture
+diagram-tours ./docs/architecture
 ```
 
 Open a single tour file directly:
@@ -95,18 +98,17 @@ The server prefers `http://127.0.0.1:7733` and automatically falls back to anoth
 
 ## CLI Help
 
-Run `diagram-tours`, `diagram-tours help`, or `diagram-tours ?` to see available commands. Use `diagram-tours help serve` for serving options.
+Run `diagram-tours --help` (or `-h`, or `help`) to see available commands. Every command explains itself: `diagram-tours <command> --help` or `diagram-tours help <command>`.
 
 ## Serve Flow
 
 Running `diagram-tours serve` with no target serves the current directory.
 
-## Serve Flow
-
 When you pass a directory, Mermaid file, Markdown file with fenced Mermaid, or `*.tour.yaml` path to `serve`:
 
 - the target is validated immediately
-- the local URL is printed
+- the local URL is printed, with how many tours are ready
+- each skipped tour is listed with its file, line, and column
 - the browser does not open unless you ask for it with `--open`
 
 ## Validate Tours
@@ -121,8 +123,16 @@ diagram-tours validate ./examples/flowchart/checkout-payment-flow.tour.yaml
 
 - no args means `.`.
 - folders are recursive.
-- output stays short and actionable.
-- one issue per line.
+- each problem shows `file:line:column`, what is wrong, and the IDs you can use.
+- the exit code is `1` when a tour has a problem or no tour is found, so it works in CI.
+
+```text
+✗ docs/flow.tour.yaml:5:13
+  Step 1 focuses "strat", which is not in flow.mmd.
+  Did you mean "start"? You can focus: start (Start), end (End)
+1 tour checked, 1 with errors
+Next: fix it, then run diagram-tours validate docs
+```
 
 Build a static site for the complete collection:
 
@@ -133,7 +143,7 @@ npx serve dist
 
 The full hosting contract (output layout, deep links, subpaths) is in [Static Demo Build Contract](docs/static-demo-contract.md).
 
-`build` defaults to `dist`, refuses to replace an existing directory, and accepts `--overwrite`. It fails on invalid tours by default; use `--continue` to emit the valid collection anyway. Use `--quiet` for CI logs or `--verbose` for per-diagnostic output. The generated site includes `tours-data.json`, bundles its browser runtime inline so `--open` works directly from `file://`, and can be deployed to any static host.
+`build` defaults to `dist`, refuses to replace an existing directory, and accepts `--overwrite`. It fails on invalid tours by default and names each broken file; use `--continue` to skip them and build the others. Use `--quiet` to hide skipped tours or `--verbose` to see every problem in them. The generated site includes `tours-data.json`, bundles its browser runtime inline so `--open` works directly from `file://`, and can be deployed to any static host.
 
 ## Key Flags
 
@@ -164,7 +174,7 @@ diagram-tours validate ./examples/flowchart/checkout-payment-flow.tour.yaml
 
 - `diagram-tours setup` creates `.diagram-tours/instructions.md`, can optionally install a Codex agent file that points back to it, then summarizes the diagrams it found. Run it with no flags for the interactive flow (one `y/N` question per file, then next actions), or use `--agent`, `--agent-path <path>`, or `--no-agent`, which install the instructions and ask nothing. `--overwrite` replaces existing files without asking for confirmation.
 - `diagram-tours prompt-examples` prints three ready-to-paste AI prompts.
-- `diagram-tours init <target>` scaffolds authored tours in one of two ways. Point it at `.mmd`, `.mermaid`, or `.md` to derive an editable `*.tour.yaml` from an existing diagram source, or point it at a new `*.tour.yaml` path to create a valid starter tour plus a sibling `.mmd` diagram. Use `--overwrite` if you want to replace an existing scaffold.
+- `diagram-tours init <target>` scaffolds authored tours in one of two ways. Point it at `.mmd`, `.mermaid`, or `.md` to derive an editable `*.tour.yaml` from an existing diagram source, or point it at a new `*.tour.yaml` path to create a valid starter tour plus a sibling `.mmd` diagram. Use `--overwrite` if you want to replace an existing scaffold. It ends with the command that opens the new tour.
 - `diagram-tours validate [target]` validates one authored `*.tour.yaml` file or all authored tours under a directory tree. With no target, it validates the current directory recursively.
 
 ## Diagrams And Tour Files

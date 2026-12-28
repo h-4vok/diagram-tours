@@ -1,16 +1,33 @@
 import { existsSync } from "node:fs";
-import { cp, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { spawn } from "node:child_process";
-import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
-import { loadResolvedTourCollection } from "@diagram-tour/parser";
+import {
+  summarizeCollection,
+  summarizeTour,
+  type ResolvedDiagramTourCollection,
+  type ResolvedDiagramTourCollectionEntry
+} from "@diagram-tour/core";
+import { createMetadataTags, fillPageMetadata } from "./build-metadata.js";
 import type { BrowserOpener } from "./browser.js";
+import {
+  formatCommand,
+  formatCount,
+  formatProblemLines,
+  formatProblems,
+  loadTours,
+  quoteArgument,
+  readDisplayPath,
+  readPronoun
+} from "./report.js";
 import type { ParsedBuildArgs } from "./types.js";
 import { validateTargetPath } from "./target.js";
 
 export interface StaticTourPayload { version: 1; collection: ResolvedDiagramTourCollection }
+
+type SkippedTours = ResolvedDiagramTourCollection["skipped"];
 
 function workspaceRoot(): string { return resolve(import.meta.dirname, "../../../../"); }
 const require = createRequire(import.meta.url);
@@ -18,67 +35,86 @@ const require = createRequire(import.meta.url);
 export async function runBuildCommand(options: ParsedBuildArgs, opener: BrowserOpener): Promise<number> {
   const target = validateTargetPath(options.target);
   const out = resolve(options.out);
-  assertOutputAvailable(out, options.overwrite);
-  const collection = await loadResolvedTourCollection(target, { allowEmpty: options.continueOnError });
-  reportBuildIssues(collection, options);
-  assertBuildCanContinue(collection, options.continueOnError);
+  assertOutputAvailable(out, options);
+  const collection = await loadTours(target);
+  assertBuildCanContinue(collection.skipped, options);
+  writeProgress(collection, options.logLevel);
   await buildStaticOutput({ collection, out, overwrite: options.overwrite, target });
-  process.stdout.write(`Static build generated at ${out} (${collection.entries.length} tours)\n`);
+  process.stdout.write(await formatBuildSummary(out, collection));
   if (options.browser === "always") { await opener.open(`file://${resolve(out, "index.html")}`); }
   return 0;
 }
 
-function assertOutputAvailable(out: string, overwrite: boolean): void {
-  if (existsSync(out) && !overwrite) {
-    throw new Error(`Output directory already exists: ${out}. Use --overwrite.`);
+function assertOutputAvailable(out: string, options: ParsedBuildArgs): void {
+  if (existsSync(out) && !options.overwrite) {
+    throw new Error([
+      `${readDisplayPath(out)} already exists. Nothing was built.`,
+      `Next: choose another folder with --out, or replace this one: ${formatBuildCommand({ ...options, overwrite: true })}`
+    ].join("\n"));
   }
 }
 
-function reportBuildIssues(
-  collection: ResolvedDiagramTourCollection,
-  options: ParsedBuildArgs
-): void {
-  if (!shouldReportBuildIssues(collection, options)) {
+function assertBuildCanContinue(skipped: SkippedTours, options: ParsedBuildArgs): void {
+  if (options.continueOnError || skipped.length === 0) {
     return;
   }
 
-  process.stderr.write(`Warning: ${collection.skipped.length} invalid tour file(s) omitted. See Issues panel.\n`);
-  writeVerboseSkippedDetails(collection, options.logLevel);
+  const pronoun = readPronoun(skipped.length);
+
+  throw new Error([
+    ...formatProblemLines(skipped).map((line) => `✗ ${line}`),
+    "Nothing was built.",
+    `Next: fix ${pronoun}, or skip ${pronoun}: ${formatBuildCommand({ ...options, continueOnError: true })}`
+  ].join("\n"));
 }
 
-function shouldReportBuildIssues(
-  collection: ResolvedDiagramTourCollection,
-  options: ParsedBuildArgs
-): boolean {
-  return collection.skipped.length > 0 && options.logLevel !== "quiet";
-}
+// Repeats the flags in use, so the suggested command gives the same build.
+function formatBuildCommand(options: ParsedBuildArgs): string {
+  const flags: Array<[boolean, string]> = [
+    [options.out !== "dist", `--out ${quoteArgument(readDisplayPath(resolve(options.out)))}`],
+    [options.overwrite, "--overwrite"],
+    [options.continueOnError, "--continue"],
+    [options.logLevel !== "normal", `--${options.logLevel}`],
+    [options.browser === "always", "--open"]
+  ];
 
-function writeVerboseSkippedDetails(
-  collection: ResolvedDiagramTourCollection,
-  logLevel: ParsedBuildArgs["logLevel"]
-): void {
-  if (logLevel === "verbose") {
-    process.stderr.write(readSkippedDetails(collection));
-  }
-}
-
-function readSkippedDetails(collection: ResolvedDiagramTourCollection): string {
-  return collection.skipped
-    .flatMap((skipped) => skipped.diagnostics.map((diagnostic) => `  ${skipped.sourcePath}: ${diagnostic.message}\n`))
-    .join("");
-}
-
-function assertBuildCanContinue(
-  collection: ResolvedDiagramTourCollection,
-  continueOnError: boolean
-): void {
-  if (continueOnError || collection.skipped.length === 0) {
-    return;
-  }
-
-  throw new Error(
-    `Build stopped: ${collection.skipped.length} invalid tour file(s) found. Use --continue to build anyway.`
+  return formatCommand(
+    "build",
+    readDisplayPath(resolve(options.target)),
+    flags.filter(([isUsed]) => isUsed).map(([, flag]) => flag)
   );
+}
+
+function writeProgress({ entries, skipped }: ResolvedDiagramTourCollection, logLevel: ParsedBuildArgs["logLevel"]): void {
+  if (logLevel !== "quiet") {
+    process.stderr.write(formatSkippedTours(skipped, logLevel));
+    process.stdout.write(`Building ${formatCount(entries.length, "tour")}...\n`);
+  }
+}
+
+function formatSkippedTours(skipped: SkippedTours, logLevel: ParsedBuildArgs["logLevel"]): string {
+  return logLevel === "verbose"
+    ? formatProblems(skipped)
+    : formatProblemLines(skipped).map((line) => `Skipped ${line}\n`).join("");
+}
+
+async function formatBuildSummary(out: string, { entries, skipped }: ResolvedDiagramTourCollection): Promise<string> {
+  const path = readDisplayPath(out);
+  const omitted = skipped.length === 0 ? "" : `${skipped.length} skipped, `;
+
+  return [
+    `Built ${path}/: ${formatCount(entries.length, "tour")}, ${omitted}${await readDirectorySize(out)}`,
+    `Next: open ${path}/index.html or upload the folder`,
+    ""
+  ].join("\n");
+}
+
+async function readDirectorySize(directory: string): Promise<string> {
+  const paths = await readdir(directory, { recursive: true });
+  const stats = await Promise.all(paths.map((path) => stat(resolve(directory, path))));
+  const bytes = stats.filter((item) => item.isFile()).reduce((total, item) => total + item.size, 0);
+
+  return `${Math.ceil(bytes / 1_000_000)} MB`;
 }
 
 async function buildStaticOutput(input: {
@@ -115,11 +151,12 @@ async function materializeTourRoutes(out: string, collection: ResolvedDiagramTou
   const html = await readFile(indexPath, "utf8");
   const serialized = JSON.stringify({ version: 1, collection }).replaceAll("<", "\\u003c");
   const payloadScript = `<script>globalThis.__DIAGRAM_TOUR_DATA__=${serialized};</script>`;
-  await writeFile(indexPath, addStaticPayload(html, payloadScript), "utf8");
+  const page = fillPageMetadata(html, summarizeCollection(collection.entries));
+  await writeFile(indexPath, addStaticPayload(page, payloadScript), "utf8");
   for (const entry of collection.entries) {
     const routeDir = resolve(out, entry.slug);
     await mkdir(routeDir, { recursive: true });
-    await writeFile(resolve(routeDir, "index.html"), createRouteRedirect(entry.slug), "utf8");
+    await writeFile(resolve(routeDir, "index.html"), createRouteRedirect(entry), "utf8");
   }
 }
 
@@ -130,14 +167,14 @@ function addStaticPayload(html: string, payloadScript: string): string {
 }
 
 // The player routes by hash, so /<slug>/?step=N forwards to the root page. Relative URLs keep subpaths working.
-export function createRouteRedirect(slug: string): string {
-  const depth = slug.split("/").length;
-  const hash = JSON.stringify(`#/${slug}`).replaceAll("<", "\\u003c");
+export function createRouteRedirect(entry: ResolvedDiagramTourCollectionEntry): string {
+  const depth = entry.slug.split("/").length;
+  const hash = JSON.stringify(`#/${entry.slug}`).replaceAll("<", "\\u003c");
 
   return [
     "<!doctype html>",
     '<meta charset="utf-8">',
-    "<title>Diagram Tour</title>",
+    createMetadataTags(summarizeTour(entry.tour)),
     "<script>",
     `var up = /\\/(index\\.html)?$/.test(location.pathname) ? ${depth} : ${depth - 1};`,
     'var page = location.protocol === "file:" ? "index.html" : "";',
@@ -191,16 +228,19 @@ async function runStaticPlayerBuild(out: string, target: string, payload: string
     return;
   }
   await new Promise<void>((resolveBuild, rejectBuild) => {
-    const child = spawn("bun", ["run", "build:static"], {
+    const log: Buffer[] = [];
+    const child = spawn("bun run build:static", {
       cwd: sourceRoot,
       env: { ...process.env, DIAGRAM_TOUR_STATIC_OUT: out, DIAGRAM_TOUR_STATIC_DATA: payload, DIAGRAM_TOUR_SOURCE_TARGET: target, PUBLIC_DIAGRAM_TOUR_STATIC: "true" },
-      stdio: "inherit",
+      stdio: ["ignore", "pipe", "pipe"],
       shell: true
     });
+    child.stdout.on("data", (chunk: Buffer) => { log.push(chunk); });
+    child.stderr.on("data", (chunk: Buffer) => { log.push(chunk); });
     child.once("error", rejectBuild);
-    child.once("exit", (code) => {
+    child.once("close", (code) => {
       if (code === 0) { resolveBuild(); return; }
-      rejectBuild(new Error(`Static player build failed (${code}).`));
+      rejectBuild(new Error(`${Buffer.concat(log).toString()}\nStatic player build failed (${code}). Nothing was built.`));
     });
   });
 }

@@ -343,16 +343,68 @@
 
   .tour-column--collapsed .tour-column__toggle {
     height: 3.5rem;
-    inset: 0 auto auto 0;
+    inset: auto auto 0 0;
     position: absolute;
     width: 4rem;
   }
 
-  .tour-column--collapsed .tour-column__toggle .icon {
-    transform: rotate(-90deg);
+  /* An arrow to a line, turned to point down, would read as "download". */
+  .tour-column__icon--side {
+    display: none;
   }
+}
 
-  .tour-column__header .tour-column__toggle .icon {
-    transform: rotate(-90deg);
+/* A sheet hides downward and comes back up; beside the diagram, the column folds to the side. */
+@media (width >= 720px) {
+  .tour-column__icon--sheet {
+    display: none;
   }
+}
+
+.focus-stepper {
+  align-items: center;
+  border-top: 2px solid var(--ink);
+  display: flex;
+  flex: none;
+}
+
+.focus-stepper__button {
+  display: grid;
+  flex: none;
+  font-size: 1.25rem;
+  height: 2.75rem;
+  place-items: center;
+  width: 4rem;
+}
+
+.focus-stepper__button:focus-visible {
+  outline-offset: -5px;
+}
+
+.focus-stepper__button:hover {
+  background: var(--paper);
+}
+
+.focus-stepper__status {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  justify-content: center;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.focus-stepper__label {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-stepper__count {
+  flex: none;
+}
+
+.tour-column--collapsed .focus-stepper {
+  background: #fff;
 }

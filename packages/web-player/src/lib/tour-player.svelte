@@ -2,7 +2,6 @@
 
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { onMount, tick } from "svelte";
   import { toast } from "svelte-sonner";
 
@@ -11,6 +10,7 @@
     getMermaidErrorMessage,
     renderMermaidDiagram
   } from "$lib/mermaid-diagram";
+  import { readRenderedDiagramBounds, readRenderedSvgOrigin } from "$lib/diagram-bounds";
   import {
     applySvgZoom,
     canZoomIn,
@@ -35,11 +35,15 @@
     type DiagramMinimapGeometry,
     type DiagramMinimapMetrics
   } from "$lib/diagram-minimap";
-  import { focusDiagramViewport } from "$lib/diagram-viewport";
+  import { createDiagramElementSelector, focusDiagramViewport } from "$lib/diagram-viewport";
   import { createFocusGroup, type FocusGroup } from "$lib/focus-group";
+  import { createFocusSpotlight, moveFocusSpotlight, type FocusSpotlight } from "$lib/focus-spotlight";
+  import FocusStepper from "$lib/focus-stepper.svelte";
   import { readActiveInteractionContextFromDocument } from "$lib/interaction-context";
-  import { createTourPlayer } from "$lib/player-state";
+  import { createTourPlayer, type TourPlayerState } from "$lib/player-state";
+  import { safeStorage } from "$lib/safe-storage";
   import TourColumn from "$lib/tour-column.svelte";
+  import { createTourHref, isStaticRuntime } from "$lib/tour-href";
   import TourMinimap from "$lib/tour-minimap.svelte";
   import {
     createNodeStepChoices,
@@ -51,8 +55,16 @@
   import type { ResolvedDiagramTour } from "@diagram-tour/core";
 
   const COMPACT_BREAKPOINT = 720;
+  /* A phone on its side is wide enough for the column, but as short on room for the diagram as an upright one. */
+  const COMPACT_HEIGHT = 500;
   const COLUMN_STORAGE_KEY = "diagram-tour:column-collapsed";
-  const STEP_OFFSETS = { next: 1, previous: -1 };
+  /* The player clamps the result, so the ends of the tour need no step count here. */
+  const STEP_KEYS = new Map<string, (stepIndex: number) => number>([
+    ["ArrowLeft", (stepIndex) => stepIndex - 1],
+    ["ArrowRight", (stepIndex) => stepIndex + 1],
+    ["End", () => Infinity],
+    ["Home", () => 0]
+  ]);
   /* Rendered bounds are rounded, so a diagram that was just fitted can measure a hair too large. */
   const FIT_TOLERANCE = 0.02;
   const MINIMAP_SIZE = {
@@ -86,9 +98,11 @@
   export let initialStepIndex: number;
   export let selectedSlug: string;
   export let tour: ResolvedDiagramTour;
-  const player = createTourPlayer(tour, initialStepIndex);
+  let player = createTourPlayer(tour, initialStepIndex);
 
   let state = player.getState();
+  let shownTour = tour;
+  let spotlight: FocusSpotlight | null = null;
   let diagramShell: HTMLDivElement;
   let diagramContainer: HTMLDivElement;
   let diagramContent: HTMLDivElement;
@@ -108,14 +122,14 @@
       return;
     }
 
-    const navigationDirection = readNavigationDirection(event.key);
+    const readTargetIndex = STEP_KEYS.get(event.key);
 
-    if (navigationDirection === null) {
+    if (readTargetIndex === undefined) {
       return;
     }
 
     event.preventDefault();
-    void goToStepIndex(state.stepIndex + STEP_OFFSETS[navigationDirection]);
+    void goToStepIndex(readTargetIndex(state.stepIndex));
   }
 
   async function zoomIn(): Promise<void> {
@@ -158,8 +172,44 @@
     }
 
     applyFocusState(focusContext);
-    showStepInViewport(focusContext, await settleStepZoom(focusContext.focusGroup, behavior));
+    await settleSpotlight();
+    const focusGroup = readVisibleFocusGroup(focusContext.focusGroup);
+    showStepInViewport({ ...focusContext, focusGroup }, await settleStepZoom(focusGroup, behavior));
     updateMinimapGeometry();
+  }
+
+  async function settleSpotlight(): Promise<void> {
+    if (!isCompactViewport) {
+      spotlight = null;
+      return;
+    }
+
+    if (spotlight === null) {
+      await openSpotlight(readZoomContext());
+    }
+  }
+
+  /* The stepper takes room from the diagram, so the layout settles again before anything else is measured. */
+  async function openSpotlight(zoomContext: ReturnType<typeof readZoomContext>): Promise<void> {
+    spotlight = zoomContext === null ? null : createFocusSpotlight({
+      elements: state.step.focus,
+      groupScale: createFitZoomScale(zoomContext, FOCUSED_ELEMENT_SELECTOR),
+      readElementScale: (elementId) => createFitZoomScale(zoomContext, createDiagramElementSelector(elementId))
+    });
+
+    if (spotlight !== null) {
+      await tick();
+      await waitForDiagramLayout();
+    }
+  }
+
+  function readVisibleFocusGroup(stepFocusGroup: FocusGroup): FocusGroup {
+    return spotlight === null ? stepFocusGroup : createFocusGroup([spotlight.items[spotlight.index].id]);
+  }
+
+  async function moveSpotlight(offset: -1 | 1): Promise<void> {
+    spotlight = spotlight === null ? null : moveFocusSpotlight(spotlight, offset);
+    await syncFocusState();
   }
 
   /* After a zoom change the old scroll position means nothing, so the step appears without a smooth pan. */
@@ -206,14 +256,23 @@
 
     const nextZoomScale = createStepZoomScale({
       fitScale: createFitZoomScale(zoomContext, readStepFitSelector(focusGroup)),
-      isOverview: focusGroup.mode === "empty",
+      isOverview: isWholeFocusRequired(focusGroup),
       preferredScale: preferredZoomScale
     });
 
     return nextZoomScale !== zoomScale && applyNextZoomScale(zoomContext.svg, nextZoomScale);
   }
 
+  /* A small screen has no zoom controls, so there the whole focus counts for more than the size of its text. */
+  function isWholeFocusRequired(focusGroup: FocusGroup): boolean {
+    return isCompactViewport || focusGroup.mode === "empty";
+  }
+
   function readStepFitSelector(focusGroup: FocusGroup): string {
+    if (spotlight !== null) {
+      return focusGroup.elementIds.map(createDiagramElementSelector).join(", ");
+    }
+
     return focusGroup.mode === "empty" ? DIAGRAM_FIT_ELEMENT_SELECTOR : FOCUSED_ELEMENT_SELECTOR;
   }
 
@@ -264,7 +323,7 @@
     const cleanupScroll = attachDiagramScrollListener();
     const cleanupResizeObserver = attachDiagramResizeObserver();
 
-    void renderInitialDiagram();
+    void renderDiagram();
 
     return () => {
       cleanupWindow();
@@ -273,38 +332,65 @@
     };
   });
 
+  // Before the update below, which marks the nodes that open a step.
+  $: nodeStepIndex = createDiagramElementStepIndex(tour);
+
+  $: if (tour !== shownTour) {
+    void showUpdatedTour();
+  }
+
   $: if (initialStepIndex !== previousInitialStepIndex) {
     previousInitialStepIndex = initialStepIndex;
-    state = player.setStepIndex(initialStepIndex);
+    showState(player.setStepIndex(initialStepIndex));
     closeNodeStepChooser();
     void syncFocusState();
   }
 
-  $: nodeStepIndex = createDiagramElementStepIndex(tour);
+  function showState(nextState: TourPlayerState): void {
+    spotlight = nextState.stepIndex === state.stepIndex ? spotlight : null;
+    state = nextState;
+  }
+
+  /* The sources changed on disk: the reader stays at this step, or at the last one if the tour got shorter. */
+  async function showUpdatedTour(): Promise<void> {
+    const previousStepIndex = state.stepIndex;
+    const isDiagramChanged = JSON.stringify(tour.diagram) !== JSON.stringify(shownTour.diagram);
+
+    shownTour = tour;
+    player = createTourPlayer(tour, previousStepIndex);
+    state = player.getState();
+    spotlight = null;
+    closeNodeStepChooser();
+    await (isDiagramChanged ? renderDiagram() : syncFocusState());
+
+    if (state.stepIndex !== previousStepIndex) {
+      await navigateToStep(state.step.index);
+    }
+  }
 
   async function goToStepIndex(stepIndex: number): Promise<void> {
     closeNodeStepChooser();
-    state = player.setStepIndex(stepIndex);
+    showState(player.setStepIndex(stepIndex));
     await syncFocusState();
     await navigateToStep(state.step.index);
   }
 
-  async function navigateToStep(stepIndex: number): Promise<void> {
+  // Steps replace the history entry, so the browser Back button leaves the tour.
+  async function navigateToStep(stepNumber: number): Promise<void> {
+    const href = createTourHref(selectedSlug, stepNumber);
+
     if (isStaticRuntime()) {
-      window.location.hash = `/${selectedSlug}?step=${stepIndex}`;
+      window.location.replace(href);
       return;
     }
 
-    await goto(resolve(`/${selectedSlug}?step=${stepIndex}`), {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- createTourHref resolves
+    await goto(href, {
       invalidateAll: false,
       keepFocus: true,
-      noScroll: true
+      noScroll: true,
+      replaceState: true
     });
-  }
-
-  function isStaticRuntime(): boolean {
-    return import.meta.env.PUBLIC_DIAGRAM_TOUR_STATIC === "true" ||
-      "__DIAGRAM_TOUR_DATA__" in window;
   }
 
   function waitForDiagramLayout(): Promise<void> {
@@ -341,21 +427,22 @@
 
   async function toggleColumn(): Promise<void> {
     isColumnCollapsed = !isColumnCollapsed;
-    window.localStorage.setItem(COLUMN_STORAGE_KEY, String(isColumnCollapsed));
+    safeStorage.setItem(COLUMN_STORAGE_KEY, String(isColumnCollapsed));
     await tick();
     await syncFocusState("auto");
   }
 
-  async function renderInitialDiagram(): Promise<void> {
+  async function renderDiagram(): Promise<void> {
     try {
       await renderMermaidDiagram({
         container: diagramContent,
         diagram: tour.diagram
       });
-      hasRenderedDiagram = true;
+      diagramError = "";
       syncRenderedSvgZoom();
       refreshNavigableNodeState();
-      preferredZoomScale = createInitialZoomScale(readDiagramFitScale());
+      preferredZoomScale = hasRenderedDiagram ? preferredZoomScale : createInitialZoomScale(readDiagramFitScale());
+      hasRenderedDiagram = true;
       await syncFocusState("auto");
       await waitForDiagramLayout();
       await syncFocusState("auto");
@@ -366,17 +453,18 @@
   }
 
   function hydrateViewportMode(): void {
-    isCompactViewport = window.innerWidth < COMPACT_BREAKPOINT;
+    isCompactViewport = window.innerWidth < COMPACT_BREAKPOINT || window.innerHeight < COMPACT_HEIGHT;
   }
 
   function hydrateColumnState(): void {
-    isColumnCollapsed = window.localStorage.getItem(COLUMN_STORAGE_KEY) === "true";
+    isColumnCollapsed = safeStorage.getItem(COLUMN_STORAGE_KEY) === "true";
   }
 
   function attachWindowListeners(): () => void {
     const handleResize = (): void => {
       hydrateViewportMode();
       updateMinimapGeometry();
+      void syncFocusState("auto");
     };
 
     window.addEventListener("resize", handleResize);
@@ -559,69 +647,6 @@
     });
   }
 
-  function readRenderedDiagramBounds(
-    content: HTMLDivElement,
-    elementSelector: string
-  ): DiagramZoomContentBounds | null {
-    return mergeDiagramBounds(
-      Array.from(content.querySelectorAll<Element>(elementSelector))
-        .map((element) => toRenderedDiagramBounds(content, element))
-        .filter((bounds): bounds is DiagramZoomContentBounds => bounds !== null)
-    );
-  }
-
-  function toRenderedDiagramBounds(
-    content: HTMLDivElement,
-    element: Element
-  ): DiagramZoomContentBounds | null {
-    const contentRect = content.getBoundingClientRect();
-    const elementRect = element.getBoundingClientRect();
-
-    return hasUsableDiagramRect(elementRect)
-      ? {
-          left: elementRect.left - contentRect.left,
-          top: elementRect.top - contentRect.top,
-          width: elementRect.width,
-          height: elementRect.height
-        }
-      : null;
-  }
-
-  function mergeDiagramBounds(boundsList: DiagramZoomContentBounds[]): DiagramZoomContentBounds | null {
-    if (boundsList.length === 0) {
-      return null;
-    }
-
-    return boundsList.reduce((currentBounds, bounds) => {
-      const right = Math.max(currentBounds.left + currentBounds.width, bounds.left + bounds.width);
-      const bottom = Math.max(currentBounds.top + currentBounds.height, bounds.top + bounds.height);
-      const left = Math.min(currentBounds.left, bounds.left);
-      const top = Math.min(currentBounds.top, bounds.top);
-
-      return {
-        left,
-        top,
-        width: right - left,
-        height: bottom - top
-      };
-    });
-  }
-
-  function readRenderedSvgOrigin(
-    content: HTMLDivElement,
-    svg: SVGSVGElement
-  ): { left: number; top: number } | null {
-    const contentRect = content.getBoundingClientRect();
-    const svgRect = svg.getBoundingClientRect();
-
-    return hasUsableDiagramRect(svgRect)
-      ? {
-          left: svgRect.left - contentRect.left,
-          top: svgRect.top - contentRect.top
-        }
-      : null;
-  }
-
   function readZoomScaleFromSvg(svg: SVGSVGElement): number | null {
     return readPositiveFiniteNumber(svg.dataset.zoomScale ?? String(zoomScale));
   }
@@ -647,10 +672,6 @@
       readPositiveFiniteNumber(intrinsicValue ?? null) ??
       readRenderedZoomSvgDimension(renderedValue, currentZoomScale)
     );
-  }
-
-  function hasUsableDiagramRect(rect: DOMRect): boolean {
-    return rect.width + rect.height > 0;
   }
 
   function hasMissingIntrinsicBoundsInput(
@@ -1011,14 +1032,6 @@
     return [event.altKey, event.ctrlKey, event.metaKey, event.shiftKey].some(Boolean);
   }
 
-  function readNavigationDirection(key: string): "next" | "previous" | null {
-    if (key === "ArrowLeft") {
-      return "previous";
-    }
-
-    return key === "ArrowRight" ? "next" : null;
-  }
-
   function isTypingTarget(target: EventTarget | null): boolean {
     return target instanceof HTMLElement && (
       target.isContentEditable ||
@@ -1055,6 +1068,10 @@
     {state}
     {tour}
   >
+    {#if spotlight !== null}
+      <FocusStepper {spotlight} onMove={(offset) => void moveSpotlight(offset)} />
+    {/if}
+
     {#if !isCompactViewport}
       <div class="camera-control-panel" data-testid="camera-control-panel">
         {#if !isColumnCollapsed}

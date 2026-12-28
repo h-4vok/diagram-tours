@@ -150,6 +150,7 @@ describe("tour-player.svelte", () => {
         invalidateAll: false,
         keepFocus: true,
         noScroll: true,
+        replaceState: true
       });
       expect(readStopStates()).toEqual(["past", "past", "current", "next"]);
       expect(document.activeElement).toBe(screen.getByTestId("step-text-container"));
@@ -255,6 +256,29 @@ describe("tour-player.svelte", () => {
       expect(screen.getByTestId("minimap-surface")).toBeDefined();
     });
     expect(window.localStorage.getItem("diagram-tour:column-collapsed")).toBe("false");
+  });
+
+  it("follows an edited tour at the current step, and redraws only when the diagram changed", async () => {
+    const props = { initialStepIndex: 3, selectedSlug: "payment-flow", tour: resolvedPaymentFlowTour };
+    const { rerender } = render(TourPlayer, props);
+    await waitFor(() => expect(applyFocusStateMock).toHaveBeenCalled());
+
+    const steps = resolvedPaymentFlowTour.steps.slice(0, 2).map((step) => ({ ...step, text: "Edited." }));
+    await rerender({ ...props, tour: { ...resolvedPaymentFlowTour, steps } });
+
+    await waitFor(() => expect(gotoMock).toHaveBeenCalled());
+    expect(screen.getByTestId("step-text").textContent).toContain("Edited.");
+    expect(screen.getByTestId("step-count").textContent).toContain("Step 2 of 2");
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(1);
+
+    const diagram = { ...resolvedPaymentFlowTour.diagram, source: "flowchart LR" };
+    renderMermaidDiagramMock.mockRejectedValueOnce(new Error("half-written"));
+    await rerender({ ...props, tour: { ...resolvedPaymentFlowTour, diagram, steps } });
+    expect(await screen.findByTestId("diagram-error")).toBeDefined();
+    expect(screen.getByTestId("diagram-container").querySelector("svg")).not.toBeNull();
+
+    await rerender({ ...props, tour: { ...resolvedPaymentFlowTour, steps } });
+    await waitFor(() => expect(screen.queryByTestId("diagram-error")).toBeNull());
   });
 
   it("restores the persisted collapsed column", async () => {
@@ -404,6 +428,7 @@ describe("tour-player.svelte", () => {
         invalidateAll: false,
         keepFocus: true,
         noScroll: true,
+        replaceState: true
       });
     });
   });
@@ -424,9 +449,44 @@ describe("tour-player.svelte", () => {
       expect(gotoMock).toHaveBeenLastCalledWith("/payment-flow?step=2", {
         invalidateAll: false,
         keepFocus: true,
-        noScroll: true
+        noScroll: true,
+        replaceState: true
       });
     });
+  });
+
+  it("goes to the last and first step with End and Home, but not with modifiers", async () => {
+    render(TourPlayer, {
+      initialStepIndex: 0,
+      selectedSlug: "payment-flow",
+      tour: resolvedPaymentFlowTour
+    });
+
+    await screen.findByTestId("step-text");
+    await fireEvent.keyDown(window, { ctrlKey: true, key: "End" });
+    expect(readStopStates()).toEqual(["current", "next", "next", "next"]);
+
+    await fireEvent.keyDown(window, { key: "End" });
+    expect(readStopStates()).toEqual(["past", "past", "past", "current"]);
+
+    await fireEvent.keyDown(window, { key: "Home" });
+    expect(readStopStates()).toEqual(["current", "next", "next", "next"]);
+  });
+
+  it("leaves Home and End to a field where someone types", async () => {
+    render(TourPlayer, {
+      initialStepIndex: 1,
+      selectedSlug: "payment-flow",
+      tour: resolvedPaymentFlowTour
+    });
+
+    await screen.findByTestId("step-text");
+    const input = document.body.appendChild(document.createElement("input"));
+
+    await fireEvent.keyDown(input, { key: "Home" });
+    input.remove();
+
+    expect(gotoMock).not.toHaveBeenCalled();
   });
 
   it("blocks arrow navigation when browse is the active interaction context", async () => {
@@ -473,7 +533,8 @@ describe("tour-player.svelte", () => {
       expect(gotoMock).toHaveBeenLastCalledWith("/payment-flow?step=2", {
         invalidateAll: false,
         keepFocus: true,
-        noScroll: true
+        noScroll: true,
+        replaceState: true
       });
     });
   });
@@ -499,6 +560,7 @@ describe("tour-player.svelte", () => {
         invalidateAll: false,
         keepFocus: true,
         noScroll: true,
+        replaceState: true
       });
     });
   });
@@ -528,6 +590,7 @@ describe("tour-player.svelte", () => {
         invalidateAll: false,
         keepFocus: true,
         noScroll: true,
+        replaceState: true
       });
     });
   });
@@ -595,6 +658,7 @@ describe("tour-player.svelte", () => {
         invalidateAll: false,
         keepFocus: true,
         noScroll: true,
+        replaceState: true
       });
     });
 
@@ -605,6 +669,7 @@ describe("tour-player.svelte", () => {
         invalidateAll: false,
         keepFocus: true,
         noScroll: true,
+        replaceState: true
       });
     });
   });

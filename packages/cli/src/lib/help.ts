@@ -1,42 +1,97 @@
-const HELP = `Usage: diagram-tours <command> [options]
+import type { HelpTopic } from "./types.js";
+
+const MAIN_HELP = `Guided tours over your Mermaid diagrams.
+
+Usage: diagram-tours <command> [options]
+       diagram-tours <path>    Same as serve <path>
 
 Commands:
-  serve [target]       Serve a diagram, tour, or directory (default: current directory)
-  build [target]       Build a static site (default output: dist)
-  setup                Create repository-local authoring guidance
-  init <target>        Create an authored tour scaffold
-  validate [target]    Validate authored tours
-  prompt-examples      Print ready-to-paste AI prompts
-  help                 Show this help
+  setup             Prepare this repository and find its diagrams
+  init              Create a tour from a diagram
+  validate          Check your tours
+  serve             Open your tours in the browser
+  build             Export a static site
+  prompt-examples   Print prompts for your AI assistant
 
-Run "diagram-tours help serve" or "diagram-tours help build" for options.
+diagram-tours <command> --help for details
+diagram-tours --version for the version
 `;
 
-const SERVE_HELP = `Usage: diagram-tours serve [target] [options]
+const HELP: Record<HelpTopic, string> = {
+  setup: `Usage: diagram-tours setup [options]
 
-Serve a diagram, authored tour, or directory. Without a target, serves the current directory.
+Prepare this repository: save authoring instructions and list the diagrams it has.
+Without options it asks before it writes anything.
 
 Options:
-  --host <value>       Bind to host
-  --port <value>       Use an explicit port
-  --open               Open browser after startup
-  --no-open            Do not open browser
-`;
+  --agent                Save the instructions and the Codex agent file, without asking
+  --agent-path <path>    The same, with the agent file at another path
+  --no-agent             Save only the instructions, without asking
+  --overwrite            Replace files that exist
 
-const BUILD_HELP = `Usage: diagram-tours build [target] [options]
+Example:
+  diagram-tours setup
+`,
+  init: `Usage: diagram-tours init <file> [--overwrite]
 
-Build a static site. Without a target, builds the current directory.
+Create a tour that you can edit.
+
+  <file>.mmd, .mermaid    A tour for that diagram, next to it
+  <file>.md               A tour for a Mermaid diagram in that file
+                          Add #heading to pick one of several
+  <file>.tour.yaml        A new tour with a new starter diagram
 
 Options:
-  --out <path>        Output directory (default: dist)
-  --overwrite         Replace existing output directory
-  --continue          Build despite invalid tours
-  --quiet             Silence validation warnings
-  --verbose           Print validation details
-  --open              Open generated index.html
-  --no-open           Do not open generated site
-`;
+  --overwrite    Replace files that exist
 
-export function writeHelp(topic: "serve" | "build" | null): void {
-  process.stdout.write(topic === "serve" ? SERVE_HELP : topic === "build" ? BUILD_HELP : HELP);
+Example:
+  diagram-tours init docs/checkout.mmd
+`,
+  validate: `Usage: diagram-tours validate [path]
+
+Check one .tour.yaml file, or every tour in a directory. Default: the current directory.
+Exits with 1 when it finds a problem or no tours, so you can use it in CI.
+
+Example:
+  diagram-tours validate docs
+`,
+  serve: `Usage: diagram-tours serve [path] [options]
+
+Serve a diagram, a tour, or a directory. Default: the current directory.
+
+Options:
+  --open           Open the browser
+  --no-open        Do not open the browser (default)
+  --port <port>    Use this port (default: 7733, or a free one)
+  --host <host>    Listen on this host (default: 127.0.0.1)
+
+Example:
+  diagram-tours serve docs --open
+`,
+  build: `Usage: diagram-tours build [path] [options]
+
+Export a static site. Default: the current directory, into dist.
+
+Options:
+  --out <path>    Write to this directory (default: dist)
+  --overwrite     Replace the output directory if it exists
+  --continue      Skip tours with problems and build the others
+  --quiet         Do not list skipped tours
+  --verbose       List every problem in skipped tours
+  --open          Open the site when it is ready
+  --no-open       Do not open the site (default)
+
+Example:
+  diagram-tours build docs --out site
+`,
+  "prompt-examples": `Usage: diagram-tours prompt-examples
+
+Print prompts that you can paste into your AI assistant.
+`
+};
+
+export const HELP_TOPICS = Object.keys(HELP) as HelpTopic[];
+
+export function writeHelp(topic: HelpTopic | null): void {
+  process.stdout.write(topic === null ? MAIN_HELP : HELP[topic]);
 }

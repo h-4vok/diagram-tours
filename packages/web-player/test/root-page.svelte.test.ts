@@ -17,6 +17,34 @@ afterEach(() => {
 });
 
 describe("static root page", () => {
+  it("lists the tours when the link names none, and says so when it names a missing one", async () => {
+    const entries = ["first", "second"].map((slug) => ({
+      slug, sourcePath: `${slug}.mmd`, title: slug, tour: resolvedPaymentFlowTour
+    }));
+    (window as { __DIAGRAM_TOUR_DATA__?: unknown }).__DIAGRAM_TOUR_DATA__ = {};
+
+    render(Page, {
+      data: { collection: { entries, skipped: [] }, initialStepIndex: 0, selectedSlug: "", tour: null }
+    });
+
+    expect(screen.getAllByTestId("home-tour")[1].getAttribute("href")).toBe("#/second");
+
+    window.location.hash = "#/gone";
+    expect((await screen.findByTestId("home-missing-tour")).textContent).toContain('"gone"');
+  });
+
+  it("gives the only tour its own link", async () => {
+    const entries = [{ slug: "only", sourcePath: "only.mmd", title: "Only", tour: resolvedPaymentFlowTour }];
+    (window as { __DIAGRAM_TOUR_DATA__?: unknown }).__DIAGRAM_TOUR_DATA__ = {};
+
+    render(Page, {
+      data: { collection: { entries, skipped: [] }, initialStepIndex: 0, selectedSlug: "only", tour: resolvedPaymentFlowTour }
+    });
+
+    await waitFor(() => expect(window.location.hash).toBe("#/only"));
+    expect(screen.getByTestId("player-canvas")).toBeDefined();
+  });
+
   it("plays the hash-linked tour with its own steps, not the first tour's", async () => {
     const other = {
       ...resolvedPaymentFlowTour,

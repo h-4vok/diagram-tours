@@ -1,5 +1,5 @@
 import { statSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 
 const DEFAULT_SOURCE_TARGET = resolve(process.cwd(), "../../examples");
 
@@ -25,6 +25,11 @@ export function describeSourceTarget(sourceTarget: string): SourceTargetInfo {
   };
 }
 
+/** An editor that saves by rename leaves the file missing for a moment; its extension tells then. */
+function isFileTarget(sourceTarget: string): boolean {
+  return statSync(sourceTarget, { throwIfNoEntry: false })?.isFile() ?? extname(sourceTarget) !== "";
+}
+
 function readSourceTargetKind(sourceTarget: string): SourceTargetInfo["kind"] {
-  return statSync(sourceTarget).isFile() ? "file" : "directory";
+  return isFileTarget(sourceTarget) ? "file" : "directory";
 }

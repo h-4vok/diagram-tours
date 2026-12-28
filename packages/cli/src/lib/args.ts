@@ -1,5 +1,9 @@
+import { existsSync } from "node:fs";
+
+import { HELP_TOPICS } from "./help.js";
 import type {
   BrowserPreference,
+  HelpTopic,
   ParsedCliArgs,
   ParsedBuildArgs,
   ParsedInitArgs,
@@ -22,7 +26,9 @@ export function parseCliArgs(input: string[]): ParsedCliArgs {
   const first = input[0] ?? HELP_COMMAND;
   switch (first) {
     case HELP_COMMAND:
-    case "?": return parseHelpArgs(input.slice(1));
+    case "?":
+    case "--help":
+    case "-h": return parseHelpArgs(input.slice(1));
     case "--version":
     case "-v": return { command: "version" };
     case PROMPT_EXAMPLES_COMMAND: return parsePromptExamplesArgs(input.slice(1));
@@ -31,11 +37,27 @@ export function parseCliArgs(input: string[]): ParsedCliArgs {
     case INIT_COMMAND:
     case SETUP_COMMAND:
     case VALIDATE_COMMAND: return parseSubcommandArgs(first, input.slice(1));
-    default: throw new Error(`Unknown command or target "${first}". Use "diagram-tours serve ${first}" or "diagram-tours help".`);
+    default: return parseImplicitServeArgs(first, input);
   }
 }
 
+function parseImplicitServeArgs(first: string, input: string[]): ParsedCliArgs {
+  if (!existsSync(first)) {
+    throw new Error(`"${first}" is not a command or an existing path.\nNext: diagram-tours --help`);
+  }
+
+  return parseSubcommandArgs(SERVE_COMMAND, input);
+}
+
+function isHelpFlag(value: string): boolean {
+  return value === "--help" || value === "-h";
+}
+
 function parsePromptExamplesArgs(input: string[]): ParsedCliArgs {
+  if (input.some(isHelpFlag)) {
+    return { command: "help", topic: PROMPT_EXAMPLES_COMMAND };
+  }
+
   if (input.length > 0) {
     throw new Error("Expected prompt-examples to receive no arguments.");
   }
@@ -90,7 +112,7 @@ function parseSubcommandArgs(
   command: "serve" | "build" | "init" | "setup" | "validate",
   input: string[]
 ): ParsedCliArgs {
-  if (input[0] === "--help" && input.length === 1 && command === BUILD_COMMAND) {
+  if (input.some(isHelpFlag)) {
     return { command: "help", topic: command };
   }
   switch (command) {
@@ -190,27 +212,27 @@ function hasConflictingBrowser(
   return state.hasBrowserFlag && state.options.browser !== next;
 }
 
-// eslint-disable-next-line complexity
 function parseServeCommand(input: string[]): ParsedCliArgs {
-  if (input[0] === "--help" && input.length === 1) {
-    return { command: "help", topic: "serve" };
-  }
   const parsed = parseStartupArgs(input);
   return parsed.command === "version" ? parsed : { command: "serve", options: parseServeArgs(parsed.options) };
 }
 
-// eslint-disable-next-line complexity
 function parseHelpArgs(input: string[]): Extract<ParsedCliArgs, { command: "help" }> {
-  switch (input.length) {
-    case 0: return { command: "help", topic: null };
-    case 1:
-      if (input[0] === SERVE_COMMAND || input[0] === BUILD_COMMAND) {
-        return { command: "help", topic: input[0] };
-      }
-      break;
-    default: break;
+  const topic = input.filter((value) => value !== HELP_COMMAND && !isHelpFlag(value)).join(" ");
+
+  if (topic === "") {
+    return { command: "help", topic: null };
   }
-  throw new Error('Expected help to receive no arguments, "serve", or "build".');
+
+  if (!isHelpTopic(topic)) {
+    throw new Error(`No help for "${topic}". Choose one of: ${HELP_TOPICS.join(", ")}.\nNext: diagram-tours --help`);
+  }
+
+  return { command: "help", topic };
+}
+
+function isHelpTopic(value: string): value is HelpTopic {
+  return (HELP_TOPICS as string[]).includes(value);
 }
 
 function parseServeArgs(options: Extract<ParsedCliArgs, { command: "serve" }>['options']): Extract<ParsedCliArgs, { command: "serve" }>['options'] {

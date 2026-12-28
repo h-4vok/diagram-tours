@@ -44,7 +44,7 @@ export function assertDiagramFragmentAllowed(
 ): void {
   invariant(
     reference.fragment === null,
-    createTourMessage(context, `diagram fragment "${reference.fragment}" is only supported for Markdown diagrams`)
+    createTourMessage(context, `Remove "#${reference.fragment}" from the diagram path. Only Markdown files need it.`)
   );
 }
 
@@ -152,7 +152,7 @@ function readDefaultMarkdownDiagramBlock(input: {
     input.blocks.length === 1,
     createTourMessage(
       input.context,
-      `diagram markdown file "${normalizePath(input.diagramPath)}" contains multiple Mermaid blocks; use a #fragment to select one`
+      `${normalizePath(input.diagramPath)} has ${input.blocks.length} Mermaid diagrams. Add the one you want: ${formatFragments(input.blocks)}`
     )
   );
 
@@ -181,7 +181,7 @@ function readFragmentMarkdownDiagramBlock(input: {
     block !== undefined,
     createTourMessage(
       input.context,
-      `diagram markdown fragment "${fragment}" was not found in "${normalizePath(input.reference.path)}"`
+      `${normalizePath(input.reference.path)} has no Mermaid diagram called "${fragment}".\nYou can use: ${formatFragments(input.blocks)}`
     )
   );
 
@@ -189,6 +189,10 @@ function readFragmentMarkdownDiagramBlock(input: {
     ownedDiagramSourceId: createDiagramSourceId(input.absoluteDiagramPath, block.id),
     source: block.source
   };
+}
+
+function formatFragments(blocks: MarkdownBlock[]): string {
+  return blocks.map((block) => `#${block.id}`).join(", ");
 }
 
 function readMarkdownFenceState(
@@ -308,7 +312,7 @@ function assertMarkdownBlocks(
     blocks.length > 0,
     createTourMessage(
       context,
-      `diagram markdown file "${normalizePath(referencePath)}" does not contain any Mermaid fenced blocks`
+      `${normalizePath(referencePath)} has no Mermaid diagram. Add a \`\`\`mermaid block to it.`
     )
   );
 }

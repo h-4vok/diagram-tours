@@ -32,7 +32,7 @@ With `--agent`, `--agent-path <path>`, or `--no-agent`, `setup` installs the ins
 
 If your repository already has Mermaid diagrams or Markdown files with Mermaid fences, start by previewing them directly.
 
-Discover commands with `diagram-tours help` or `diagram-tours ?`.
+Discover commands with `diagram-tours --help`, and one command with `diagram-tours <command> --help`.
 
 Direct preview of one authored tour:
 

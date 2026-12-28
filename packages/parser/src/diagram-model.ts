@@ -27,12 +27,8 @@ import { createStateDiagramModel } from "./state-diagram-model.js";
 import { createTimelineDiagramModel } from "./timeline-diagram-model.js";
 import { createZenUmlDiagramModel } from "./zenuml-diagram-model.js";
 import { createXyChartModel } from "./xy-chart-model.js";
-import {
-  createStepFieldMessage,
-  invariant,
-  normalizePath,
-  type TourContext
-} from "./tour-context.js";
+import { invariant, normalizePath, type TourContext } from "./tour-context.js";
+import { createUnknownElementMessage } from "./unknown-element-message.js";
 
 const NODE_REFERENCE_PATTERN = /{{\s*([^{}]+?)\s*}}/g;
 const SEQUENCE_DIAGRAM_PATTERN = /^[ \t]*sequenceDiagram\b/u;
@@ -126,7 +122,7 @@ export function resolveLoadedTour(input: {
     diagram: createResolvedDiagram(input.diagramPath, diagramModel),
     steps: resolveLoadedTourSteps(input.rawTour.steps, {
       context: input.context,
-      diagramType: diagramModel.type,
+      diagramPath: input.diagramPath,
       elementIndex
     })
   };
@@ -179,20 +175,6 @@ export function createElementIndex(
   });
 
   return index;
-}
-
-export function createUnknownElementMessage(input: {
-  context: TourContext;
-  diagramType: DiagramType;
-  elementId: string;
-  kind: "focus" | "text";
-  stepIndex: number;
-}): string {
-  return createStepFieldMessage(
-    input,
-    input.kind,
-    `references unknown Mermaid ${readUnknownElementTarget(input.diagramType)} "${input.elementId}"`
-  );
 }
 
 export function readTextReferenceIds(text: string): string[] {
@@ -270,14 +252,14 @@ function resolveLoadedTourSteps(
   steps: TourStep[],
   input: {
     context: TourContext;
-    diagramType: DiagramType;
+    diagramPath: string;
     elementIndex: ElementIndex;
   }
 ): ResolvedDiagramTour["steps"] {
   return steps.map((step, index) =>
     resolveTourStep({
       context: input.context,
-      diagramType: input.diagramType,
+      diagramPath: input.diagramPath,
       elementIndex: input.elementIndex,
       step,
       stepIndex: index + 1
@@ -287,7 +269,7 @@ function resolveLoadedTourSteps(
 
 function resolveTourStep(input: {
   context: TourContext;
-  diagramType: DiagramType;
+  diagramPath: string;
   elementIndex: ElementIndex;
   step: TourStep;
   stepIndex: number;
@@ -301,7 +283,7 @@ function resolveTourStep(input: {
 
 function resolveFocusElements(input: {
   context: TourContext;
-  diagramType: DiagramType;
+  diagramPath: string;
   elementIndex: ElementIndex;
   step: TourStep;
   stepIndex: number;
@@ -312,8 +294,9 @@ function resolveFocusElements(input: {
       elementIndex: input.elementIndex,
       message: createUnknownElementMessage({
         context: input.context,
-        diagramType: input.diagramType,
+        diagramPath: input.diagramPath,
         elementId,
+        elementIndex: input.elementIndex,
         kind: "focus",
         stepIndex: input.stepIndex
       })
@@ -323,7 +306,7 @@ function resolveFocusElements(input: {
 
 function resolveTextReferences(input: {
   context: TourContext;
-  diagramType: DiagramType;
+  diagramPath: string;
   elementIndex: ElementIndex;
   step: TourStep;
   stepIndex: number;
@@ -334,8 +317,9 @@ function resolveTextReferences(input: {
       elementIndex: input.elementIndex,
       message: createUnknownElementMessage({
         context: input.context,
-        diagramType: input.diagramType,
+        diagramPath: input.diagramPath,
         elementId,
+        elementIndex: input.elementIndex,
         kind: "text",
         stepIndex: input.stepIndex
       })
@@ -353,30 +337,4 @@ function resolveElement(input: {
   invariant(element !== undefined, input.message);
 
   return element;
-}
-
-function readUnknownElementTarget(diagramType: DiagramType): string {
-  const targets: Partial<Record<DiagramType, string>> = {
-    architecture: "architecture service, group, junction, or connection key",
-    c4: "C4 person, system, container, component, deployment, boundary, or relationship key",
-    block: "block ID or connector key",
-    gitGraph: "commit ID, branch-<name>, or generated commit key",
-    packet: "packet key or field-<name> key",
-    flowchart: "node ID, group key, or transition key",
-    erDiagram: "entity ID, attribute key, or relationship key",
-    gantt: "Gantt task ID, derived task key, or section key",
-    sequence: "participant or message id",
-    journey: "journey actor, section, or action key",
-    mindmap: "mindmap topic key",
-    pie: "pie slice label",
-    quadrantChart: "quadrant chart point label or quadrant-<1-4> key",
-    requirementDiagram: "requirement ID or relationship key",
-    stateDiagram: "state or transition key",
-    sankey: "node label",
-    timeline: "timeline section, period, or event key",
-    xychart: "XY chart series-<name> or point-<series>-<x value> key",
-    zenuml: "ZenUML actor, interaction, or block key"
-  };
-
-  return targets[diagramType] ?? "node id";
 }

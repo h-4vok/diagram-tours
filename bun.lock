@@ -27,6 +27,7 @@
         "diagram-tours": "./dist/bin/diagram-tours.js",
       },
       "dependencies": {
+        "@diagram-tour/core": "0.1.0",
         "@diagram-tour/parser": "0.1.0",
         "@diagram-tour/web-player": "0.1.0",
       },

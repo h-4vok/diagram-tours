@@ -18,9 +18,12 @@ import { loadResolvedTourCollection } from "../src/index.js";
 import { createTempDiagramDirectory } from "./parser-test-support.js";
 
 describe("generated source discovery errors", () => {
-  it("rethrows unexpected read failures instead of converting them into diagnostics", async () => {
+  it("reports a file that cannot be read, like any other broken diagram", async () => {
     const sourceRoot = await createTempDiagramDirectory({ "generic-error.mmd": "architecture-beta" });
 
-    await expect(loadResolvedTourCollection(sourceRoot)).rejects.toThrow("unexpected generated source read failure");
+    await expect(loadResolvedTourCollection(sourceRoot, { allowEmpty: true })).resolves.toMatchObject({
+      entries: [],
+      skipped: [{ diagnostics: [{ message: "unexpected generated source read failure" }], sourcePath: "generic-error.mmd" }]
+    });
   });
 });

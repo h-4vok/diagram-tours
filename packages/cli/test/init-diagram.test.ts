@@ -28,7 +28,9 @@ describe("runInitCommand diagram sources", () => {
     expect(scaffold).toContain('diagram: "./payment-flow.mmd"');
     expect(scaffold).toContain("focus: []");
     expect(scaffold).toContain("- api_gateway");
-    expect(io.write).toHaveBeenCalledWith(expect.stringContaining("payment-flow.tour.yaml"));
+    expect(io.write.mock.calls.flat().join("")).toBe(
+      "Created checkout/payment-flow.tour.yaml\nNext: diagram-tours serve checkout/payment-flow.tour.yaml --open\n"
+    );
   });
 
   it("creates a sibling starter tour for a .mermaid diagram", async () => {
@@ -62,6 +64,10 @@ describe("runInitCommand diagram sources", () => {
 
     await expect(
       runInitCommand({ overwrite: false, target: "./checkout/payment-flow.mmd" }, createIo())
-    ).rejects.toThrow("Refusing to overwrite existing tour file without --overwrite:");
+    ).rejects.toThrow([
+      "checkout/payment-flow.tour.yaml already exists.",
+      "Next: diagram-tours serve checkout/payment-flow.tour.yaml --open",
+      "To replace it: diagram-tours init checkout/payment-flow.mmd --overwrite"
+    ].join("\n"));
   });
 });

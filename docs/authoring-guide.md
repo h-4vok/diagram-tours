@@ -329,7 +329,7 @@ The parser rejects:
 - unknown diagram-element references in `text`
 - duplicate sequence participant/message IDs inside one sequence diagram
 
-Error messages include the source path and step number when possible, so keep steps small enough for that context to stay useful.
+Each error shows the file, line, and column, the step number, and, for an unknown ID, the IDs that the diagram has.
 
 Use the CLI validation command while authoring:
 

@@ -11,5 +11,5 @@ test("unknown tours show a guided 404 with a single recovery action", async ({ p
 
   await page.getByRole("link", { name: "Back to Tours" }).click();
 
-  await expect(page).toHaveURL(/\/[^/]+$/);
+  await expect(page.getByTestId("tour-home")).toBeVisible();
 });

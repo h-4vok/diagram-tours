@@ -11,7 +11,7 @@ export const DIAGRAM_FILE_SUFFIXES = [".mmd", ".md", ".mermaid"];
 export const MARKDOWN_DIAGRAM_FILE_SUFFIX = ".md";
 export const TOUR_FILE_SUFFIX = ".tour.yaml";
 export const NO_VALID_TOURS_MESSAGE = "No valid tours or diagrams were discovered";
-export const NO_MARKDOWN_MERMAID_BLOCKS_MESSAGE = "does not contain any Mermaid fenced blocks.";
+export const NO_MARKDOWN_MERMAID_BLOCKS_MESSAGE = "This file has no Mermaid diagram. Add a ```mermaid block to it.";
 
 export type DiagramReference = {
   fragment: string | null;

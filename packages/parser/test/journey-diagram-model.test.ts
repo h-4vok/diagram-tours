@@ -95,6 +95,6 @@ describe("User journey model", () => {
       diagramPath: "/tmp/buy.mmd",
       diagramSource,
       rawTour: { version: 1, title: "Buy", diagram: "buy.mmd", steps: [{ focus: ["Pay"], text: "Start" }] }
-    })).toThrow('references unknown Mermaid journey actor, section, or action key "Pay"');
+    })).toThrow('"Pay", which is not in');
   });
 });

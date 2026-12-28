@@ -1046,7 +1046,7 @@ describe("@diagram-tour/parser diagram model", () => {
     expect(model.elements).toEqual([]);
   });
 
-  it("explains that state focus references must use state or transition keys", () => {
+  it("rejects a state label used as a focus reference", () => {
     expect(() =>
       resolveLoadedTour({
         context: createTourContext("/tmp/state.tour.yaml"),
@@ -1059,10 +1059,10 @@ describe("@diagram-tour/parser diagram model", () => {
           steps: [{ focus: ["Draft"], text: "Start at Draft." }]
         }
       })
-    ).toThrow('references unknown Mermaid state or transition key "Draft"');
+    ).toThrow('"Draft", which is not in');
   });
 
-  it("explains that flowchart focus references may use node, group, or transition keys", () => {
+  it("rejects an unknown flowchart focus reference", () => {
     expect(() =>
       resolveLoadedTour({
         context: createTourContext("/tmp/decision-tree.tour.yaml"),
@@ -1075,7 +1075,7 @@ describe("@diagram-tour/parser diagram model", () => {
           steps: [{ focus: ["missing"], text: "Unknown target." }]
         }
       })
-    ).toThrow('references unknown Mermaid node ID, group key, or transition key "missing"');
+    ).toThrow('"missing", which is not in');
   });
 
   it("detects sankey diagrams and extracts unique nodes in first-seen source order", () => {

@@ -18,6 +18,18 @@ Object.defineProperty(window, "matchMedia", {
 
 Element.prototype.scrollIntoView = () => {};
 
+// jsdom has no EventSource; the live reload tests bring their own.
+Object.defineProperty(globalThis, "EventSource", { configurable: true, value: class { close() {} }, writable: true });
+
 afterEach(() => {
   cleanup();
 });
+
+/* jsdom has no modal dialogs. */
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};

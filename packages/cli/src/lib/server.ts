@@ -19,13 +19,19 @@ export async function startWebServer(options: {
       HOST: options.binding.host,
       PORT: String(options.binding.port)
     },
-    stdio: "inherit"
+    // The CLI prints the URL itself. Errors still reach the terminal.
+    stdio: ["inherit", "ignore", "inherit"]
   });
-  const url = `http://${options.binding.host}:${options.binding.port}`;
+  const url = `http://${readBrowserHost(options.binding.host)}:${options.binding.port}`;
 
   await waitForServer(url);
 
   return { child, url };
+}
+
+// 0.0.0.0 means "every interface"; browsers cannot open it.
+function readBrowserHost(host: string): string {
+  return host === "0.0.0.0" ? "127.0.0.1" : host;
 }
 
 async function waitForServer(url: string): Promise<void> {

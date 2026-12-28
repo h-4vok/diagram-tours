@@ -4,6 +4,7 @@ import { readDiscoverySummary, type DiscoveryCandidate, type DiscoverySummary } 
 
 import { runInitCommand } from "./init.js";
 import { formatPrompt, formatPromptExamples, GREENFIELD_PROMPT } from "./prompt-examples.js";
+import { formatCommand } from "./report.js";
 import type { PromptIo } from "./types.js";
 
 const VISIBLE_CANDIDATES = 5;
@@ -108,7 +109,6 @@ async function scaffoldSelection(context: NextStepsContext, candidates: Discover
 
   for (const candidate of await readSelection(context.io, candidates)) {
     await runInitCommand({ overwrite: false, target: resolve(context.cwd, candidate.path) }, context.io);
-    context.io.write(`Preview it: diagram-tours serve ${quotePath(candidate.path)} --open\n`);
   }
 }
 
@@ -168,7 +168,7 @@ function writeStartingPoints(io: PromptIo, candidates: DiscoveryCandidate[]): vo
   io.write("\nGood places to start (they open right now, no tour file needed):\n");
 
   for (const candidate of candidates.slice(0, VISIBLE_CANDIDATES)) {
-    io.write(`  - ${candidate.title} (${candidate.type}): diagram-tours serve ${quotePath(candidate.path)} --open\n`);
+    io.write(`  - ${candidate.title} (${candidate.type}): ${formatCommand("serve", candidate.path, ["--open"])}\n`);
   }
 }
 
@@ -198,8 +198,4 @@ function writeClosingSteps(io: PromptIo): void {
     "  diagram-tours validate [target]    Check authored tours",
     ""
   ].join("\n"));
-}
-
-function quotePath(path: string): string {
-  return path.includes(" ") ? `"${path}"` : path;
 }

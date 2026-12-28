@@ -110,6 +110,10 @@ describe("validateTargetPath", () => {
     expect(validateInitTarget(`${target}#overview`)).toContain("preview.md#overview");
   });
 
+  it("keeps a # in a folder name out of the fragment", () => {
+    expect(validateInitTarget("c#/first.tour.yaml")).toBe(resolve(REPO_ROOT, "c#/first.tour.yaml"));
+  });
+
   it("accepts tour files for empty init", () => {
     expect(validateInitTarget("./examples/flowchart/checkout-payment-flow.tour.yaml")).toContain("payment-flow.tour.yaml");
   });
@@ -122,12 +126,12 @@ describe("validateTargetPath", () => {
 
   it("suggests a .tour.yaml target when init receives a missing simple stem", () => {
     expect(() => validateInitTarget("cosa")).toThrow(
-      "If you want to create a new authored tour from scratch, run: diagram-tours init ./cosa.tour.yaml"
+      "Path does not exist: cosa\nNext: diagram-tours init cosa.tour.yaml"
     );
   });
 
   it("does not suggest scaffold creation when init receives a missing path-like target", () => {
-    expect(() => validateInitTarget("cosa/cosa2")).toThrow(`Path does not exist: ${resolve(REPO_ROOT, "cosa/cosa2")}`);
-    expect(() => validateInitTarget("cosa/cosa2")).not.toThrow("If you want to create a new authored tour");
+    expect(() => validateInitTarget("cosa/cosa2")).toThrow("Path does not exist: cosa/cosa2");
+    expect(() => validateInitTarget("cosa/cosa2")).not.toThrow("Next:");
   });
 });

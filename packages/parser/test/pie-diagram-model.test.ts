@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { createDiagramModel, createUnknownElementMessage } from "../src/diagram-model.js";
+import { createDiagramModel } from "../src/diagram-model.js";
 import { loadResolvedTour } from "../src/index.js";
 
 const CONTEXT = { sourcePath: "./pie.tour.yaml" } as never;
@@ -36,18 +36,6 @@ describe("pie diagram model", () => {
 
     expect(elements.map(({ id }) => id)).toEqual(["R&D", "C#", "5 x", "#nope;"]);
     expect(elements.map(({ label }) => label)).toEqual(["R&D", "C#", '5" x', "#nope;"]);
-  });
-
-  it("names the expected key when a reference is unknown", () => {
-    const message = createUnknownElementMessage({
-      context: CONTEXT,
-      diagramType: "pie",
-      elementId: "Refunds",
-      kind: "focus",
-      stepIndex: 2
-    });
-
-    expect(message).toContain('step 2 focus references unknown Mermaid pie slice label "Refunds"');
   });
 });
 

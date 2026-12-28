@@ -7,6 +7,7 @@ import {
   moveBrowsePaletteSlug,
   readInitialBrowsePaletteSlug
 } from "../src/lib/browse-palette";
+import { createEntry as createTour } from "./fixtures/create-entry";
 
 const entries = [
   createEntry({
@@ -47,6 +48,7 @@ describe("browse-palette", () => {
         items: [
           {
             diagramType: "flowchart",
+            match: null,
             slug: "payments-platform-overview",
             sourcePath: "examples/flowchart/payments-platform-overview.tour.yaml",
             stepCount: 6,
@@ -60,6 +62,7 @@ describe("browse-palette", () => {
         items: [
           {
             diagramType: "flowchart",
+            match: null,
             slug: "checkout-payment-flow",
             sourcePath: "examples/flowchart/checkout-payment-flow.tour.yaml",
             stepCount: 4,
@@ -73,6 +76,7 @@ describe("browse-palette", () => {
         items: [
           {
             diagramType: "sequence",
+            match: null,
             slug: "sequence-order-sequence",
             sourcePath: "examples/sequence/sequence-order-sequence.tour.yaml",
             stepCount: 3,
@@ -98,13 +102,14 @@ describe("browse-palette", () => {
         items: [
           {
             diagramType: "flowchart",
+            match: null,
             slug: "payments-platform-overview",
             sourcePath: "examples/flowchart/payments-platform-overview.tour.yaml",
             stepCount: 6,
             title: "Payments Platform Overview"
           }
         ],
-        title: "All Diagrams"
+        title: "Results"
       }
     ]);
 
@@ -125,6 +130,25 @@ describe("browse-palette", () => {
         recentSlugs: []
       })
     ).toEqual([]);
+  });
+
+  it("ranks a title match before a favorite that only mentions the text in a step", () => {
+    const [results] = buildBrowsePaletteSections({
+      entries: [
+        createTour({ slug: "a", steps: [{ text: "Intro" }, { text: "Calls the ledger." }], title: "Alpha" }),
+        createTour({ slug: "z", title: "Zoned ledger" }),
+        createTour({ slug: "l", title: "Ledger" })
+      ],
+      favoriteSlugs: ["a"],
+      query: "ledger",
+      recentSlugs: []
+    });
+
+    expect(results.items.map((item) => [item.slug, item.match?.stepNumber ?? null])).toEqual([
+      ["l", null],
+      ["z", null],
+      ["a", 2]
+    ]);
   });
 
   it("flattens sections and computes the initial active slug", () => {

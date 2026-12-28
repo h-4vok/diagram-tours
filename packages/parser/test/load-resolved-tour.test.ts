@@ -261,7 +261,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": unsupported tour version "2"`
+      `Tour "${normalizePath(tourPath)}": Set version: 1. Found "2".`
     );
   });
 
@@ -280,7 +280,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": title is required`
+      `Tour "${normalizePath(tourPath)}": Add a title, for example: title: Payment flow`
     );
   });
 
@@ -299,7 +299,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": diagram path is required`
+      `Tour "${normalizePath(tourPath)}": Add the diagram path, for example: diagram: ./payment-flow.mmd`
     );
   });
 
@@ -312,7 +312,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": steps must be a non-empty array`
+      `Tour "${normalizePath(tourPath)}": Add at least one step under steps.`
     );
   });
 
@@ -333,7 +333,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": step 1 focus references unknown Mermaid node ID, group key, or transition key "missing_node"`
+      `Tour "${normalizePath(tourPath)}": Step 1 focuses "missing_node", which is not in`
     );
   });
 
@@ -354,7 +354,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": step 1 text references unknown Mermaid node ID, group key, or transition key "missing_node"`
+      `Tour "${normalizePath(tourPath)}": Step 1 mentions "{{missing_node}}", which is not in`
     );
   });
 
@@ -560,7 +560,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": step 1 focus references unknown Mermaid node label "Missing Label"`
+      `Tour "${normalizePath(tourPath)}": Step 1 focuses "Missing Label", which is not in`
     );
   });
 
@@ -581,7 +581,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": step 1 text references unknown Mermaid node label "Missing Label"`
+      `Tour "${normalizePath(tourPath)}": Step 1 mentions "{{Missing Label}}", which is not in`
     );
   });
 
@@ -637,7 +637,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": step 1 focus references unknown Mermaid participant or message id "missing_message"`
+      `Tour "${normalizePath(tourPath)}": Step 1 focuses "missing_message", which is not in`
     );
   });
 
@@ -660,7 +660,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": step 1 text references unknown Mermaid participant or message id "missing_message"`
+      `Tour "${normalizePath(tourPath)}": Step 1 mentions "{{missing_message}}", which is not in`
     );
   });
 
@@ -702,7 +702,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": ENOENT: no such file or directory`
+      `Tour "${normalizePath(tourPath)}": Cannot open ./missing-diagram.mmd. The path is relative to this tour file.`
     );
   });
 
@@ -721,7 +721,7 @@ describe("@diagram-tour/parser loadResolvedTour", () => {
     });
 
     await expect(loadResolvedTour(tourPath)).rejects.toThrow(
-      `Tour "${normalizePath(tourPath)}": unsupported tour version "undefined"`
+      `Tour "${normalizePath(tourPath)}": Add this line: version: 1`
     );
   });
 

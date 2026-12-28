@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { createDiagramModel, createUnknownElementMessage } from "../src/diagram-model.js";
+import { createDiagramModel } from "../src/diagram-model.js";
 import { loadResolvedTour } from "../src/index.js";
 
 const FIXTURE = resolve(process.cwd(), "../web-player/test/fixtures/quadrant/vendor-review.tour.yaml");
@@ -45,18 +45,6 @@ describe("quadrant diagram model", () => {
 
   it("decodes Mermaid entities", () => {
     expect(readLabels('quadrantChart\nquadrant-1 "A#35;b"\n"R#amp;D": [0, 0]')).toEqual(["A#b", "R&D"]);
-  });
-
-  it("names the expected keys when a reference is unknown", () => {
-    const message = createUnknownElementMessage({
-      context: { sourcePath: "./quadrant.tour.yaml" } as never,
-      diagramType: "quadrantChart",
-      elementId: "x-axis",
-      kind: "text",
-      stepIndex: 1
-    });
-
-    expect(message).toContain('unknown Mermaid quadrant chart point label or quadrant-<1-4> key "x-axis"');
   });
 });
 

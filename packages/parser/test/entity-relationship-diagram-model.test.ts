@@ -474,5 +474,5 @@ function expectUnknownErReference(): void {
         diagram: "./orders.mmd",
         steps: [{ focus: ["missing"], text: "{{missing}}" }]
       }
-  })).toThrow('references unknown Mermaid entity ID, attribute key, or relationship key "missing"');
+  })).toThrow('"missing", which is not in');
 }

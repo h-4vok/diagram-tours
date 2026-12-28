@@ -92,3 +92,6 @@ export interface ResolvedDiagramTourCollection {
 }
 
 export const SUPPORTED_TOUR_VERSION = 1;
+
+export { summarizeCollection, summarizeTour } from "./page-summary.js";
+export type { PageSummary } from "./page-summary.js";

@@ -346,7 +346,7 @@ describe("runSetupCommand next steps", () => {
     await expect(readFile(resolve(root, "a.tour.yaml"), "utf8")).resolves.toContain("version: 1");
     await expect(readFile(resolve(root, "c.tour.yaml"), "utf8")).resolves.toContain("version: 1");
     await expect(readFile(resolve(root, "b.tour.yaml"), "utf8")).rejects.toThrow("ENOENT");
-    expect(writes.join("")).toContain("Preview it: diagram-tours serve a.mmd --open");
+    expect(writes.join("")).toContain("Next: diagram-tours serve ");
     expect(writes.join("")).not.toContain("Find the best diagrams");
   });
 

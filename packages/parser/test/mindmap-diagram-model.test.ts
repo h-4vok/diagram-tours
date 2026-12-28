@@ -280,7 +280,7 @@ describe("Mindmap diagram model", () => {
           steps: [{ focus: ["missing-topic"], text: "A step." }]
         }
       })
-    ).toThrow('references unknown Mermaid mindmap topic key "missing-topic"');
+    ).toThrow('"missing-topic", which is not in');
   });
 
   it("loads the shared web-player mindmap fixture pair through the authored parser", async () => {

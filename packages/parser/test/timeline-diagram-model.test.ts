@@ -125,6 +125,6 @@ describe("Timeline model", () => {
       diagramPath: "/tmp/history.mmd",
       diagramSource,
       rawTour: { version: 1, title: "History", diagram: "history.mmd", steps: [{ focus: ["2021"], text: "Start" }] }
-    })).toThrow('references unknown Mermaid timeline section, period, or event key "2021"');
+    })).toThrow('"2021", which is not in');
   });
 });

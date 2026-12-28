@@ -88,7 +88,7 @@ describe("runInitCommand markdown sources", () => {
 
     await expect(
       runInitCommand({ overwrite: true, target: "./docs/checklist.md#missing" }, createIo())
-    ).rejects.toThrow('Expected exactly one scaffoldable diagram entry for init target');
+    ).rejects.toThrow('docs/checklist.md has no Mermaid diagram called "missing".\nNext: diagram-tours init docs/checklist.md#overview');
   });
 
   it("fails when a markdown target has no scaffoldable mermaid entries", async () => {
@@ -101,11 +101,11 @@ describe("runInitCommand markdown sources", () => {
     const { runInitCommand } = await import("../src/lib/init.js");
 
     await expect(runInitCommand({ overwrite: true, target: "./docs/checklist.md" }, createIo())).rejects.toThrow(
-      "does not contain any Mermaid fenced blocks"
+      "✗ docs/checklist.md\n  This file has no Mermaid diagram."
     );
   });
 
-  it("throws an interactive-input error when multiple markdown blocks require selection and no io is provided", async () => {
+  it("names the command to run when multiple markdown blocks require selection and no io is provided", async () => {
     const root = await createTempRoot();
     const diagramPath = resolve(root, "docs/checklist.md");
 
@@ -115,7 +115,7 @@ describe("runInitCommand markdown sources", () => {
     const { runInitCommand } = await import("../src/lib/init.js");
 
     await expect(runInitCommand({ overwrite: false, target: "./docs/checklist.md" })).rejects.toThrow(
-      "Interactive input is required to choose a Markdown Mermaid block."
+      "You can name one in the command.\nNext: diagram-tours init docs/checklist.md#overview"
     );
   });
 });

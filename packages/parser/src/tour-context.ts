@@ -49,15 +49,7 @@ export function createStepMessage(
   input: { context: TourContext; stepIndex: number },
   message: string
 ): string {
-  return createTourMessage(input.context, `step ${input.stepIndex} ${message}`);
-}
-
-export function createStepFieldMessage(
-  input: { context: TourContext; stepIndex: number },
-  field: "focus" | "text",
-  message: string
-): string {
-  return createTourMessage(input.context, `step ${input.stepIndex} ${field} ${message}`);
+  return createTourMessage(input.context, `Step ${input.stepIndex} ${message}`);
 }
 
 export async function runWithContext<T>(

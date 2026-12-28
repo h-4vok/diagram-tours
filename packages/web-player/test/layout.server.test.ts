@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
 import { join, resolve } from "node:path";
@@ -105,6 +105,19 @@ describe("+layout.server", () => {
     ]);
     expect(result.collection.skipped).toEqual([]);
     expect(result.sourceTarget.kind).toBe("directory");
+  });
+
+  it("keeps the last tours while the source target is missing", async () => {
+    const root = await mkdtemp(join(tmpdir(), "diagram-tours-missing-"));
+    await writeFile(join(root, "flow.mmd"), "flowchart LR\n  a[A] --> b[B]\n");
+    process.env.DIAGRAM_TOUR_SOURCE_TARGET = root;
+    await load({} as never);
+    await rm(root, { recursive: true });
+
+    await expect(load({} as never)).resolves.toMatchObject({
+      collection: { entries: [{ slug: "flow" }] },
+      sourceVersion: ""
+    });
   });
 
   it("loads the payments platform example as the large interactive tour", async () => {

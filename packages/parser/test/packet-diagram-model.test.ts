@@ -61,7 +61,7 @@ describe("Packet Diagram model", () => {
       diagramPath: "./packet.mmd",
       diagramSource: 'packet\n0-7: "A"',
       rawTour: { diagram: "./packet.mmd", steps: [{ focus: ["A"], text: "A" }], title: "Packet", version: 1 }
-    })).toThrow('references unknown Mermaid packet key or field-<name> key "A"');
+    })).toThrow('"A", which is not in');
   });
 
   it("decodes Mermaid entities, keeps quotes, and ignores trailing comments", () => {

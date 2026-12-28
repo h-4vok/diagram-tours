@@ -124,6 +124,6 @@ describe("Gantt model", () => {
       diagramPath: "/tmp/plan.mmd",
       diagramSource,
       rawTour: { version: 1, title: "Plan", diagram: "plan.mmd", steps: [{ focus: ["b"], text: "B" }] }
-    })).toThrow('references unknown Mermaid Gantt task ID, derived task key, or section key "b"');
+    })).toThrow('"b", which is not in');
   });
 });
