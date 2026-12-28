@@ -145,7 +145,7 @@ The end-to-end runtime path is:
 3. `+layout.server.ts` reads `DIAGRAM_TOUR_SOURCE_TARGET`
 4. `@diagram-tour/parser` loads a resolved collection of authored and/or generated tours
 5. layout data exposes both the collection and source-target metadata
-6. `[...tourSlug]/+page.server.ts` selects one entry by slug
+6. `/` shows the home page, or redirects to the tour when there is only one; `[...tourSlug]/+page.ts` selects one entry by slug
 7. the page reads `?step=` to choose the initial step
 8. `tour-player.svelte` renders the tour and keeps navigation in sync with the URL
 
@@ -162,7 +162,11 @@ That lets the docs shell remain usable while still surfacing authoring problems,
 
 ## Route Behavior
 
+`/` lists every tour when there is more than one, and opens the tour directly when there is only one. The list is grouped by folder when folders hold several tours each, and by kind of diagram otherwise. Up to eight tours are listed without groups.
+
 The active tour is selected by slug.
+
+Moving between steps replaces the browser history entry, so Back leaves the tour while the URL still names the step. The player remembers the last step of each tour in the browser (`diagram-tour:recent` in `localStorage`) to offer "Continue at step N of M". When storage is blocked, nothing is remembered and the player works the same.
 
 The active step is selected by the optional `?step=` query parameter in live mode. Static mode uses hash routing (`#/tour/slug?step=N`) so the same `index.html` works on generic static hosts without rewrite rules.
 

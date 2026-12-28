@@ -104,7 +104,7 @@ async function focusSingleMarkdownStart(page: Page): Promise<void> {
 async function assertCollectionRoutes(page: Page, baseUrl: string): Promise<void> {
   const rootResponse = await page.goto(baseUrl);
   expect(rootResponse?.status()).toBe(200);
-  await expect(page).toHaveURL(`${baseUrl}/a-valid`);
+  await expect(page.getByTestId("home-tour").filter({ hasText: "Valid architecture" })).toHaveAttribute("href", /a-valid$/);
   const routeResponse = await page.goto(`${baseUrl}/a-valid`);
   expect(routeResponse?.status()).toBe(200);
   await assertRenderedArchitecture(page);

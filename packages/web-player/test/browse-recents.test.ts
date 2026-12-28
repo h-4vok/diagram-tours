@@ -1,73 +1,59 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   MAX_RECENT_SLUGS,
-  readStoredRecentSlugs,
+  MAX_STORED_VISITS,
+  readRecentSlugs,
+  readStoredVisits,
   RECENT_STORAGE_KEY,
-  rememberRecentSlug,
-  writeStoredRecentSlugs
+  rememberVisit,
+  writeStoredVisits
 } from "../src/lib/browse-recents";
-import { vi } from "vitest";
 
 describe("browse-recents", () => {
-  it("reads stored recent slugs and ignores malformed values", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("reads back the visits it wrote", () => {
+    writeStoredVisits(window.localStorage, [{ slug: "payment-flow", step: 3 }]);
+
+    expect(readStoredVisits(window.localStorage)).toEqual([{ slug: "payment-flow", step: 3 }]);
+  });
+
+  it("reads the bare slugs of earlier versions and drops malformed or repeated values", () => {
     window.localStorage.setItem(
       RECENT_STORAGE_KEY,
-      JSON.stringify(["payment-flow", "refund-flow", "payment-flow", 42, null])
+      JSON.stringify(["payment-flow", { slug: "payment-flow", step: 2 }, 42, null, { slug: "x", step: "2" }, { step: 1 }])
     );
 
-    expect(readStoredRecentSlugs(window.localStorage)).toEqual(["payment-flow", "refund-flow"]);
-
-    window.localStorage.setItem(RECENT_STORAGE_KEY, "{broken");
-    expect(readStoredRecentSlugs(window.localStorage)).toEqual([]);
+    expect(readStoredVisits(window.localStorage)).toEqual([{ slug: "payment-flow", step: 1 }]);
   });
 
-  it("returns an empty list when no recent state has been stored", () => {
-    expect(readStoredRecentSlugs(window.localStorage)).toEqual([]);
+  it.each([null, "{broken", '{"slug":"payment-flow"}'])("returns nothing for the stored value %s", (value) => {
+    expect(readStoredVisits({ getItem: () => value, setItem: () => undefined })).toEqual([]);
   });
 
-  it("reads recent slugs from a storage adapter when the payload is a valid array", () => {
-    expect(readStoredRecentSlugs(createStorage('["payment-flow"]'))).toEqual(["payment-flow"]);
-  });
+  it("moves the current tour to the front with its step", () => {
+    const visits = [{ slug: "refund-flow", step: 2 }, { slug: "payment-flow", step: 1 }];
 
-  it("returns an empty list when the stored recent payload is not an array", () => {
-    expect(readStoredRecentSlugs(createStorage('{"slug":"payment-flow"}'))).toEqual([]);
-  });
-
-  it("moves the newest slug to the front and caps the list", () => {
-    expect(rememberRecentSlug(["refund-flow", "payment-flow"], "payment-flow")).toEqual([
-      "payment-flow",
-      "refund-flow"
-    ]);
-
-    expect(
-      rememberRecentSlug(Array.from({ length: MAX_RECENT_SLUGS }, (_, index) => `tour-${index}`), "latest-tour")
-    ).toEqual([
-      "latest-tour",
-      "tour-0",
-      "tour-1",
-      "tour-2",
-      "tour-3",
-      "tour-4",
-      "tour-5",
-      "tour-6"
+    expect(rememberVisit(visits, { slug: "payment-flow", step: 4 })).toEqual([
+      { slug: "payment-flow", step: 4 },
+      { slug: "refund-flow", step: 2 }
     ]);
   });
 
-  it("writes normalized recent slugs back to storage", () => {
-    writeStoredRecentSlugs(window.localStorage, ["payment-flow", "refund-flow", "payment-flow"]);
+  it("keeps the reached step when a tour is opened without one", () => {
+    expect(rememberVisit([{ slug: "payment-flow", step: 4 }], { slug: "payment-flow", step: null })).toEqual([
+      { slug: "payment-flow", step: 4 }
+    ]);
+    expect(rememberVisit([], { slug: "payment-flow", step: null })).toEqual([{ slug: "payment-flow", step: 1 }]);
+  });
 
-    expect(window.localStorage.getItem(RECENT_STORAGE_KEY)).toBe('["payment-flow","refund-flow"]');
+  it("stores more visits than the Recent list shows, up to a limit", () => {
+    const visits = Array.from({ length: MAX_STORED_VISITS }, (_, index) => ({ slug: `tour-${index}`, step: 1 }));
+    const next = rememberVisit(visits, { slug: "latest", step: 1 });
+
+    expect(next).toHaveLength(MAX_STORED_VISITS);
+    expect(readRecentSlugs(next)).toHaveLength(MAX_RECENT_SLUGS);
+    expect(readRecentSlugs(next)[0]).toBe("latest");
   });
 });
-
-function createStorage(initialValue: string | null): Storage {
-  return {
-    clear: vi.fn(),
-    getItem: vi.fn(() => initialValue),
-    key: vi.fn(),
-    length: 0,
-    removeItem: vi.fn(),
-    setItem: vi.fn()
-  };
-}

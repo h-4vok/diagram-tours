@@ -2,7 +2,6 @@
 
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { onMount, tick } from "svelte";
   import { toast } from "svelte-sonner";
 
@@ -39,7 +38,9 @@
   import { createFocusGroup, type FocusGroup } from "$lib/focus-group";
   import { readActiveInteractionContextFromDocument } from "$lib/interaction-context";
   import { createTourPlayer } from "$lib/player-state";
+  import { safeStorage } from "$lib/safe-storage";
   import TourColumn from "$lib/tour-column.svelte";
+  import { createTourHref, isStaticRuntime } from "$lib/tour-href";
   import TourMinimap from "$lib/tour-minimap.svelte";
   import {
     createNodeStepChoices,
@@ -52,7 +53,13 @@
 
   const COMPACT_BREAKPOINT = 720;
   const COLUMN_STORAGE_KEY = "diagram-tour:column-collapsed";
-  const STEP_OFFSETS = { next: 1, previous: -1 };
+  /* The player clamps the result, so the ends of the tour need no step count here. */
+  const STEP_KEYS = new Map<string, (stepIndex: number) => number>([
+    ["ArrowLeft", (stepIndex) => stepIndex - 1],
+    ["ArrowRight", (stepIndex) => stepIndex + 1],
+    ["End", () => Infinity],
+    ["Home", () => 0]
+  ]);
   /* Rendered bounds are rounded, so a diagram that was just fitted can measure a hair too large. */
   const FIT_TOLERANCE = 0.02;
   const MINIMAP_SIZE = {
@@ -108,14 +115,14 @@
       return;
     }
 
-    const navigationDirection = readNavigationDirection(event.key);
+    const readTargetIndex = STEP_KEYS.get(event.key);
 
-    if (navigationDirection === null) {
+    if (readTargetIndex === undefined) {
       return;
     }
 
     event.preventDefault();
-    void goToStepIndex(state.stepIndex + STEP_OFFSETS[navigationDirection]);
+    void goToStepIndex(readTargetIndex(state.stepIndex));
   }
 
   async function zoomIn(): Promise<void> {
@@ -289,22 +296,22 @@
     await navigateToStep(state.step.index);
   }
 
-  async function navigateToStep(stepIndex: number): Promise<void> {
+  // Steps replace the history entry, so the browser Back button leaves the tour.
+  async function navigateToStep(stepNumber: number): Promise<void> {
+    const href = createTourHref(selectedSlug, stepNumber);
+
     if (isStaticRuntime()) {
-      window.location.hash = `/${selectedSlug}?step=${stepIndex}`;
+      window.location.replace(href);
       return;
     }
 
-    await goto(resolve(`/${selectedSlug}?step=${stepIndex}`), {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- createTourHref resolves
+    await goto(href, {
       invalidateAll: false,
       keepFocus: true,
-      noScroll: true
+      noScroll: true,
+      replaceState: true
     });
-  }
-
-  function isStaticRuntime(): boolean {
-    return import.meta.env.PUBLIC_DIAGRAM_TOUR_STATIC === "true" ||
-      "__DIAGRAM_TOUR_DATA__" in window;
   }
 
   function waitForDiagramLayout(): Promise<void> {
@@ -341,7 +348,7 @@
 
   async function toggleColumn(): Promise<void> {
     isColumnCollapsed = !isColumnCollapsed;
-    window.localStorage.setItem(COLUMN_STORAGE_KEY, String(isColumnCollapsed));
+    safeStorage.setItem(COLUMN_STORAGE_KEY, String(isColumnCollapsed));
     await tick();
     await syncFocusState("auto");
   }
@@ -370,13 +377,14 @@
   }
 
   function hydrateColumnState(): void {
-    isColumnCollapsed = window.localStorage.getItem(COLUMN_STORAGE_KEY) === "true";
+    isColumnCollapsed = safeStorage.getItem(COLUMN_STORAGE_KEY) === "true";
   }
 
   function attachWindowListeners(): () => void {
     const handleResize = (): void => {
       hydrateViewportMode();
       updateMinimapGeometry();
+      void syncFocusState("auto");
     };
 
     window.addEventListener("resize", handleResize);
@@ -1009,14 +1017,6 @@
 
   function hasNavigationModifierKeys(event: KeyboardEvent): boolean {
     return [event.altKey, event.ctrlKey, event.metaKey, event.shiftKey].some(Boolean);
-  }
-
-  function readNavigationDirection(key: string): "next" | "previous" | null {
-    if (key === "ArrowLeft") {
-      return "previous";
-    }
-
-    return key === "ArrowRight" ? "next" : null;
   }
 
   function isTypingTarget(target: EventTarget | null): boolean {

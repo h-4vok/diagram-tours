@@ -24,14 +24,15 @@ test("build output works from file:// without a server", async ({ page }) => {
     const indexUrl = pathToFileURL(resolve(output, "index.html")).href;
 
     await page.goto(indexUrl);
-    await expect(page.getByTestId("topbar-breadcrumbs").locator("strong")).not.toBeEmpty();
-    const firstTourUrl = page.url();
+    await page.getByTestId("home-tour").filter({ hasText: "Payments Platform Overview" }).click();
     await expect(page.getByTestId("diagram-stage-inner").locator("svg").first()).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Control+k");
     await expect(page.getByText("Step 2 of")).toBeVisible();
     await expect(page.getByTestId("browse-panel")).toBeVisible();
     await page.keyboard.press("Escape");
+    await page.goBack();
+    await expect(page.getByTestId("home-resume")).toContainText("Continue at step 2 of 6");
 
     await page.goto(`${indexUrl}#/docs/authoring-guide/example-fixtures`);
     await expect(page.getByText("Example Fixtures").first()).toBeVisible();
@@ -42,7 +43,7 @@ test("build output works from file:// without a server", async ({ page }) => {
     await page.getByRole("option", { name: /Payments Platform Overview/ }).click();
     await expect(page.getByTestId("diagram-stage-inner").getByText("Customer Apps")).toBeVisible();
     await page.getByRole("link", { name: "diagram-tours" }).click();
-    await expect(page).toHaveURL(firstTourUrl);
+    await expect(page.getByTestId("tour-home")).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });

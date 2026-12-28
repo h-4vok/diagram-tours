@@ -1,20 +1,21 @@
-export type ActiveInteractionContext = "diagram" | "browse" | "diagnostics";
+export type ActiveInteractionContext = "diagram" | "browse" | "diagnostics" | "shortcuts";
 
 export const ACTIVE_INTERACTION_CONTEXT_ATTRIBUTE = "data-active-interaction-context";
 
 export function readActiveInteractionContext(input: {
   isBrowseOpen: boolean;
   isDiagnosticsOpen: boolean;
+  isShortcutsOpen: boolean;
 }): ActiveInteractionContext {
-  if (input.isBrowseOpen) {
-    return "browse";
+  if (input.isShortcutsOpen) {
+    return "shortcuts";
   }
 
-  if (input.isDiagnosticsOpen) {
-    return "diagnostics";
-  }
+  return input.isBrowseOpen ? "browse" : readCanvasContext(input.isDiagnosticsOpen);
+}
 
-  return "diagram";
+function readCanvasContext(isDiagnosticsOpen: boolean): ActiveInteractionContext {
+  return isDiagnosticsOpen ? "diagnostics" : "diagram";
 }
 
 export function readActiveInteractionContextFromDocument(
@@ -31,5 +32,5 @@ export function readActiveInteractionContextFromDocument(
 function isActiveInteractionContext(
   value: string | null | undefined
 ): value is ActiveInteractionContext {
-  return value === "diagram" || value === "browse" || value === "diagnostics";
+  return ["diagram", "browse", "diagnostics", "shortcuts"].includes(value ?? "");
 }

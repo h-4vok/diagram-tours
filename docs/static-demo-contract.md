@@ -66,7 +66,9 @@ The canonical link is hash based, so the host never sees the tour or the step:
 - `n` starts at 1. A missing or non-numeric value opens step 1; out-of-range values are clamped.
 - The player keeps the URL in this form while the reader moves, so reload and copy-paste keep the tour and step.
 - `<site>/<slug>/?step=<n>` and `<site>/<slug>/index.html?step=<n>` redirect to the canonical link.
-- An unknown slug opens the first tour. It is not a 404.
+- `<site>/` lists the tours. With a single tour, it opens that tour.
+- An unknown slug opens the list with a note that the tour is not there. It is not a 404. With a single tour, it opens that tour.
+- Moving between steps replaces the history entry, so the browser Back button leaves the tour.
 
 ## Hosting Requirements
 

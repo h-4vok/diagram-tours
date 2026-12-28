@@ -55,6 +55,8 @@ Then tell your assistant: `Read .diagram-tours/instructions.md and suggest which
 
 Fastest path to first value: point `diagram-tours` at any Mermaid file, Markdown file with fenced Mermaid blocks, or a directory that contains them. Authored `*.tour.yaml` files are optional enrichment, not a prerequisite.
 
+With more than one tour, the player opens on a home page that lists them and lets you continue a tour where you left it. A single tour opens directly. Search looks inside step texts and diagram labels too, and `?` shows the keyboard shortcuts.
+
 If discovery finds invalid authored tours, the valid tours still load and the player surfaces the skipped authored files through the `Issues` panel with actionable diagnostics, including line and column when available.
 
 Discover commands and usage:

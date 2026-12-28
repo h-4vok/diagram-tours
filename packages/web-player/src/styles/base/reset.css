@@ -36,6 +36,15 @@ button {
   outline-offset: 2px;
 }
 
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
