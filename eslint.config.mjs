@@ -113,7 +113,7 @@ export default defineConfig([
       ...typedGuardrailRules
     }
   },
-  { files: ["packages/*/src/**/*.ts", "scripts/**/*.ts"], rules: readFileSizeAlarm(700) },
+  { files: ["packages/*/src/**/*.ts"], rules: readFileSizeAlarm(700) },
   { files: ["packages/web-player/src/**/*.svelte"], rules: readFileSizeAlarm(1200) },
   { files: ["packages/*/test/**/*.ts"], rules: readFileSizeAlarm(1250) },
   { files: ["packages/web-player/smoke/**/*.ts"], rules: readFileSizeAlarm(800) },

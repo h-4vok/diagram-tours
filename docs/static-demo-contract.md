@@ -73,9 +73,8 @@ The canonical link is hash based, so the host never sees the tour or the step:
 - Any static file host that serves `index.html` for a directory. No Node server.
 - **No rewrites, redirects, or SPA fallback.** Do not add a catch-all rule to `index.html`: served from a deeper path, the player resolves its files from the wrong place.
 - Root domain and subpath (`/demos/tours/`) use the same output. All references are relative; there is no base-path setting.
-- On a subpath, link to the site with a trailing `/` (`/demos/tours/`). Without it tours and deep links still play, but the header home link points one level up.
 - `file://` works: open `dist/index.html`.
-- The only external requests are to Google Fonts. Offline, system fonts are used.
+- The player makes no external requests of its own: the font is embedded.
 
 To preview locally:
 
