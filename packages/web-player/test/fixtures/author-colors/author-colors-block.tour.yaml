@@ -4,3 +4,5 @@ diagram: ./author-colors-block.mmd
 steps:
   - focus: []
     text: At rest.
+  - focus: [dark]
+    text: Focused.

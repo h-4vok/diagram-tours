@@ -63,6 +63,8 @@ After that first pass, we can measure the repository again and define thresholds
 
 This should produce limits that reflect the architecture we want, rather than forcing the architecture to fit numbers chosen too early.
 
+Until then, `eslint.config.mjs` holds file-size alarms per file type. Each one sits just above the largest existing file, so nothing has to be split today, but the files it covers cannot keep growing unnoticed. When an alarm fires, look for a mixed responsibility first; when the largest file shrinks, lower the number. The alarms cover what `bun run lint` checks: package sources, CLI and web-player tests, and smoke specs. Parser and core tests, root `scripts/`, and stylesheets are outside them.
+
 ### 4. This work should be gradual
 
 We should not attempt a one-shot overhaul across the whole repository.

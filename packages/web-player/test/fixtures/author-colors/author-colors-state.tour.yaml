@@ -1,0 +1,6 @@
+version: 1
+title: Author colors in states
+diagram: ./author-colors-state.mmd
+steps:
+  - focus: []
+    text: At rest.

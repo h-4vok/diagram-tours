@@ -89,6 +89,7 @@
 
 /* The theme repaints these backgrounds, so an author's text color could vanish on them. */
 .diagram svg[aria-roledescription="er"] [data-diagram-element-kind="node"] p,
+.diagram [data-diagram-element-id] .cluster-label p,
 .diagram .cluster-label[data-diagram-element-id] p {
   color: var(--shape-text) !important;
 }

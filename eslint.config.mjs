@@ -41,6 +41,9 @@ const typedGuardrailRules = {
   "@typescript-eslint/switch-exhaustiveness-check": "error"
 };
 
+/* Alarms, not targets: each ceiling sits just above today's largest file of its kind. Lower it as files shrink. */
+const readFileSizeAlarm = (max) => ({ "max-lines": ["error", { max }] });
+
 export default defineConfig([
   {
     ignores: [
@@ -109,5 +112,10 @@ export default defineConfig([
     rules: {
       ...typedGuardrailRules
     }
-  }
+  },
+  { files: ["packages/*/src/**/*.ts"], rules: readFileSizeAlarm(700) },
+  { files: ["packages/web-player/src/**/*.svelte"], rules: readFileSizeAlarm(1200) },
+  { files: ["packages/*/test/**/*.ts"], rules: readFileSizeAlarm(1250) },
+  { files: ["packages/web-player/smoke/**/*.ts"], rules: readFileSizeAlarm(800) },
+  { files: ["packages/web-player/test/mermaid-diagram.test.ts"], rules: readFileSizeAlarm(3700) }
 ]);

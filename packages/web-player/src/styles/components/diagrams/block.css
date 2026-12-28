@@ -33,7 +33,6 @@
 }
 
 .diagram svg[aria-roledescription="block"] [data-focus-state="focused"] :is(span, p) {
-  color: var(--color-node-focus-text) !important;
   font-weight: 700;
 }
 
@@ -47,7 +46,7 @@
   stroke: none !important;
 }
 
-.diagram svg[aria-roledescription="block"] .edgeLabel:not([data-focus-state="focused"]) :is(span, p) {
+.diagram svg[aria-roledescription="block"] g.edgeLabel:not([data-focus-state="focused"]) :is(span, p) {
   color: var(--color-edge-label-text) !important;
 }
 
