@@ -43,6 +43,12 @@ test("build output works from file:// without a server", async ({ page }) => {
     await expect(page.getByTestId("diagram-stage-inner").getByText("Customer Apps")).toBeVisible();
     await page.getByRole("link", { name: "diagram-tours" }).click();
     await expect(page).toHaveURL(firstTourUrl);
+
+    const zenUml = page.locator('script[src*="mermaid-zenuml"]');
+    await expect(zenUml).toHaveCount(0);
+    await page.goto(`${indexUrl}#/examples/zenuml/checkout-zenuml`);
+    await expect(page.getByTestId("diagram-stage-inner").getByText("PaymentGateway").first()).toBeVisible();
+    await expect(zenUml).toHaveCount(1);
     expect(errors).toEqual([]);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
