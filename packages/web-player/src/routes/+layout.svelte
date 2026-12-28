@@ -1,8 +1,6 @@
 <script lang="ts">
   import { afterNavigate, goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { toast } from "svelte-sonner";
   import {
     buildBrowsePaletteSections,
     flattenBrowsePaletteSections,
@@ -17,9 +15,10 @@
     writeStoredFavoriteSlugs
   } from "$lib/browse-favorites";
   import {
-    readStoredRecentSlugs,
-    rememberRecentSlug,
-    writeStoredRecentSlugs
+    readRecentSlugs,
+    readStoredVisits,
+    rememberVisit,
+    writeStoredVisits
   } from "$lib/browse-recents";
   import {
     countDiagnosticIssues,
@@ -30,8 +29,13 @@
     type ActiveInteractionContext,
     ACTIVE_INTERACTION_CONTEXT_ATTRIBUTE
   } from "$lib/interaction-context";
+  import IssuesPanel from "$lib/issues-panel.svelte";
+  import { safeStorage } from "$lib/safe-storage";
+  import ShortcutsDialog from "$lib/shortcuts-dialog.svelte";
   import type { SourceTargetInfo } from "$lib/source-target";
   import { decodeHashPath } from "$lib/static-hash";
+  import { formatStepCount, readFolderLabel, readOnlyEntry } from "$lib/tour-home";
+  import { createTourHref, isStaticRuntime } from "$lib/tour-href";
   import type { ResolvedDiagramTourCollection } from "@diagram-tour/core";
   import { onMount, tick } from "svelte";
   import { Toaster } from "svelte-sonner";
@@ -44,6 +48,8 @@
 
   let isBrowseOpen = false;
   let isDiagnosticsOpen = false;
+  let isShortcutsOpen = false;
+  let diagnosticsTrigger: HTMLButtonElement | undefined;
   let previousPathname = "";
   let browsePanel: HTMLDivElement | undefined;
   let browseSearchInput: HTMLInputElement | undefined;
@@ -63,11 +69,12 @@
   let isHydrated = false;
   let currentPathname: string = page.url.pathname;
   let activeInteractionContext: ActiveInteractionContext = "diagram";
-  let homeHref: string = resolve("/");
+  let homeHref = readHomeHref();
 
   // A static build keeps the tour in the hash, so the destination pathname would be the path of the file.
   afterNavigate(() => {
     currentPathname = readCurrentPathname();
+    rememberCurrentStep();
   });
 
   $: {
@@ -84,12 +91,13 @@
     browseItems = flattenBrowsePaletteSections(browseSections);
     activeBrowseSlug = readInitialBrowsePaletteSlug({
       activeSlug: activeBrowseSlug,
-      currentSlug: activeSlug,
+      currentSlug: browseSearch.length > 0 ? null : activeSlug,
       items: browseItems
     });
     activeInteractionContext = readActiveInteractionContext({
       isBrowseOpen,
-      isDiagnosticsOpen
+      isDiagnosticsOpen,
+      isShortcutsOpen
     });
   }
 
@@ -101,7 +109,7 @@
       return;
     }
 
-    closeDiagnostics();
+    void closeDiagnostics();
     browseOpenedAt = Date.now();
     browseOpenedForPath = currentPathname;
     isBrowseOpen = true;
@@ -114,15 +122,16 @@
     focusBrowseEntry();
   }
 
-  function toggleDiagnostics(): void {
+  async function toggleDiagnostics(): Promise<void> {
     if (isDiagnosticsOpen) {
-      closeDiagnostics();
+      await closeDiagnostics();
 
       return;
     }
 
     closeBrowse();
     isDiagnosticsOpen = true;
+    await announceCanvasResize();
   }
 
   function closeBrowse(): void {
@@ -132,13 +141,24 @@
     browseOpenedForPath = null;
   }
 
-  function closeDiagnostics(): void {
+  async function closeDiagnostics(): Promise<void> {
+    if (!isDiagnosticsOpen) {
+      return;
+    }
+
     isDiagnosticsOpen = false;
+    await announceCanvasResize();
   }
 
-  async function copyDiagnosticReference(reference: string): Promise<void> {
-    await navigator.clipboard.writeText(reference);
-    toast.success("Reference copied to clipboard.");
+  function closeDiagnosticsPanel(): void {
+    void closeDiagnostics();
+    diagnosticsTrigger?.focus();
+  }
+
+  // The panel changes the space the diagram has, and the player already recentres the step on a resize.
+  async function announceCanvasResize(): Promise<void> {
+    await tick();
+    window.dispatchEvent(new Event("resize"));
   }
 
   function handleBrowseBackdropClick(): void {
@@ -147,22 +167,43 @@
     }
 
     closeBrowse();
-    closeDiagnostics();
   }
 
   function handleWindowKeydown(event: KeyboardEvent): void {
+    if (!isShortcutsOpen && !handleOpeningShortcut(event)) {
+      handleOpenPanelKeydown(event);
+    }
+  }
+
+  function handleOpeningShortcut(event: KeyboardEvent): boolean {
+    const openPanel = readShortcutAction(event);
+
+    if (openPanel === null) {
+      return false;
+    }
+
+    event.preventDefault();
+    openPanel();
+
+    return true;
+  }
+
+  function readShortcutAction(event: KeyboardEvent): (() => void) | null {
     if (isBrowseShortcut(event)) {
-      event.preventDefault();
-      void openBrowsePalette();
-
-      return;
+      return () => void openBrowsePalette();
     }
 
-    if (handleOverlayEscape(event.key, isBrowseOpen, isDiagnosticsOpen)) {
-      return;
-    }
+    return isShortcutsKey(event) ? openShortcuts : null;
+  }
 
-    handleBrowsePaletteKeydown(event);
+  function openShortcuts(): void {
+    isShortcutsOpen = true;
+  }
+
+  function handleOpenPanelKeydown(event: KeyboardEvent): void {
+    if (!handleOverlayEscape(event.key, isBrowseOpen, isDiagnosticsOpen)) {
+      handleBrowsePaletteKeydown(event);
+    }
   }
 
   function handleExternalBrowseToggle(): void {
@@ -170,14 +211,14 @@
   }
 
   onMount(() => {
-    favoriteSlugs = readStoredFavoriteSlugs(window.localStorage);
-    recentSlugs = readStoredRecentSlugs(window.localStorage);
+    favoriteSlugs = readStoredFavoriteSlugs(safeStorage);
+    recentSlugs = readRecentSlugs(readStoredVisits(safeStorage));
     browseShortcutHint = isMacPlatform(window.navigator) ? "Cmd K" : "Ctrl K";
     currentPathname = readCurrentPathname();
     previousPathname = currentPathname;
     isHydrated = true;
     homeHref = readHomeHref();
-    rememberActiveSlug(activeSlug);
+    rememberCurrentStep();
     window.addEventListener("diagram-tour-toggle-browse", handleExternalBrowseToggle);
     window.addEventListener("hashchange", handleHashChange);
 
@@ -192,40 +233,49 @@
     if (browseOpenedForPath !== currentPathname) {
       closeBrowse();
     }
-    closeDiagnostics();
-    rememberActiveSlug(activeSlug);
+    void closeDiagnostics();
   }
 
   function handleBrowseSearchInput(event: Event): void {
     browseSearch = (event.currentTarget as HTMLInputElement).value;
+    activeBrowseSlug = null;
   }
 
   function toggleFavorite(slug: string): void {
     favoriteSlugs = toggleFavoriteSlug(favoriteSlugs, slug);
-    writeStoredFavoriteSlugs(window.localStorage, favoriteSlugs);
+    writeStoredFavoriteSlugs(safeStorage, favoriteSlugs);
   }
 
   function isFavorite(slug: string): boolean {
     return favoriteSlugs.includes(slug);
   }
 
-  async function navigateToBrowseSlug(slug: string): Promise<void> {
+  function openBrowseItem(slug: string): Promise<void> {
+    const { match } = browseItems.find((item) => item.slug === slug) ?? { match: null };
+
+    return navigateToTour(slug, match === null ? null : match.stepNumber);
+  }
+
+  // Jumping inside the open tour is one more step change, so it does not add a history entry either.
+  async function navigateToTour(slug: string, stepNumber: number | null): Promise<void> {
+    const href = createTourHref(slug, stepNumber);
+    const isSameTour = slug === activeSlug;
+
+    closeBrowse();
+
     if (isStaticRuntime()) {
-      closeBrowse();
-      window.location.hash = `/${slug}`;
-      currentPathname = `/${slug}`;
+      window.location[isSameTour ? "replace" : "assign"](href);
       return;
     }
 
-    const nextPathname = resolve(`/${slug}`);
-
-    closeBrowse();
-    currentPathname = nextPathname;
-    await goto(resolve(`/${slug}`));
+    currentPathname = new URL(href, page.url).pathname;
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- createTourHref resolves
+    await goto(href, { replaceState: isSameTour });
   }
 
   function handleHashChange(): void {
     currentPathname = readCurrentPathname();
+    rememberCurrentStep();
   }
 
   function setActiveBrowseSlug(slug: string): void {
@@ -233,7 +283,7 @@
   }
 
   function readActiveSlug(pathname: string): string | null {
-    const slug = pathname.replace(/^\/+/, "");
+    const slug = decodeHashPath(pathname).replace(/^\/+/, "");
 
     return slug.length === 0 ? null : slug;
   }
@@ -256,7 +306,10 @@
     }
 
     closeBrowse();
-    closeDiagnostics();
+
+    if (diagnosticsOpen) {
+      closeDiagnosticsPanel();
+    }
 
     return true;
   }
@@ -267,6 +320,10 @@
     }
 
     return isMetaBrowseShortcut(event) || isSlashBrowseShortcut(event);
+  }
+
+  function isShortcutsKey(event: KeyboardEvent): boolean {
+    return event.key === "?" && !hasBrowseModifier(event) && !isEditingField(document.activeElement);
   }
 
   function isMetaBrowseShortcut(event: KeyboardEvent): boolean {
@@ -288,10 +345,6 @@
     return entries.find((entry) => entry.slug === slug) ?? null;
   }
 
-  function readFolder(sourcePath: string): string {
-    return sourcePath.split("/").slice(0, -1).join(" / ");
-  }
-
   function readBrowseRowTestId(sectionId: BrowsePaletteSection["id"]): string {
     if (sectionId === "favorites") {
       return "browse-favorite-row";
@@ -304,12 +357,15 @@
     return "browse-tour-row";
   }
 
-  function readStepCountLabel(stepCount: number): string {
-    return `${stepCount} step${stepCount === 1 ? "" : "s"}`;
+  function readMatchPlace(stepNumber: number | null): string {
+    return stepNumber === null ? "In the diagram" : `Step ${stepNumber}`;
   }
 
+  // A server redirects "/" to the only tour; a static build has nobody to do that.
   function readHomeHref(): string {
-    return isStaticRuntime() ? `#/${data.collection.entries.at(0)?.slug}` : resolve("/");
+    const { slug } = readOnlyEntry(data.collection.entries) ?? { slug: "" };
+
+    return createTourHref(slug);
   }
 
   function readCurrentPathname(): string {
@@ -317,22 +373,31 @@
   }
 
   function readHashPath(hash: string): string {
-    const path = decodeHashPath(hash.slice(1).split("?", 1)[0] ?? "");
+    const path = hash.slice(1).split("?", 1)[0] ?? "";
     return path.length === 0 ? "/" : path;
   }
 
-  function isStaticRuntime(): boolean {
-    return import.meta.env.PUBLIC_DIAGRAM_TOUR_STATIC === "true" ||
-      "__DIAGRAM_TOUR_DATA__" in window;
+  function readCurrentStep(): number | null {
+    const { search } = isStaticRuntime() ? new URL(window.location.hash.slice(1), "http://hash") : page.url;
+    const step = Number(new URLSearchParams(search).get("step"));
+
+    return step > 0 ? Math.floor(step) : null;
   }
 
-  function rememberActiveSlug(slug: string | null): void {
-    if (!isHydrated || slug === null) {
-      return;
-    }
+  function rememberCurrentStep(): void {
+    const entry = readActiveEntry(data.collection.entries, readActiveSlug(currentPathname));
 
-    recentSlugs = rememberRecentSlug(recentSlugs, slug);
-    writeStoredRecentSlugs(window.localStorage, recentSlugs);
+    if (isHydrated && entry !== null) {
+      rememberStep(entry.slug, readCurrentStep());
+    }
+  }
+
+  // Other tabs write the same list, so it is read again each time.
+  function rememberStep(slug: string, step: number | null): void {
+    const visits = rememberVisit(readStoredVisits(safeStorage), { slug, step });
+
+    writeStoredVisits(safeStorage, visits);
+    recentSlugs = readRecentSlugs(visits);
   }
 
   function focusBrowseEntry(): void {
@@ -386,12 +451,17 @@
   }
 
   function handleBrowseEnterKeydown(event: KeyboardEvent, slug: string | null): void {
-    if (event.key !== "Enter" || slug === null) {
+    if (slug === null || !isOpeningKeydown(event)) {
       return;
     }
 
     event.preventDefault();
-    void navigateToBrowseSlug(slug);
+    void openBrowseItem(slug);
+  }
+
+  // On a favorite button, Enter toggles the favorite.
+  function isOpeningKeydown(event: KeyboardEvent): boolean {
+    return event.key === "Enter" && document.activeElement?.closest(".browse-row__favorite") === null;
   }
 
   function hasBrowseModifier(event: KeyboardEvent): boolean {
@@ -432,10 +502,11 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar__left" data-testid="topbar-left">
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- createTourHref resolves -->
         <a href={homeHref} class="topbar__brand">diagram-tours</a>
         <p class="topbar__breadcrumbs" data-testid="topbar-breadcrumbs">
           {#if activeEntry !== null}
-            {#if readFolder(activeEntry.sourcePath).length > 0}{readFolder(activeEntry.sourcePath)} /{/if}
+            {#if readFolderLabel(activeEntry.sourcePath).length > 0}{readFolderLabel(activeEntry.sourcePath)} /{/if}
             <strong>{activeEntry.title}</strong>
           {/if}
         </p>
@@ -461,12 +532,13 @@
 
       <div class="topbar__actions" data-testid="topbar-right">
         <button
+          bind:this={diagnosticsTrigger}
           type="button"
           class="diagnostics-trigger"
           data-testid="diagnostics-trigger"
           aria-expanded={isDiagnosticsOpen}
           aria-controls="diagnostics-panel"
-          on:click={toggleDiagnostics}
+          on:click={() => void toggleDiagnostics()}
         >
           <span class="diagnostics-trigger__label">Issues</span>
           <span
@@ -477,35 +549,25 @@
             {diagnosticIssueCount}
           </span>
         </button>
-        <a
-          class="topbar__link"
-          href="https://github.com/h-4vok/diagram-tours"
-          target="_blank"
-          rel="noreferrer"
+        <button
+          type="button"
+          class="topbar__help"
+          data-testid="shortcuts-trigger"
+          aria-haspopup="dialog"
+          aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts"
+          on:click={openShortcuts}
         >
-          GitHub
-        </a>
-        <a
-          class="topbar__link"
-          href="https://github.com/h-4vok/diagram-tours/tree/main/docs"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Docs
-        </a>
-        <a
-          class="topbar__link"
-          href="https://christianguzman.uk"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Blog
+          ?
+        </button>
+        <a class="topbar__credit" href="https://github.com/h-4vok/diagram-tours" target="_blank" rel="noreferrer">
+          Made with <span>Diagram Tours</span>
         </a>
       </div>
     </header>
 
     <div class="app-canvas">
-      {#if isBrowseOpen || isDiagnosticsOpen}
+      {#if isBrowseOpen}
         <button
           type="button"
           class="panel-backdrop"
@@ -517,69 +579,7 @@
       {/if}
 
       {#if isDiagnosticsOpen}
-        <section
-          id="diagnostics-panel"
-          class="diagnostics-panel"
-          data-testid="diagnostics-panel"
-          aria-label="Issues"
-        >
-          <header class="diagnostics-panel__header">
-            <h2 class="diagnostics-panel__title">
-              {diagnosticIssueCount === 0 ? "All clear" : "Issues"}
-            </h2>
-            <p class="diagnostics-panel__copy" data-testid="diagnostics-summary">
-              {diagnosticIssueCount > 0
-                ? `${diagnosticIssueCount} issue${diagnosticIssueCount === 1 ? "" : "s"} across ${diagnosticGroups.length} source file${diagnosticGroups.length === 1 ? "" : "s"} in current workspace.`
-                : "No issues found in current workspace."}
-            </p>
-          </header>
-
-          {#if diagnosticGroups.length > 0}
-            <div class="diagnostics-list" data-testid="diagnostics-list">
-              {#each diagnosticGroups as group (group.path)}
-                <section class="diagnostics-group" data-testid="diagnostics-group">
-                  <div class="diagnostics-group__summary">
-                    <code class="diagnostics-group__path">{group.path}</code>
-                    <p data-testid="diagnostics-group-count">
-                      {group.issueCount} issue{group.issueCount === 1 ? "" : "s"}
-                    </p>
-                    <button
-                      type="button"
-                      class="text-button"
-                      data-testid="diagnostics-copy-path"
-                      aria-label={`Copy ${group.path}`}
-                      on:click={() => void copyDiagnosticReference(group.path)}
-                    >
-                      Copy path
-                    </button>
-                  </div>
-
-                  {#each group.issues as issue, index (`${group.path}:${index}`)}
-                    <article class="diagnostics-item" data-testid="diagnostics-item">
-                      <p class="diagnostics-item__error">{issue.summary}</p>
-                      {#if issue.code !== null}
-                        <code class="diagnostics-item__code">{issue.code}</code>
-                      {/if}
-                      {#if issue.detail !== null}
-                        <p class="diagnostics-item__detail">{issue.detail}</p>
-                      {/if}
-                      <code class="diagnostics-item__path">{issue.reference}</code>
-                      <button
-                        type="button"
-                        class="text-button"
-                        data-testid="diagnostics-copy-reference"
-                        aria-label={`Copy ${issue.reference}`}
-                        on:click={() => void copyDiagnosticReference(issue.reference)}
-                      >
-                        Copy reference
-                      </button>
-                    </article>
-                  {/each}
-                </section>
-              {/each}
-            </div>
-          {/if}
-        </section>
+        <IssuesPanel groups={diagnosticGroups} onClose={closeDiagnosticsPanel} />
       {/if}
 
       {#if isBrowseOpen}
@@ -599,7 +599,14 @@
               bind:this={browseSearchInput}
               type="text"
               class="browse-search__input"
-              placeholder="Search tours, diagrams, or folders..."
+              role="combobox"
+              aria-label="Search tours"
+              aria-autocomplete="list"
+              aria-controls="browse-results"
+              aria-expanded={browseItems.length > 0}
+              aria-activedescendant={activeBrowseSlug === null ? undefined : `browse-option-${activeBrowseSlug}`}
+              autocomplete="off"
+              placeholder="Search titles, steps and diagrams"
               data-testid="browse-search-input"
               value={browseSearch}
               on:input={handleBrowseSearchInput}
@@ -612,12 +619,16 @@
             </p>
           {/if}
 
+          <p class="visually-hidden" role="status">
+            {browseSearch.length > 0 ? `${browseItems.length} tour${browseItems.length === 1 ? "" : "s"} found` : ""}
+          </p>
+
           {#if browseItems.length === 0}
             <div class="browse-empty-state" data-testid="browse-empty-state">
               <p>No tours match "{browseSearch}".</p>
             </div>
           {:else}
-            <div class="browse-results" data-testid="browse-tree" role="listbox" aria-label="Browse tours">
+            <div id="browse-results" class="browse-results" data-testid="browse-tree" role="listbox" aria-label="Browse tours">
               {#each browseSections as section (section.id)}
                 <section
                   class="browse-section"
@@ -635,15 +646,23 @@
                         <button
                           type="button"
                           role="option"
+                          id={`browse-option-${item.slug}`}
                           class="browse-row__action"
                           aria-selected={item.slug === activeBrowseSlug}
-                          on:click={() => void navigateToBrowseSlug(item.slug)}
+                          on:click={() => void openBrowseItem(item.slug)}
                           on:focus={() => setActiveBrowseSlug(item.slug)}
                           on:mousemove={() => setActiveBrowseSlug(item.slug)}
                         >
                           <span class="browse-row__title">{item.title}</span>
-                          <span class="browse-row__path">{item.sourcePath}</span>
-                          <span class="browse-row__meta">{readStepCountLabel(item.stepCount)}</span>
+                          {#if item.match === null}
+                            <span class="browse-row__path">{item.sourcePath}</span>
+                          {:else}
+                            <span class="browse-row__path" data-testid="browse-match">
+                              <strong>{readMatchPlace(item.match.stepNumber)}:</strong>
+                              {item.match.before}<mark>{item.match.text}</mark>{item.match.after}
+                            </span>
+                          {/if}
+                          <span class="browse-row__meta">{formatStepCount(item.stepCount)}</span>
                         </button>
                         <button
                           type="button"
@@ -672,4 +691,8 @@
       </main>
     </div>
   </div>
+
+  {#if isShortcutsOpen}
+    <ShortcutsDialog searchKey={browseShortcutHint} onClose={() => (isShortcutsOpen = false)} />
+  {/if}
 </div>

@@ -89,7 +89,7 @@ describe("+layout.svelte", () => {
       }
     });
 
-    expect(screen.getByRole("link", { name: "GitHub" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Made with Diagram Tours" }).getAttribute("href")).toBe(
       "https://github.com/h-4vok/diagram-tours"
     );
 
@@ -242,7 +242,66 @@ describe("+layout.svelte", () => {
     await fireEvent.keyDown(window, { key: "ArrowDown" });
     await fireEvent.keyDown(window, { key: "Enter" });
 
-    expect(gotoMock).toHaveBeenCalledWith("/payment-flow");
+    expect(gotoMock).toHaveBeenCalledWith("/payment-flow", { replaceState: false });
+  });
+
+  it("shows which step matches and opens that step", async () => {
+    render(Layout, { data: { collection: resolvedTourCollection, sourceTarget: directorySourceTarget } });
+
+    await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+    await fireEvent.input(screen.getByTestId("browse-search-input"), { target: { value: "durable" } });
+
+    expect(screen.getByTestId("browse-match").textContent).toContain("Step 2:");
+
+    await fireEvent.keyDown(window, { key: "Enter" });
+
+    expect(gotoMock).toHaveBeenCalledWith("/payments-platform-overview?step=2", { replaceState: false });
+  });
+
+  it("replaces the history entry when the search result is in the open tour", async () => {
+    setPageUrl("https://example.test/payments-platform-overview");
+    render(Layout, { data: { collection: resolvedTourCollection, sourceTarget: directorySourceTarget } });
+
+    await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+    await fireEvent.input(screen.getByTestId("browse-search-input"), { target: { value: "durable" } });
+    await fireEvent.click(screen.getByRole("option"));
+
+    expect(gotoMock).toHaveBeenCalledWith("/payments-platform-overview?step=2", { replaceState: true });
+  });
+
+  it("remembers the step of the open tour, and nothing for pages without one", async () => {
+    render(Layout, { data: { collection: resolvedTourCollection, sourceTarget: directorySourceTarget } });
+
+    setPageUrl("https://example.test/payment-flow?step=3");
+    setPageUrl("https://example.test/unknown?step=2");
+    setPageUrl("https://example.test/");
+
+    expect(window.localStorage.getItem(RECENT_STORAGE_KEY)).toBe('[{"slug":"payment-flow","step":3}]');
+  });
+
+  it("opens the shortcuts from ? and from the top bar, but not while typing", async () => {
+    render(Layout, { data: { collection: resolvedTourCollection, sourceTarget: directorySourceTarget } });
+
+    await fireEvent.click(screen.getByTestId("search-hint-trigger"));
+    await fireEvent.keyDown(screen.getByTestId("browse-search-input"), { key: "?", shiftKey: true });
+    expect(screen.queryByTestId("shortcuts-dialog")).toBeNull();
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    await fireEvent.keyDown(window, { ctrlKey: true, key: "?" });
+    expect(screen.queryByTestId("shortcuts-dialog")).toBeNull();
+
+    await fireEvent.keyDown(window, { key: "?", shiftKey: true });
+    expect(screen.getByTestId("shortcuts-dialog").textContent).toContain("First or last step");
+    expect(screen.getByTestId("theme-root").getAttribute(ACTIVE_INTERACTION_CONTEXT_ATTRIBUTE)).toBe("shortcuts");
+
+    await fireEvent.keyDown(window, { key: "/" });
+    expect(screen.queryByTestId("browse-panel")).toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Close shortcuts" }));
+    expect(screen.queryByTestId("shortcuts-dialog")).toBeNull();
+
+    await fireEvent.click(screen.getByTestId("shortcuts-trigger"));
+    expect(screen.getByTestId("shortcuts-dialog")).toBeDefined();
   });
 
   it("closes the command palette with escape and the backdrop", async () => {
@@ -377,17 +436,22 @@ describe("+layout.svelte", () => {
     await fireEvent.click(screen.getByTestId("diagnostics-trigger"));
 
     expect((await screen.findByTestId("diagnostics-summary")).textContent).toContain(
-      "2 issues across 1 source file in current workspace."
+      "2 issues in 1 file."
     );
 
     const diagnosticsGroup = await screen.findByTestId("diagnostics-group");
     const diagnosticsItems = await screen.findAllByTestId("diagnostics-item");
 
     expect(diagnosticsGroup.textContent).toContain("broken.tour.yaml");
-    expect(diagnosticsGroup.textContent).toContain("2 issues");
-    expect(diagnosticsItems[0]?.textContent).toContain("broken.tour.yaml:2:4");
-    expect(diagnosticsItems[1]?.textContent).toContain("broken.tour.yaml:3:11");
-    expect(within(diagnosticsItems[0]!).getByText("ghost")).toBeDefined();
+    expect(diagnosticsItems[0].textContent).toContain("Line 2, column 4");
+    expect(diagnosticsItems[0].textContent?.split("unknown Mermaid node id")).toHaveLength(2);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Copy reference broken.tour.yaml:3:11" }));
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("broken.tour.yaml:3:11");
+
+    await fireEvent.click(screen.getByTestId("diagnostics-close"));
+    expect(screen.queryByTestId("diagnostics-panel")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("diagnostics-trigger"));
   });
 
   it("shows a zero state when no diagnostics exist", async () => {

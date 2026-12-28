@@ -8,26 +8,32 @@ import {
 
 describe("interaction-context", () => {
   it("returns diagram when no overlays are open", () => {
-    expect(readActiveInteractionContext({ isBrowseOpen: false, isDiagnosticsOpen: false })).toBe(
+    expect(readActiveInteractionContext({ isBrowseOpen: false, isDiagnosticsOpen: false, isShortcutsOpen: false })).toBe(
       "diagram"
     );
   });
 
   it("returns browse when browse is open", () => {
-    expect(readActiveInteractionContext({ isBrowseOpen: true, isDiagnosticsOpen: false })).toBe(
+    expect(readActiveInteractionContext({ isBrowseOpen: true, isDiagnosticsOpen: false, isShortcutsOpen: false })).toBe(
       "browse"
     );
   });
 
   it("returns diagnostics when issues are open", () => {
-    expect(readActiveInteractionContext({ isBrowseOpen: false, isDiagnosticsOpen: true })).toBe(
+    expect(readActiveInteractionContext({ isBrowseOpen: false, isDiagnosticsOpen: true, isShortcutsOpen: false })).toBe(
       "diagnostics"
     );
   });
 
   it("prioritizes browse when both overlays are open", () => {
-    expect(readActiveInteractionContext({ isBrowseOpen: true, isDiagnosticsOpen: true })).toBe(
+    expect(readActiveInteractionContext({ isBrowseOpen: true, isDiagnosticsOpen: true, isShortcutsOpen: false })).toBe(
       "browse"
+    );
+  });
+
+  it("prioritizes the shortcuts dialog over everything", () => {
+    expect(readActiveInteractionContext({ isBrowseOpen: true, isDiagnosticsOpen: true, isShortcutsOpen: true })).toBe(
+      "shortcuts"
     );
   });
 

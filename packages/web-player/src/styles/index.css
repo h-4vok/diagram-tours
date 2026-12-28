@@ -5,8 +5,10 @@
 @import url("./themes/chart-palette.css");
 @import url("./layout/page.css");
 @import url("./components/buttons.css");
+@import url("./components/home.css");
 @import url("./components/browse.css");
 @import url("./components/diagnostics.css");
+@import url("./components/shortcuts.css");
 @import url("./components/tour-column.css");
 @import url("./components/minimap.css");
 @import url("./components/diagram-player.css");

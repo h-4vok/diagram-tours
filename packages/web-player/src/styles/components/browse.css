@@ -113,6 +113,22 @@
   color: inherit;
 }
 
+.browse-row__path strong {
+  font-weight: 700;
+}
+
+.browse-row__path mark {
+  background: none;
+  color: var(--sign);
+  font-weight: 700;
+}
+
+.browse-row--active .browse-row__path mark {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
 .browse-row__favorite {
   display: grid;
   place-items: center;

@@ -15,21 +15,14 @@ vi.mock("$app/state", () => ({
 }));
 
 import ErrorPage from "../src/routes/+error.svelte";
-import { resolvedTourCollection } from "./fixtures/tour-collection";
 
 describe("+error.svelte", () => {
   it("renders a guided 404 with a single recovery action for unknown tours", async () => {
-    render(ErrorPage, {
-      data: {
-        collection: resolvedTourCollection
-      }
-    });
+    render(ErrorPage);
 
     expect(await screen.findByRole("heading", { name: "Tour not found" })).toBeDefined();
     expect(screen.getByText('Unknown tour slug "examples/tuvieja".')).toBeDefined();
-    expect(screen.getByRole("link", { name: "Back to Tours" }).getAttribute("href")).toBe(
-      "/payment-flow"
-    );
+    expect(screen.getByRole("link", { name: "Back to Tours" }).getAttribute("href")).toBe("/");
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 });

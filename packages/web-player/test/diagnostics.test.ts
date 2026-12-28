@@ -1,165 +1,34 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  countDiagnosticIssues,
-  createDiagnosticDisplayGroups
-} from "../src/lib/diagnostics";
+import { countDiagnosticIssues, createDiagnosticDisplayGroups } from "../src/lib/diagnostics";
+
+const message = [
+  'Step 1 focuses "strat", which is not in flow.mmd. Did you mean "start"?',
+  "You can focus: a (Start), b (End), and many more names than a single line of the panel could ever have shown before"
+].join("\n");
 
 describe("diagnostics helpers", () => {
-  it("creates grouped display items with cleaner summaries and references", () => {
-    expect(
-      createDiagnosticDisplayGroups([
-        {
-          diagnostics: [
-            {
-              code: "ghost",
-              location: { column: 4, line: 2 },
-              message: "step 1 focus references unknown Mermaid node id 'ghost'"
-            }
-          ],
-          sourceId: "examples/broken/broken.tour.yaml",
-          sourcePath: "examples/broken/broken.tour.yaml"
-        }
-      ])
-    ).toEqual([
-      {
-        issueCount: 1,
-        issues: [
-          {
-            code: "ghost",
-            detail: "step 1 focus references unknown Mermaid node id 'ghost'",
-            location: { column: 4, line: 2 },
-            reference: "examples/broken/broken.tour.yaml:2:4",
-            summary: "step 1 focus references unknown Mermaid node id"
-          }
-        ],
-        path: "examples/broken/broken.tour.yaml"
-      }
-    ]);
-  });
-
-  it("counts grouped issues across files", () => {
+  it("shows each message once, with its place and a reference editors can open", () => {
     const groups = createDiagnosticDisplayGroups([
       {
         diagnostics: [
-          {
-            code: "ghost",
-            location: null,
-            message: "step 1 focus references unknown Mermaid node id 'ghost'"
-          },
-          {
-            code: "ghost",
-            location: null,
-            message: "step 1 text references unknown Mermaid node id 'ghost'"
-          }
+          { code: "ghost", location: { column: 4, line: 2 }, message },
+          { code: null, location: null, message: "diagram path is required" }
         ],
-        sourceId: "examples/broken/broken.tour.yaml",
-        sourcePath: "examples/broken/broken.tour.yaml"
-      },
-      {
-        diagnostics: [
-          {
-            code: null,
-            location: null,
-            message: "diagram path is required"
-          }
-        ],
-        sourceId: "examples/other/other.tour.yaml",
-        sourcePath: "examples/other/other.tour.yaml"
+        sourceId: "docs/broken.tour.yaml",
+        sourcePath: "docs/broken.tour.yaml"
       }
     ]);
 
-    expect(countDiagnosticIssues(groups)).toBe(3);
-  });
-
-  it("truncates long messages into summary plus detail", () => {
-    const diagnosticMessage =
-      "This is a very long diagnostics message that keeps going well past the summary threshold so the detail block should still preserve the full explanation for authors.";
-
-    expect(
-      createDiagnosticDisplayGroups([
-        {
-          diagnostics: [
-            {
-              code: null,
-              location: null,
-              message: diagnosticMessage
-            }
-          ],
-          sourceId: "examples/broken/broken.tour.yaml",
-          sourcePath: "examples/broken/broken.tour.yaml"
-        }
-      ])[0]?.issues[0]
-    ).toEqual({
-      code: null,
-      detail: diagnosticMessage,
-      location: null,
-      reference: "examples/broken/broken.tour.yaml",
-      summary: expect.stringMatching(/\.\.\.$/u)
-    });
-  });
-
-  it("keeps quoted-only messages in the summary source and omits duplicated detail", () => {
-    expect(
-      createDiagnosticDisplayGroups([
-        {
-          diagnostics: [
-            {
-              code: "ghost_node",
-              location: null,
-              message: '"ghost_node"'
-            }
-          ],
-          sourceId: "examples/broken/broken.tour.yaml",
-          sourcePath: "examples/broken/broken.tour.yaml"
-        }
-      ])
-    ).toEqual([
+    expect(groups).toEqual([
       {
-        issueCount: 1,
         issues: [
-          {
-            code: "ghost_node",
-            detail: null,
-            location: null,
-            reference: "examples/broken/broken.tour.yaml",
-            summary: '"ghost_node"'
-          }
+          { message, place: "Line 2, column 4", reference: "docs/broken.tour.yaml:2:4" },
+          { message: "diagram path is required", place: null, reference: "docs/broken.tour.yaml" }
         ],
-        path: "examples/broken/broken.tour.yaml"
+        path: "docs/broken.tour.yaml"
       }
     ]);
-  });
-
-  it("drops malformed quoted code while preserving the full detail", () => {
-    expect(
-      createDiagnosticDisplayGroups([
-        {
-          diagnostics: [
-            {
-              code: null,
-              location: null,
-              message: 'step 1 focus references bad Mermaid node " "'
-            }
-          ],
-          sourceId: "examples/broken/broken.tour.yaml",
-          sourcePath: "examples/broken/broken.tour.yaml"
-        }
-      ])
-    ).toEqual([
-      {
-        issueCount: 1,
-        issues: [
-          {
-            code: null,
-            detail: 'step 1 focus references bad Mermaid node " "',
-            location: null,
-            reference: "examples/broken/broken.tour.yaml",
-            summary: "step 1 focus references bad Mermaid node"
-          }
-        ],
-        path: "examples/broken/broken.tour.yaml"
-      }
-    ]);
+    expect(countDiagnosticIssues([...groups, ...groups])).toBe(4);
   });
 });

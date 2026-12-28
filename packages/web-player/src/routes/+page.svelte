@@ -1,7 +1,10 @@
 <svelte:options runes={false} />
 
 <script lang="ts">
+  import { building } from "$app/environment";
   import { decodeHashPath } from "$lib/static-hash";
+  import TourHome from "$lib/tour-home.svelte";
+  import { createTourHref, isStaticRuntime } from "$lib/tour-href";
   import TourPlayer from "$lib/tour-player.svelte";
   import { onMount } from "svelte";
   import type { ResolvedDiagramTour, ResolvedDiagramTourCollection } from "@diagram-tour/core";
@@ -21,23 +24,28 @@
   $: selectedEntry = data.collection.entries.find((entry) => entry.slug === selectedSlug) ?? null;
   $: selectedTour = selectedEntry === null ? data.tour : selectedEntry.tour;
 
+  // Before the first render, so that a link to a tour never flashes the home page.
+  if (typeof window !== "undefined") {
+    syncStaticHash();
+  }
+
   onMount(() => {
-    openFirstStaticTour();
+    openOnlyStaticTour();
     syncStaticHash();
     window.addEventListener("hashchange", syncStaticHash);
 
     return () => window.removeEventListener("hashchange", syncStaticHash);
   });
 
-  // Like the server redirect from "/": without it the first step would look like a change of tour.
-  function openFirstStaticTour(): void {
+  // Like the server redirect from "/": the only tour gets its own link.
+  function openOnlyStaticTour(): void {
     if (isStaticRuntime() && isTourMissingFromHash()) {
-      window.location.replace(`#/${data.selectedSlug}`);
+      window.location.replace(createTourHref(data.selectedSlug));
     }
   }
 
   function isTourMissingFromHash(): boolean {
-    return window.location.hash.length <= 1 && data.selectedSlug.length > 0;
+    return /^#?\/?$/.test(window.location.hash) && data.selectedSlug.length > 0;
   }
 
   function syncStaticHash(): void {
@@ -73,18 +81,16 @@
 
     return Math.max(0, Math.min(rawStep - 1, lastIndex));
   }
-
-  function isStaticRuntime(): boolean {
-    return import.meta.env.PUBLIC_DIAGRAM_TOUR_STATIC === "true" ||
-      "__DIAGRAM_TOUR_DATA__" in window;
-  }
 </script>
 
 <svelte:head>
   <title>{selectedTour ? `${selectedTour.title} | Diagram Tour` : "Diagram Tour"}</title>
 </svelte:head>
 
-{#if selectedTour}
+<!-- A static page is built before anyone knows which tour its link asks for, so it starts empty. -->
+{#if building}
+  <div aria-busy="true"></div>
+{:else if selectedTour}
   {#key selectedTour}
     <TourPlayer
       initialStepIndex={initialStepIndex}
@@ -92,6 +98,8 @@
       tour={selectedTour}
     />
   {/key}
+{:else if data.collection.entries.length > 0}
+  <TourHome entries={data.collection.entries} missingSlug={selectedSlug} />
 {:else}
   <section class="message-page">
     <h1>No tours found</h1>

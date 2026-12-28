@@ -1,4 +1,5 @@
 import type { ResolvedDiagramTourCollectionEntry } from "@diagram-tour/core";
+import type { KeyValueStorage } from "$lib/safe-storage";
 
 export const FAVORITES_STORAGE_KEY = "diagram-tour:favorites";
 
@@ -22,7 +23,7 @@ export function buildFavoriteBrowseEntries(input: {
     .sort((left, right) => left.title.localeCompare(right.title, undefined, { sensitivity: "base" }));
 }
 
-export function readStoredFavoriteSlugs(storage: Storage): string[] {
+export function readStoredFavoriteSlugs(storage: KeyValueStorage): string[] {
   const storedValue = storage.getItem(FAVORITES_STORAGE_KEY);
 
   if (storedValue === null) {
@@ -38,7 +39,7 @@ export function toggleFavoriteSlug(current: string[], slug: string): string[] {
     : sortFavoriteSlugs([...current, slug]);
 }
 
-export function writeStoredFavoriteSlugs(storage: Storage, slugs: string[]): void {
+export function writeStoredFavoriteSlugs(storage: KeyValueStorage, slugs: string[]): void {
   storage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(sortFavoriteSlugs(slugs)));
 }
 
