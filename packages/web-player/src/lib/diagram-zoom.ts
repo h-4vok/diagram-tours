@@ -39,6 +39,24 @@ export function createNextZoomScale(
   return clampScale(nextSteps * ZOOM_SCALE_STEP, MIN_ZOOM_SCALE);
 }
 
+/* A gesture zooms freely between twice the size and the whole diagram in view. */
+export function createGestureZoomScale(input: {
+  factor: number;
+  scale: number;
+  svgHeight: number;
+  svgWidth: number;
+  viewportHeight: number;
+  viewportWidth: number;
+}): number {
+  const fitScale = Math.min(
+    readAvailableViewport(input.viewportWidth) / input.svgWidth,
+    readAvailableViewport(input.viewportHeight) / input.svgHeight,
+  );
+  const minScale = Math.min(input.scale, MIN_ZOOM_SCALE, Math.max(MIN_FIT_SCALE, fitScale));
+
+  return clampScale(input.scale * input.factor, minScale);
+}
+
 export function formatZoomPercentage(scale: number): string {
   return `${Math.round(scale * 100)}%`;
 }

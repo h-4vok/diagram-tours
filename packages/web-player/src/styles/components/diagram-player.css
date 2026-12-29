@@ -6,10 +6,17 @@
 }
 
 .diagram {
+  cursor: grab;
   height: 100%;
   overflow: auto;
   scrollbar-color: var(--rule-strong) transparent;
   scrollbar-width: thin;
+  user-select: none;
+}
+
+.diagram[data-panning],
+.diagram[data-panning] * {
+  cursor: grabbing !important;
 }
 
 .diagram-stage-inner {

@@ -18,13 +18,15 @@
 
   export let geometry: DiagramMinimapGeometry | null;
   export let size: DiagramMinimapSize;
+  /* Apart from the geometry, so that scrolling does not redraw every marker. */
+  export let viewportRect: DiagramMinimapRect | null;
   export let readMetrics: () => DiagramMinimapMetrics | null;
   export let onScroll: (position: ScrollPosition | null) => void;
 
   let surface: HTMLDivElement | undefined;
   let optimisticViewportRect: DiagramMinimapRect | null = null;
   let viewportDragState: ViewportDragState | null = null;
-  $: renderedViewportRect = optimisticViewportRect ?? geometry?.viewportRect ?? null;
+  $: renderedViewportRect = optimisticViewportRect ?? viewportRect;
 
   onDestroy(() => {
     if (typeof window !== "undefined") {
@@ -97,11 +99,11 @@
   }
 
   function createOptimisticViewportRect(origin: MinimapPoint): DiagramMinimapRect | null {
-    if (geometry === null) {
+    if (geometry === null || viewportRect === null) {
       return null;
     }
 
-    const { bounds, viewportRect } = geometry;
+    const { bounds } = geometry;
 
     return {
       ...viewportRect,

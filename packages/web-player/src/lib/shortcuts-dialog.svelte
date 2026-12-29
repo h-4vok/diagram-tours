@@ -13,6 +13,8 @@
     { action: "First or last step", keys: ["Home", "End"] },
     { action: "Search tours and steps", keys: ["/", searchKey] },
     { action: "Pick a search result", keys: ["↑", "↓", "Enter"] },
+    { action: "Zoom at the pointer", keys: [`${searchKey.split(" ")[0]} Scroll`] },
+    { action: "Move around the diagram", keys: ["Drag"] },
     { action: "Close a panel", keys: ["Esc"] },
     { action: "Show these shortcuts", keys: ["?"] }
   ];

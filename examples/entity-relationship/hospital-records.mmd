@@ -1,0 +1,282 @@
+erDiagram
+  PATIENT ||--o{ PATIENT_CONTACT : lists
+  PATIENT ||--o{ INSURANCE_POLICY : holds
+  INSURER ||--o{ INSURANCE_POLICY : issues
+  PATIENT ||--o{ ALLERGY : has
+  HOSPITAL ||--|{ BUILDING : owns
+  BUILDING ||--o{ WARD : houses
+  WARD ||--|{ ROOM : contains
+  ROOM ||--|{ BED : contains
+  HOSPITAL ||--|{ DEPARTMENT : runs
+  DEPARTMENT ||--o{ STAFF_MEMBER : employs
+  STAFF_MEMBER ||--o| DOCTOR : works_as
+  STAFF_MEMBER ||--o| NURSE : works_as
+  WARD ||--o{ SHIFT : schedules
+  SHIFT ||--o{ SHIFT_ASSIGNMENT : filled_by
+  STAFF_MEMBER ||--o{ SHIFT_ASSIGNMENT : takes
+  PATIENT ||--o{ APPOINTMENT : books
+  DOCTOR ||--o{ APPOINTMENT : attends
+  PATIENT ||--o{ REFERRAL : receives
+  DEPARTMENT ||--o{ REFERRAL : accepts
+  PATIENT ||--o{ ADMISSION : has
+  ADMISSION ||--|{ BED_STAY : includes
+  BED ||--o{ BED_STAY : hosts
+  ADMISSION ||--o{ DIAGNOSIS : records
+  CONDITION ||--o{ DIAGNOSIS : classifies
+  DIAGNOSIS ||--o{ TREATMENT_PLAN : leads_to
+  DOCTOR ||--o{ TREATMENT_PLAN : writes
+  TREATMENT_PLAN ||--o{ PRESCRIPTION : includes
+  DOCTOR ||--o{ PRESCRIPTION : signs
+  PRESCRIPTION ||--|{ PRESCRIPTION_LINE : contains
+  MEDICINE ||--o{ PRESCRIPTION_LINE : prescribed_in
+  MEDICINE ||--o{ PHARMACY_STOCK : stocked_as
+  PRESCRIPTION_LINE ||--o{ DOSE_GIVEN : given_as
+  NURSE ||--o{ DOSE_GIVEN : gives
+  ADMISSION ||--o{ LAB_ORDER : requests
+  DOCTOR ||--o{ LAB_ORDER : orders
+  LAB_ORDER ||--|{ LAB_SAMPLE : needs
+  LAB_SAMPLE ||--o{ LAB_RESULT : produces
+  ADMISSION ||--o{ IMAGING_ORDER : requests
+  IMAGING_ORDER ||--o| IMAGING_REPORT : answered_by
+  DOCTOR ||--o{ IMAGING_REPORT : signs
+  BUILDING ||--o{ OPERATING_ROOM : houses
+  ADMISSION ||--o{ SURGERY : includes
+  OPERATING_ROOM ||--o{ SURGERY : hosts
+  SURGERY ||--|{ SURGERY_TEAM : staffed_by
+  STAFF_MEMBER ||--o{ SURGERY_TEAM : joins
+  ADMISSION ||--o| INVOICE : billed_as
+  INVOICE ||--|{ INVOICE_LINE : contains
+  INVOICE ||--o{ INSURANCE_CLAIM : claimed_by
+  INSURANCE_POLICY ||--o{ INSURANCE_CLAIM : covers
+  INVOICE ||--o{ PAYMENT : settled_by
+
+  PATIENT {
+    string patient_id PK
+    string full_name
+    date birth_date
+    string blood_group
+  }
+  PATIENT_CONTACT {
+    string contact_id PK
+    string patient_id FK
+    string phone
+    string relation
+  }
+  INSURANCE_POLICY {
+    string policy_id PK
+    string patient_id FK
+    string insurer_id FK
+    date valid_until
+  }
+  INSURER {
+    string insurer_id PK
+    string name
+    string claims_address
+  }
+  ALLERGY {
+    string allergy_id PK
+    string patient_id FK
+    string substance
+    string severity
+  }
+  HOSPITAL {
+    string hospital_id PK
+    string name
+    string city
+  }
+  BUILDING {
+    string building_id PK
+    string hospital_id FK
+    string name
+  }
+  WARD {
+    string ward_id PK
+    string building_id FK
+    string specialty
+    int bed_count
+  }
+  ROOM {
+    string room_id PK
+    string ward_id FK
+    string room_number
+  }
+  BED {
+    string bed_id PK
+    string room_id FK
+    string status
+  }
+  DEPARTMENT {
+    string department_id PK
+    string hospital_id FK
+    string name
+  }
+  STAFF_MEMBER {
+    string staff_id PK
+    string department_id FK
+    string full_name
+    string job_title
+  }
+  DOCTOR {
+    string doctor_id PK
+    string staff_id FK
+    string licence_number
+  }
+  NURSE {
+    string nurse_id PK
+    string staff_id FK
+    string grade
+  }
+  SHIFT {
+    string shift_id PK
+    string ward_id FK
+    datetime starts_at
+    datetime ends_at
+  }
+  SHIFT_ASSIGNMENT {
+    string assignment_id PK
+    string shift_id FK
+    string staff_id FK
+  }
+  APPOINTMENT {
+    string appointment_id PK
+    string patient_id FK
+    string doctor_id FK
+    datetime starts_at
+    string status
+  }
+  REFERRAL {
+    string referral_id PK
+    string patient_id FK
+    string department_id FK
+    string reason
+  }
+  ADMISSION {
+    string admission_id PK
+    string patient_id FK
+    datetime admitted_at
+    datetime discharged_at
+  }
+  BED_STAY {
+    string bed_stay_id PK
+    string admission_id FK
+    string bed_id FK
+    datetime moved_in_at
+  }
+  DIAGNOSIS {
+    string diagnosis_id PK
+    string admission_id FK
+    string condition_code FK
+    date diagnosed_on
+  }
+  CONDITION {
+    string condition_code PK
+    string name
+    string category
+  }
+  TREATMENT_PLAN {
+    string plan_id PK
+    string diagnosis_id FK
+    string doctor_id FK
+    string goal
+  }
+  PRESCRIPTION {
+    string prescription_id PK
+    string plan_id FK
+    string doctor_id FK
+    date issued_on
+  }
+  PRESCRIPTION_LINE {
+    string line_id PK
+    string prescription_id FK
+    string medicine_id FK
+    string dose
+  }
+  MEDICINE {
+    string medicine_id PK
+    string name
+    string active_ingredient
+  }
+  PHARMACY_STOCK {
+    string stock_id PK
+    string medicine_id FK
+    string batch_number
+    date expires_on
+    int quantity
+  }
+  DOSE_GIVEN {
+    string dose_id PK
+    string line_id FK
+    string nurse_id FK
+    datetime given_at
+  }
+  LAB_ORDER {
+    string lab_order_id PK
+    string admission_id FK
+    string doctor_id FK
+    string priority
+  }
+  LAB_SAMPLE {
+    string sample_id PK
+    string lab_order_id FK
+    string sample_type
+    datetime taken_at
+  }
+  LAB_RESULT {
+    string result_id PK
+    string sample_id FK
+    string test_name
+    decimal measured_value
+    string unit
+  }
+  IMAGING_ORDER {
+    string imaging_order_id PK
+    string admission_id FK
+    string scan_type
+  }
+  IMAGING_REPORT {
+    string report_id PK
+    string imaging_order_id FK
+    string doctor_id FK
+    string findings
+  }
+  OPERATING_ROOM {
+    string operating_room_id PK
+    string building_id FK
+    string equipment_level
+  }
+  SURGERY {
+    string surgery_id PK
+    string admission_id FK
+    string operating_room_id FK
+    datetime starts_at
+  }
+  SURGERY_TEAM {
+    string team_entry_id PK
+    string surgery_id FK
+    string staff_id FK
+    string role
+  }
+  INVOICE {
+    string invoice_id PK
+    string admission_id FK
+    decimal total_amount
+    string status
+  }
+  INVOICE_LINE {
+    string invoice_line_id PK
+    string invoice_id FK
+    string description
+    decimal amount
+  }
+  INSURANCE_CLAIM {
+    string claim_id PK
+    string invoice_id FK
+    string policy_id FK
+    string decision
+  }
+  PAYMENT {
+    string payment_id PK
+    string invoice_id FK
+    decimal amount
+    date paid_on
+  }

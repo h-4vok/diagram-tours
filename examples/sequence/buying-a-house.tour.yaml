@@ -1,0 +1,49 @@
+version: 1
+title: Buying a house, from budget to keys
+diagram: ./buying-a-house.mmd
+
+steps:
+  - focus:
+      - ask_budget
+      - budget_known
+    text: >
+      Everything starts with a number. {{ask_budget}} comes before the first viewing, and {{budget_known}} ends the first stage.
+
+  - focus:
+      - first_offer
+      - offer_accepted
+    text: >
+      Between {{first_offer}} and {{offer_accepted}} the agent carries every message. Buyer and seller never speak directly.
+
+  - focus:
+      - draft_contract
+    text: >
+      {{draft_contract}} moves the work from the agent to the two lawyers in the middle of the diagram.
+
+  - focus:
+      - valuation_report
+      - mortgage_offer
+    text: >
+      The bank does not trust the price alone. It waits for the {{valuation_report}} before the {{mortgage_offer}}.
+
+  - focus:
+      - raise_enquiry
+      - enquiry_reply
+    text: >
+      This loop is where most purchases slow down. Each {{raise_enquiry}} travels to the seller and back.
+
+  - focus:
+      - exchange
+    text: >
+      {{exchange}} is the point of no return. After it, neither side can walk away for free.
+
+  - focus:
+      - send_money
+      - money_received
+    text: >
+      On completion day {{send_money}} comes first, and only then {{hand_keys}}.
+
+  - focus:
+      - house_yours
+    text: >
+      The buyer already lives there when {{register_owner}} is sent. {{house_yours}} is the last message, far below the first one.

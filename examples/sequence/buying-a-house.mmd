@@ -1,0 +1,128 @@
+sequenceDiagram
+  autonumber
+  actor buyer as Buyer
+  participant agent as Estate Agent
+  actor seller as Seller
+  participant broker as Mortgage Broker
+  participant bank as Bank
+  participant valuer as Valuer
+  participant buyer_lawyer as Buyer's Lawyer
+  participant seller_lawyer as Seller's Lawyer
+  participant surveyor as Surveyor
+  participant council as Local Council
+  participant registry as Land Registry
+  participant insurer as Insurer
+  participant tax_office as Tax Office
+  participant movers as Moving Company
+
+  note over buyer,bank: Getting ready
+  buyer->>broker: [ask_budget] How much can I borrow?
+  broker->>buyer: [request_papers] Send payslips and bank statements
+  buyer-->>broker: [send_papers] Payslips and statements
+  broker->>bank: [ask_principle] Request agreement in principle
+  bank->>bank: [credit_check] Run credit check
+  bank-->>broker: [principle_granted] Agreement in principle
+  broker-->>buyer: [budget_known] Your budget is confirmed
+
+  note over buyer,seller: Finding the house
+  buyer->>agent: [register_interest] Register search
+  loop Until the right house appears
+    agent-->>buyer: [send_listing] New listing
+    buyer->>agent: [book_viewing] Book a viewing
+    agent->>seller: [confirm_viewing] Is Saturday possible?
+    seller-->>agent: [viewing_ok] Saturday is fine
+    agent-->>buyer: [viewing_time] Viewing confirmed
+  end
+
+  note over buyer,seller: Making an offer
+  buyer->>agent: [first_offer] First offer
+  agent->>seller: [pass_offer] Pass on the offer
+  alt Offer is too low
+    seller-->>agent: [reject_offer] Not enough
+    agent-->>buyer: [ask_more] Can you go higher?
+    buyer->>agent: [better_offer] Improved offer
+    agent->>seller: [pass_better] Pass on the improved offer
+    seller-->>agent: [accept_better] Accepted
+  else Offer is fair
+    seller-->>agent: [accept_first] Accepted
+  end
+  agent-->>buyer: [offer_accepted] Offer accepted
+  agent->>seller: [stop_marketing] Listing taken down
+
+  note over buyer,seller_lawyer: Instructing the lawyers
+  buyer->>buyer_lawyer: [hire_buyer_lawyer] Please act for me
+  buyer_lawyer->>buyer: [identity_check] Prove your identity
+  buyer-->>buyer_lawyer: [identity_papers] Passport and address proof
+  seller->>seller_lawyer: [hire_seller_lawyer] Please act for me
+  agent->>buyer_lawyer: [sale_memo_buyer] Memorandum of sale
+  agent->>seller_lawyer: [sale_memo_seller] Memorandum of sale
+  seller_lawyer->>registry: [get_title] Request title documents
+  registry-->>seller_lawyer: [title_copy] Official copy of title
+  seller_lawyer->>buyer_lawyer: [draft_contract] Draft contract and title
+
+  note over buyer,valuer: Full mortgage application
+  buyer->>broker: [full_application] Apply for this house
+  broker->>bank: [submit_application] Submit application
+  bank->>valuer: [order_valuation] Value the house
+  valuer->>agent: [valuation_access] Arrange access
+  agent-->>valuer: [valuation_keys] Keys available
+  valuer-->>bank: [valuation_report] Valuation report
+  opt Valuation is below the price
+    bank-->>broker: [lower_loan] We can lend less
+    broker-->>buyer: [explain_gap] There is a gap to cover
+    buyer->>agent: [renegotiate] Ask for a lower price
+    agent->>seller: [pass_renegotiation] Pass on the request
+    seller-->>agent: [price_agreed] New price agreed
+    agent-->>buyer: [price_confirmed] New price confirmed
+  end
+  bank-->>broker: [mortgage_offer] Formal mortgage offer
+  broker-->>buyer: [offer_received] Your mortgage is approved
+  bank->>buyer_lawyer: [lender_instructions] Lender instructions
+
+  note over buyer,registry: Checking the house
+  buyer->>surveyor: [order_survey] Order a full survey
+  surveyor->>agent: [survey_access] Arrange access
+  agent-->>surveyor: [survey_keys] Keys available
+  surveyor-->>buyer: [survey_report] Survey report
+  buyer->>buyer_lawyer: [survey_worries] Damp in the back wall
+  buyer_lawyer->>council: [local_search] Local authority search
+  council-->>buyer_lawyer: [search_result] Planning and road results
+  buyer_lawyer->>registry: [boundary_check] Check boundaries
+  registry-->>buyer_lawyer: [boundary_result] Boundaries match
+  loop Until every question is answered
+    buyer_lawyer->>seller_lawyer: [raise_enquiry] Raise enquiry
+    seller_lawyer->>seller: [ask_seller] What do you know about this?
+    seller-->>seller_lawyer: [seller_answer] Answer and paperwork
+    seller_lawyer-->>buyer_lawyer: [enquiry_reply] Reply to enquiry
+  end
+  buyer_lawyer-->>buyer: [legal_report] Report on the purchase
+
+  note over buyer,insurer: Exchange of contracts
+  buyer->>buyer_lawyer: [buyer_signs] Signed contract
+  seller->>seller_lawyer: [seller_signs] Signed contract
+  buyer->>buyer_lawyer: [pay_deposit] Transfer the deposit
+  buyer->>insurer: [ask_cover] Insure from exchange
+  insurer-->>buyer: [cover_active] Cover is active
+  buyer_lawyer->>seller_lawyer: [exchange] Exchange contracts
+  seller_lawyer-->>buyer_lawyer: [exchange_ok] Contracts exchanged
+  buyer_lawyer-->>buyer: [date_fixed] Completion date is fixed
+  seller_lawyer-->>seller: [date_fixed_seller] Completion date is fixed
+  buyer->>movers: [book_movers] Book the move
+  movers-->>buyer: [movers_ok] Van reserved
+
+  note over buyer,movers: Completion day
+  buyer_lawyer->>bank: [request_funds] Request the loan
+  bank-->>buyer_lawyer: [release_funds] Loan released
+  buyer_lawyer->>seller_lawyer: [send_money] Send the full price
+  seller_lawyer-->>buyer_lawyer: [money_received] Money received
+  seller_lawyer->>agent: [release_keys] Release the keys
+  agent-->>buyer: [hand_keys] Here are your keys
+  buyer->>movers: [start_move] Start unloading
+  movers-->>buyer: [move_done] Everything is inside
+
+  note over buyer_lawyer,tax_office: After the move
+  buyer_lawyer->>tax_office: [pay_tax] File return and pay tax
+  tax_office-->>buyer_lawyer: [tax_receipt] Tax certificate
+  buyer_lawyer->>registry: [register_owner] Register the new owner
+  registry-->>buyer_lawyer: [new_title] Updated title
+  buyer_lawyer-->>buyer: [house_yours] The house is legally yours

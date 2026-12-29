@@ -394,6 +394,7 @@ Use the repository examples as references:
 - `review-lifecycle` for nested states, transitions, and choice, fork, and join pseudostates
 - `release-plan` for nested mindmap topics with source IDs and derived parent-path keys
 - `payments-platform-overview` for a large authored demo that stresses minimap, zoom, and pan
+- `airport-operations`, `hospital-records`, and `buying-a-house` for a very large flowchart, entity relationship diagram, and sequence diagram that cannot be read without zoom and panning
 
 For Sankey diagrams, use common Mermaid `sankey-beta` CSV rows. Authored references use raw visible node labels, not generated IDs:
 

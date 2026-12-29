@@ -108,6 +108,18 @@ export function createDiagramMinimapGeometry(input: {
   };
 }
 
+/* Scrolling moves only this frame, so it needs none of the measuring that the full geometry does. */
+export function createMinimapViewportRect(input: {
+  metrics: DiagramMinimapMetrics;
+  minimapSize: DiagramMinimapSize;
+}): DiagramMinimapRect | null {
+  const scale = readMinimapScale(input.metrics, input.minimapSize);
+
+  return scale === null
+    ? null
+    : createViewportRect(input.metrics, scale, createBoundsRect(input.metrics, scale));
+}
+
 export function createMinimapCenterScrollPosition(input: {
   metrics: DiagramMinimapMetrics;
   minimapPoint: { x: number; y: number };

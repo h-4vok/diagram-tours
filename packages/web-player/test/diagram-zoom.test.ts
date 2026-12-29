@@ -6,6 +6,7 @@ import {
   canZoomOut,
   createCenteredContentScrollPosition,
   createContentZoomToFitScale,
+  createGestureZoomScale,
   createInitialZoomScale,
   createNextZoomScale,
   createPreservedZoomScrollPosition,
@@ -15,6 +16,16 @@ import {
 } from "../src/lib/diagram-zoom";
 
 describe("diagram zoom helpers", () => {
+  it("zooms freely with a gesture, from the whole diagram in view up to 200 percent", () => {
+    const size = { svgHeight: 4000, svgWidth: 2000, viewportHeight: 864, viewportWidth: 1064 };
+
+    expect(createGestureZoomScale({ ...size, factor: 1.1, scale: 1 })).toBeCloseTo(1.1);
+    expect(createGestureZoomScale({ ...size, factor: 9, scale: 1 })).toBe(2);
+    expect(createGestureZoomScale({ ...size, factor: 0.01, scale: 1 })).toBe(0.2);
+    expect(createGestureZoomScale({ ...size, factor: 0.01, scale: 1, svgHeight: 400, svgWidth: 400 })).toBe(0.5);
+    expect(createGestureZoomScale({ ...size, factor: 0.01, scale: 1, svgHeight: 90000 })).toBe(0.1);
+  });
+
   it("starts at a 100 percent zoom level", () => {
     expect(DEFAULT_ZOOM_SCALE).toBe(1);
     expect(formatZoomPercentage(DEFAULT_ZOOM_SCALE)).toBe("100%");
