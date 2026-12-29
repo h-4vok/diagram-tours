@@ -5,6 +5,8 @@ const NODE = '[data-node-id="aircraft_ready"]';
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/flowchart/airport-operations?step=6");
+  // This spec runs first, so it also waits for the cold start of the server and the browser.
+  await expect(page.getByTestId("theme-root")).toHaveAttribute("data-hydrated", "true", { timeout: 20_000 });
   await expectDiagramVisible(page);
   await expect(page.getByTestId("zoom-value")).toHaveText("100%");
   await expect(page.locator(NODE)).toBeInViewport({ ratio: 1 });

@@ -4,6 +4,8 @@ import { createServer, type AddressInfo } from "node:net";
 const SMOKE_PORT_BASE = 4173;
 const SMOKE_PORT_RANGE = 1000;
 const SMOKE_HOST = "127.0.0.1";
+/* Browsers and fetch refuse these ports of the range, even when a server answers there. */
+const BLOCKED_PORTS = [4190, 5060, 5061];
 
 export interface SmokePortSeed {
   worktreePath?: string;
@@ -56,6 +58,10 @@ async function readEphemeralPort(): Promise<number> {
 }
 
 async function isPortAvailable(port: number): Promise<boolean> {
+  if (BLOCKED_PORTS.includes(port)) {
+    return false;
+  }
+
   const server = createServer();
 
   return await new Promise<boolean>((resolveAvailability) => {
