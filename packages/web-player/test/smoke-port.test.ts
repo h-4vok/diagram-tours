@@ -46,6 +46,13 @@ describe("resolveSmokeServerPort", () => {
       resolveSmokeServerPort({ worktreePath: "C:/worktrees/two", probeLimit: 1 })
     ).resolves.not.toBe(preferredPort);
   });
+
+  it("skips a port that browsers refuse to open", async () => {
+    const worktreePath = "D:\\src\\diagram-tours\\:4180";
+
+    expect(readPreferredSmokePort({ worktreePath })).toBe(5061);
+    expect(await resolveSmokeServerPort({ worktreePath })).toBeGreaterThan(5061);
+  });
 });
 
 async function occupyPort(port: number) {
