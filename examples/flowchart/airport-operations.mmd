@@ -1,0 +1,180 @@
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 35}}}%%
+flowchart TD
+  subgraph planning[Schedule planning]
+    season_schedule[Season schedule] --> slot_requests[Runway slot requests]
+    slot_requests --> slots_granted{Slots granted?}
+    slots_granted -->|Yes| daily_plan[Daily flight plan]
+    slots_granted -->|No| retime_flight[Retime the flight]
+    retime_flight --> slot_requests
+    daily_plan --> stand_plan[Stand and gate plan]
+    daily_plan --> crew_roster[Crew roster]
+    daily_plan --> staffing_plan[Ground staffing plan]
+    stand_plan --> operations_plan[(Operations plan)]
+    crew_roster --> operations_plan
+    staffing_plan --> operations_plan
+  end
+
+  subgraph arrival_kerb[Getting to the airport]
+    train_station[Train station] --> terminal_doors[Terminal doors]
+    bus_stop[Bus stop] --> terminal_doors
+    car_park[Car park] --> shuttle[Car park shuttle]
+    shuttle --> terminal_doors
+    taxi_rank[Taxi drop-off] --> terminal_doors
+    terminal_doors --> flight_boards[Flight boards]
+    flight_boards --> bags_to_check{Bags to check?}
+  end
+
+  subgraph check_in[Check-in]
+    bag_drop[Bag drop desk] --> documents_ok{Documents valid?}
+    documents_ok -->|No| service_desk[Airline service desk]
+    service_desk --> rebooked{Problem solved?}
+    rebooked -->|Yes| bag_drop
+    rebooked -->|No| trip_ends[Trip ends here]
+    documents_ok -->|Yes| weigh_bag[Weigh the bag]
+    weigh_bag --> overweight{Over the limit?}
+    overweight -->|Yes| pay_excess[Pay excess fee]
+    overweight -->|No| tag_bag[Print and attach tag]
+    pay_excess --> tag_bag
+    tag_bag --> boarding_pass[Boarding pass issued]
+    online_check_in[Online check-in] --> boarding_pass
+  end
+
+  subgraph security[Security screening]
+    pass_gate[Boarding pass gate] --> queue_choice{Which lane?}
+    queue_choice -->|Family| family_lane[Family lane]
+    queue_choice -->|Standard| standard_lane[Standard lane]
+    queue_choice -->|Assistance| assistance_lane[Assistance lane]
+    family_lane --> tray_scan[Tray scanner]
+    standard_lane --> tray_scan
+    assistance_lane --> tray_scan
+    tray_scan --> body_scan[Body scanner]
+    body_scan --> alarm_raised{Alarm raised?}
+    alarm_raised -->|Yes| manual_search[Manual search]
+    manual_search --> search_clear{Clear?}
+    search_clear -->|No| police_called[Airport police]
+    search_clear -->|Yes| airside[Airside lounge]
+    alarm_raised -->|No| airside
+  end
+
+  subgraph border[Border control]
+    leaving_country{International flight?} -->|Yes| passport_gate[Automatic passport gate]
+    passport_gate --> gate_match{Face matches?}
+    gate_match -->|No| border_officer[Border officer]
+    gate_match -->|Yes| departures_hall[International departures]
+    border_officer --> departures_hall
+    leaving_country -->|No| domestic_hall[Domestic departures]
+  end
+
+  subgraph baggage[Baggage system]
+    bag_belt[Collector belt] --> tag_reader[Tag reader]
+    tag_reader --> tag_readable{Tag readable?}
+    tag_readable -->|No| manual_coding[Manual coding station]
+    manual_coding --> bag_scan[Bag X-ray]
+    tag_readable -->|Yes| bag_scan
+    bag_scan --> bag_safe{Bag cleared?}
+    bag_safe -->|No| bag_inspection[Open bag inspection]
+    bag_inspection --> bag_store[Early bag store]
+    bag_safe -->|Yes| bag_store
+    bag_store --> bag_sorter[Main sorter]
+    transfer_bags[Transfer bags] --> tag_reader
+    bag_sorter --> flight_chute[Flight chute]
+    flight_chute --> bag_carts[Bag carts]
+  end
+
+  subgraph turnaround[Aircraft turnaround]
+    aircraft_on_stand[Aircraft on stand] --> chocks_on[Chocks on]
+    chocks_on --> ground_power[Ground power connected]
+    ground_power --> arriving_passengers[Arriving passengers leave]
+    ground_power --> unload_hold[Unload the hold]
+    arriving_passengers --> cabin_cleaning[Cabin cleaning]
+    arriving_passengers --> catering[Catering loaded]
+    ground_power --> refuelling[Refuelling]
+    ground_power --> technical_check[Technical check]
+    technical_check --> defect_found{Defect found?}
+    defect_found -->|Yes| line_maintenance[Line maintenance]
+    line_maintenance --> aircraft_ready[Aircraft ready]
+    defect_found -->|No| aircraft_ready
+    cabin_cleaning --> aircraft_ready
+    catering --> aircraft_ready
+    refuelling --> aircraft_ready
+    unload_hold --> load_hold[Load the hold]
+    load_hold --> aircraft_ready
+  end
+
+  subgraph flight_crew[Flight crew]
+    crew_report[Crew reports for duty] --> crew_complete{Crew complete?}
+    crew_complete -->|No| standby_crew[Call standby crew]
+    standby_crew --> crew_briefing[Crew briefing]
+    crew_complete -->|Yes| crew_briefing
+    weather_report[Weather report] --> crew_briefing
+    crew_briefing --> fuel_decision[Captain sets fuel load]
+    crew_briefing --> crew_on_board[Crew on board]
+  end
+
+  subgraph boarding[Boarding]
+    gate_open[Gate opens] --> priority_boarding[Priority boarding]
+    priority_boarding --> group_boarding[Boarding by group]
+    group_boarding --> everyone_here{Everyone here?}
+    everyone_here -->|No| final_call[Final call]
+    final_call --> passenger_shows{Passenger arrives?}
+    passenger_shows -->|Yes| doors_closed[Doors closed]
+    passenger_shows -->|No| offload_bag[Remove passenger and bag]
+    offload_bag --> doors_closed
+    everyone_here -->|Yes| doors_closed
+  end
+
+  subgraph departure[Departure]
+    load_sheet[Final load sheet] --> start_clearance[Start-up clearance]
+    start_clearance --> pushback[Pushback]
+    pushback --> icing_risk{Ice on the wings?}
+    icing_risk -->|Yes| de_icing[De-icing pad]
+    de_icing --> taxi_out[Taxi to runway]
+    icing_risk -->|No| taxi_out
+    taxi_out --> runway_queue[Runway queue]
+    runway_queue --> take_off([Take-off])
+  end
+
+  subgraph control_room[Operations control room]
+    live_status[(Live flight status)] --> delay_detected{Delay expected?}
+    delay_detected -->|Yes| delay_cause[Find the cause]
+    delay_cause --> recovery_options[Compare recovery options]
+    recovery_options --> swap_aircraft[Swap aircraft]
+    recovery_options --> move_gate[Move to another gate]
+    recovery_options --> cancel_flight[Cancel the flight]
+    delay_detected -->|No| keep_plan[Keep to the plan]
+    swap_aircraft --> passenger_messages[Passenger messages]
+    move_gate --> passenger_messages
+    cancel_flight --> passenger_messages
+  end
+
+  subgraph after_flight[After the day]
+    punctuality_report[Punctuality report] --> daily_review[Daily review meeting]
+    lost_bag_report[Lost bag report] --> daily_review
+    cost_report[Delay cost report] --> daily_review
+    daily_review --> improvements[Improvement list]
+  end
+
+  operations_plan --> crew_report
+  operations_plan --> aircraft_on_stand
+  operations_plan --> live_status
+  operations_plan --> flight_boards
+  bags_to_check -->|Yes| bag_drop
+  bags_to_check -->|No| online_check_in
+  tag_bag --> bag_belt
+  boarding_pass --> pass_gate
+  airside --> leaving_country
+  departures_hall --> gate_open
+  domestic_hall --> gate_open
+  bag_carts --> load_hold
+  fuel_decision --> refuelling
+  crew_on_board --> gate_open
+  aircraft_ready --> gate_open
+  doors_closed --> load_sheet
+  take_off --> live_status
+  aircraft_ready --> live_status
+  passenger_messages --> flight_boards
+  passenger_messages --> service_desk
+  take_off --> punctuality_report
+  offload_bag --> lost_bag_report
+  delay_cause --> cost_report
+  improvements --> season_schedule

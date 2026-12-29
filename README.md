@@ -57,6 +57,8 @@ Fastest path to first value: point `diagram-tours` at any Mermaid file, Markdown
 
 With more than one tour, the player opens on a home page that lists them and lets you continue a tour where you left it. A single tour opens directly. Search looks inside step texts and diagram labels too, and `?` shows the keyboard shortcuts.
 
+To move around a large diagram, drag it with the mouse or drag the frame in the map. Hold Ctrl (or Cmd) and turn the wheel, or pinch on a trackpad, to zoom at the pointer.
+
 If discovery finds invalid authored tours, the valid tours still load and the player surfaces the skipped authored files through the `Issues` panel with actionable diagnostics, including line and column when available.
 
 Discover commands and usage:

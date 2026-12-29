@@ -406,6 +406,20 @@ describe("tour-player.svelte", () => {
     });
   });
 
+  it("zooms with Ctrl and the wheel", async () => {
+    render(TourPlayer, {
+      initialStepIndex: 0,
+      selectedSlug: "payment-flow",
+      tour: resolvedPaymentFlowTour,
+    });
+
+    const diagramContainer = await screen.findByTestId("diagram-container");
+
+    await fireEvent.wheel(diagramContainer, { ctrlKey: true, deltaY: -100 });
+
+    await waitFor(() => expect(screen.getByTestId("zoom-value").textContent).toContain("122%"));
+  });
+
   it("navigates between steps and updates the URL", async () => {
     render(TourPlayer, {
       initialStepIndex: 0,

@@ -23,18 +23,22 @@
     createStepZoomScale,
     DEFAULT_ZOOM_SCALE,
     formatZoomPercentage,
+    MIN_ZOOM_SCALE,
     type DiagramZoomContentBounds
   } from "$lib/diagram-zoom";
   import {
     createDiagramMinimapGeometry,
+    createMinimapViewportRect,
     MINIMAP_CONNECTOR_SELECTOR,
     MINIMAP_CONTAINER_SELECTOR,
     readDiagramMinimapConnectors,
     readDiagramMinimapMetrics,
     readDiagramMinimapNodeRects,
     type DiagramMinimapGeometry,
-    type DiagramMinimapMetrics
+    type DiagramMinimapMetrics,
+    type DiagramMinimapRect
   } from "$lib/diagram-minimap";
+  import { attachDiagramGestures, zoomDiagramAtPoint, type ZoomGesture } from "$lib/diagram-gestures";
   import { createDiagramElementSelector, focusDiagramViewport } from "$lib/diagram-viewport";
   import { createFocusGroup, type FocusGroup } from "$lib/focus-group";
   import { createFocusSpotlight, moveFocusSpotlight, type FocusSpotlight } from "$lib/focus-spotlight";
@@ -71,6 +75,7 @@
     maxHeight: 122,
     maxWidth: 380
   } as const;
+  const MINIMAP_SETTLE_DELAY = 120;
   const NODE_CHOOSER_WIDTH = 320;
 
   type NodeStepChooser = {
@@ -111,6 +116,8 @@
   let isCompactViewport = false;
   let isColumnCollapsed = false;
   let minimapGeometry: DiagramMinimapGeometry | null = null;
+  let minimapTimer: ReturnType<typeof setTimeout> | undefined;
+  let minimapViewportRect: DiagramMinimapRect | null = null;
   let nodeStepChooser: NodeStepChooser | null = null;
   let nodeStepIndex = createDiagramElementStepIndex(tour);
   let previousInitialStepIndex = initialStepIndex;
@@ -155,13 +162,14 @@
   async function showDiagramAtScale(scale: number): Promise<void> {
     const zoomContext = readZoomContext();
 
-    if (zoomContext === null || !applyZoomScaleToSvg(zoomContext.svg, scale)) {
+    if (zoomContext === null || !applySvgZoom(zoomContext.svg, scale)) {
       return;
     }
 
     setPreferredZoomScale(scale);
     await waitForDiagramLayout();
     centerZoomViewportOnDiagram(zoomContext.context);
+    updateMinimapGeometry();
   }
 
   async function syncFocusState(behavior: ScrollBehavior = "smooth"): Promise<void> {
@@ -320,14 +328,15 @@
     hydrateColumnState();
 
     const cleanupWindow = attachWindowListeners();
-    const cleanupScroll = attachDiagramScrollListener();
+    const cleanupGestures = attachDiagramGestures({ container: diagramContainer, onZoom: zoomAtPoint });
     const cleanupResizeObserver = attachDiagramResizeObserver();
 
     void renderDiagram();
 
     return () => {
       cleanupWindow();
-      cleanupScroll();
+      clearTimeout(minimapTimer);
+      cleanupGestures();
       cleanupResizeObserver();
     };
   });
@@ -474,24 +483,6 @@
     };
   }
 
-  function attachDiagramScrollListener(): () => void {
-    const container = readBoundElement(diagramContainer);
-
-    if (container === null) {
-      return () => undefined;
-    }
-
-    const handleScroll = (): void => {
-      updateMinimapGeometry();
-    };
-
-    container.addEventListener("scroll", handleScroll);
-
-    return () => {
-      container.removeEventListener("scroll", handleScroll);
-    };
-  }
-
   function attachDiagramResizeObserver(): () => void {
     if (typeof ResizeObserver === "undefined") {
       return () => undefined;
@@ -503,9 +494,7 @@
       return () => undefined;
     }
 
-    const observer = new ResizeObserver(() => {
-      updateMinimapGeometry();
-    });
+    const observer = new ResizeObserver(scheduleMinimapGeometry);
 
     observer.observe(currentContext.container);
     observer.observe(currentContext.content);
@@ -517,6 +506,40 @@
 
   function updateMinimapGeometry(): void {
     minimapGeometry = shouldHideMinimapGeometry() ? null : createCurrentMinimapGeometry();
+    updateMinimapViewport();
+  }
+
+  function handleDiagramScroll(): void {
+    updateMinimapViewport();
+    if (nodeStepChooser !== null) { closeNodeStepChooser(); }
+  }
+
+  function updateMinimapViewport(): void {
+    const metrics = readCurrentMinimapMetrics();
+
+    minimapViewportRect = metrics === null ? null : createMinimapViewportRect({ metrics, minimapSize: MINIMAP_SIZE });
+  }
+
+  /* Measuring a large diagram is slow, so a zoom gesture redraws the map once it rests. */
+  function scheduleMinimapGeometry(): void {
+    clearTimeout(minimapTimer);
+    minimapTimer = setTimeout(updateMinimapGeometry, MINIMAP_SETTLE_DELAY);
+  }
+
+  function zoomAtPoint(gesture: ZoomGesture): void {
+    const zoomContext = readZoomContext();
+
+    if (zoomContext === null) {
+      return;
+    }
+
+    const { context, svg } = zoomContext;
+
+    setPreferredZoomScale(zoomDiagramAtPoint({ container: context.container, gesture, scale: zoomScale, svg }));
+    /* Zooming out to look around must not leave the next step too small to read. */
+    preferredZoomScale = Math.max(MIN_ZOOM_SCALE, zoomScale);
+    handleDiagramScroll();
+    scheduleMinimapGeometry();
   }
 
   async function updateZoomScale(nextZoomScale: number): Promise<void> {
@@ -528,13 +551,14 @@
 
     const previousMetrics = readDiagramMinimapMetrics(zoomContext.context);
 
-    if (!applyZoomScaleToSvg(zoomContext.svg, nextZoomScale)) {
+    if (!applySvgZoom(zoomContext.svg, nextZoomScale)) {
       return;
     }
 
     setPreferredZoomScale(nextZoomScale);
     await waitForDiagramLayout();
     preserveZoomViewport(zoomContext.context, previousMetrics);
+    updateMinimapGeometry();
   }
 
   function readZoomContext():
@@ -550,10 +574,6 @@
     }
 
     return createZoomContext(context);
-  }
-
-  function applyZoomScaleToSvg(svg: SVGSVGElement, nextZoomScale: number): boolean {
-    return applySvgZoom(svg, nextZoomScale);
   }
 
   function createFitZoomScale(
@@ -590,14 +610,14 @@
     writeDiagramScrollPosition(
       createCenteredContentScrollPosition({
         bounds: contentBounds,
-        metrics: readCurrentMetrics(context)
+        metrics: readDiagramMinimapMetrics(context)
       }),
       behavior
     );
   }
 
   function applyNextZoomScale(svg: SVGSVGElement, nextZoomScale: number): boolean {
-    if (!applyZoomScaleToSvg(svg, nextZoomScale)) {
+    if (!applySvgZoom(svg, nextZoomScale)) {
       return false;
     }
 
@@ -611,18 +631,11 @@
     content: HTMLDivElement;
   }, previousMetrics: DiagramMinimapMetrics): void {
     const nextPosition = createPreservedZoomScrollPosition({
-      nextMetrics: readCurrentMetrics(context),
+      nextMetrics: readDiagramMinimapMetrics(context),
       previousMetrics
     });
 
     writeDiagramScrollPosition(nextPosition, "auto");
-  }
-
-  function readCurrentMetrics(context: {
-    container: HTMLDivElement;
-    content: HTMLDivElement;
-  }): DiagramMinimapMetrics {
-    return readDiagramMinimapMetrics(context);
   }
 
   function readIntrinsicDiagramBounds(
@@ -754,7 +767,7 @@
     }
 
     applyDiagramScrollPosition(scrollTarget.container, scrollTarget.position, behavior);
-    updateMinimapGeometry();
+    updateMinimapViewport();
   }
 
   function readScrollTarget(
@@ -1078,6 +1091,7 @@
           <TourMinimap
             geometry={minimapGeometry}
             size={MINIMAP_SIZE}
+            viewportRect={minimapViewportRect}
             readMetrics={readCurrentMinimapMetrics}
             onScroll={writeDiagramScrollPosition}
           />
@@ -1147,6 +1161,7 @@
       data-testid="diagram-container"
       class="diagram"
       on:click={handleDiagramClick}
+      on:scroll={handleDiagramScroll}
     >
       <div
         bind:this={diagramContent}

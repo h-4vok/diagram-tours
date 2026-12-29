@@ -1,0 +1,62 @@
+version: 1
+title: A day at the airport
+diagram: ./airport-operations.mmd
+
+steps:
+  - focus: []
+    text: >
+      This is the whole airport on one page, and it is too big to read at once. Zoom in with Ctrl and the wheel, then drag the diagram or use the map to follow a flight from plan to take-off.
+
+  - focus:
+      - group-planning
+    text: >
+      The day starts months earlier. Every team works from the same {{operations_plan}}.
+
+  - focus:
+      - bags_to_check
+      - bag_drop
+      - online_check_in
+    text: >
+      At {{bags_to_check}} passengers split. Some go to the {{bag_drop}}, and the rest rely on {{online_check_in}}.
+
+  - focus:
+      - group-baggage
+    text: >
+      A checked bag now makes its own trip. It is read, screened, stored, and sorted before it reaches the {{bag_carts}}.
+
+  - focus:
+      - alarm_raised
+      - manual_search
+      - airside
+    text: >
+      Meanwhile the passenger clears security. An alarm adds a {{manual_search}} before the {{airside}}.
+
+  - focus:
+      - arriving_passengers
+      - refuelling
+      - technical_check
+      - aircraft_ready
+    text: >
+      Around the aircraft many jobs run side by side. The slowest one decides when the {{aircraft_ready}} step is reached.
+
+  - focus:
+      - aircraft_ready
+      - crew_on_board
+      - gate_open
+    text: >
+      {{gate_open}} only when the aircraft, the crew, and the passengers are all in place.
+
+  - focus:
+      - offload_bag
+    text: >
+      When a passenger never arrives, {{offload_bag}} feeds the {{lost_bag_report}}. That box is far away, so follow the line there with the map.
+
+  - focus:
+      - take_off
+    text: >
+      {{take_off}} is the far end of the flight, but not of the day.
+
+  - focus:
+      - improvements
+    text: >
+      The {{improvements}} goes back into the next {{season_schedule}}, back at the very top of the diagram.

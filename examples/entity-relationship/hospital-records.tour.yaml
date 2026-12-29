@@ -1,0 +1,47 @@
+version: 1
+title: Everything a hospital has to remember
+diagram: ./hospital-records.mmd
+
+steps:
+  - focus: []
+    text: >
+      Forty tables hold what one hospital knows. Zoom in with Ctrl and the wheel to read the columns, then drag the diagram or use the map to move between areas.
+
+  - focus:
+      - PATIENT
+      - ADMISSION
+    text: >
+      {{PATIENT}} is the person and {{ADMISSION}} is one stay. Most of the model hangs from these two tables.
+
+  - focus:
+      - WARD
+      - ROOM
+      - BED
+    text: >
+      The building is data too. A {{WARD}} has rooms, and each {{ROOM}} has its own {{BED}} records.
+
+  - focus:
+      - BED_STAY
+    text: >
+      {{BED_STAY}} joins the two sides. It says which bed a patient used, and since when.
+
+  - focus:
+      - PRESCRIPTION
+      - PRESCRIPTION_LINE
+      - DOSE_GIVEN
+    text: >
+      A {{PRESCRIPTION}} is only a plan. {{DOSE_GIVEN}} proves that a nurse gave each {{PRESCRIPTION_LINE}}.
+
+  - focus:
+      - LAB_ORDER
+      - LAB_SAMPLE
+      - LAB_RESULT
+    text: >
+      One {{LAB_ORDER}} can need several samples, and each {{LAB_SAMPLE}} can produce more than one {{LAB_RESULT}}.
+
+  - focus:
+      - INVOICE
+      - INSURANCE_CLAIM
+      - PAYMENT
+    text: >
+      The stay ends as an {{INVOICE}}. An {{INSURANCE_CLAIM}} and a {{PAYMENT}} can each cover part of it.

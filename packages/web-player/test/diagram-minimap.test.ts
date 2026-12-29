@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDiagramMinimapGeometry,
   createMinimapCenterScrollPosition,
+  createMinimapViewportRect,
   createMinimapViewportScrollPosition,
   readDiagramMinimapConnectors,
   readDiagramMinimapMetrics,
@@ -10,6 +11,21 @@ import {
 } from "../src/lib/diagram-minimap";
 
 describe("diagram minimap helpers", () => {
+  it("places the viewport frame from the scroll metrics alone", () => {
+    const metrics = {
+      contentHeight: 1000,
+      contentWidth: 2000,
+      scrollLeft: 500,
+      scrollTop: 250,
+      viewportHeight: 400,
+      viewportWidth: 600
+    };
+    const minimapSize = { maxHeight: 100, maxWidth: 200 };
+
+    expect(createMinimapViewportRect({ metrics, minimapSize })).toEqual({ height: 40, left: 50, top: 25, width: 60 });
+    expect(createMinimapViewportRect({ metrics: { ...metrics, contentWidth: 0 }, minimapSize })).toBeNull();
+  });
+
   it("scales the content bounds, viewport rect, and focused nodes into minimap space", () => {
     expect(
       createDiagramMinimapGeometry({
